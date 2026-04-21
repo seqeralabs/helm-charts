@@ -100,6 +100,26 @@ global:
   #   kubectl create secret docker-registry mycreds --docker-server='cr.example.com' --docker-username='robot$robotnamehere' --docker-password='passwordhere' --dry-run=client -o yaml
   # https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/#create-a-secret-by-providing-credentials-on-the-command-line
 
+# -- Extra features to enable in Wave, which require additional infrastructure configuration (AWS
+# EKS, AWS EFS, k8s cluster admin permissions, etc). These features are disabled by default since
+# they require external infrastructure setup.
+features:
+  build:
+    # -- Enable build features in Wave
+    enabled: false
+    # -- AWS EFS id to use for build cache.
+    awsEfsId: ""
+
+  mirror:
+    # -- Enable mirror features in Wave (requires build feature to be enabled)
+    enabled: false
+  scan:
+    # -- Enable scan features in Wave (requires build feature to be enabled)
+    enabled: false
+  blobCache:
+    # -- Enable blob cache features in Wave (requires build feature to be enabled)
+    enabled: false
+
 # -- List of Micronaut environments to enable
 # @section -- Application
 micronautEnvironments:
