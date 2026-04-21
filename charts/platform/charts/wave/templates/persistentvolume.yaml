@@ -1,0 +1,23 @@
+{{- if .Values.features.build.enabled }}
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: wave-build-pv
+  namespace: {{ include "common.names.namespace" . | quote }}
+  labels: {{- include "common.labels.standard" (dict "customLabels" .Values.commonLabels "context" $) | nindent 4 }}
+{{- with .Values.commonAnnotations }}
+  annotations: {{- include "common.tplvalues.render" (dict "value" . "context" $) | nindent 4 }}
+{{- end }}
+spec:
+  capacity:
+    # This value is not relevant for AWS EFS because it does not limit the storage capacity, but Kubernetes requires a value to be set.
+    storage: 1Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: efs-wave-sc
+  csi:
+    driver: efs.csi.aws.com
+    volumeHandle: "{{ .Values.features.build.awsEfsId }}"
+{{- end }}

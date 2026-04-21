@@ -92,6 +92,11 @@ Build the Wave micronaut envs list: always ensure required environments are pres
   {{/* Always make sure the required micronaut environments are added to the list */}}
   {{- $list = append $list "postgres" -}}
   {{- $list = append $list "redis" -}}
+
+  {{- if .Values.features.build.enabled -}}
+  {{- $list = append $list "k8s" -}}
+  {{- end -}}
+
   {{- uniq $list | join "," | quote -}}
 {{- end -}}
 

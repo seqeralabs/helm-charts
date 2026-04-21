@@ -241,6 +241,86 @@
       "title": "extraVolumes",
       "type": "array"
     },
+    "features": {
+      "description": "Extra features to enable in Wave, which require additional infrastructure configuration (AWS\nEKS, AWS EFS, k8s cluster admin permissions, etc). These features are disabled by default since\nthey require external infrastructure setup.",
+      "properties": {
+        "blobCache": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Enable blob cache features in Wave (requires build feature to be enabled)",
+              "title": "enabled",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "enabled"
+          ],
+          "title": "blobCache",
+          "type": "object"
+        },
+        "build": {
+          "properties": {
+            "awsEfsId": {
+              "default": "",
+              "description": "AWS EFS id to use for build cache.",
+              "title": "awsEfsId",
+              "type": "string"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Enable build features in Wave",
+              "title": "enabled",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "enabled",
+            "awsEfsId"
+          ],
+          "title": "build",
+          "type": "object"
+        },
+        "mirror": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Enable mirror features in Wave (requires build feature to be enabled)",
+              "title": "enabled",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "enabled"
+          ],
+          "title": "mirror",
+          "type": "object"
+        },
+        "scan": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Enable scan features in Wave (requires build feature to be enabled)",
+              "title": "enabled",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "enabled"
+          ],
+          "title": "scan",
+          "type": "object"
+        }
+      },
+      "required": [
+        "build",
+        "mirror",
+        "scan",
+        "blobCache"
+      ],
+      "title": "features",
+      "type": "object"
+    },
     "global": {
       "description": "Values in the .global section can be accessed by both parent and child subcharts as\n.Values.global.*: https://helm.sh/docs/chart_template_guide/subcharts_and_globals/",
       "properties": {
@@ -1361,6 +1441,7 @@
   },
   "required": [
     "global",
+    "features",
     "micronautEnvironments",
     "database",
     "redis",
