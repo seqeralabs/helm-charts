@@ -1,0 +1,12 @@
+should render the build Namespace:
+  1: |
+    apiVersion: v1
+    kind: Namespace
+    metadata:
+      labels:
+        app.kubernetes.io/instance: RELEASE-NAME
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: wave
+        app.kubernetes.io/version: v1.32.4
+        helm.sh/chart: wave-1.2.3
+      name: wave-build

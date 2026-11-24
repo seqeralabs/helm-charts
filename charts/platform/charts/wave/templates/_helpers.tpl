@@ -29,6 +29,20 @@ Create the name of the service account to use
 {{- end }}
 
 {{/*
+Return the namespace where build, scan and mirror pods run.
+*/}}
+{{- define "wave.build.namespace" -}}
+{{- tpl .Values.features.build.namespace . -}}
+{{- end -}}
+
+{{/*
+Return the name of the ServiceAccount used by build, scan and mirror pods.
+*/}}
+{{- define "wave.build.serviceAccountName" -}}
+{{- default (printf "%s-build-sa" (include "common.names.fullname" .)) (tpl .Values.features.build.serviceAccountName .) -}}
+{{- end -}}
+
+{{/*
 Return the name of the secret containing the database password.
 */}}
 {{- define "wave.database.existingSecret" -}}
