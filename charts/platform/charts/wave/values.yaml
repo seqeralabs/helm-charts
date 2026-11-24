@@ -109,6 +109,15 @@ features:
     enabled: false
     # -- AWS EFS id to use for build cache.
     awsEfsId: ""
+    # -- Namespace where build, scan and mirror pods run. Evaluated as a template
+    namespace: "wave-build"
+    # -- Create the build namespace. Disable it if the namespace already exists or is managed
+    # outside of this chart
+    createNamespace: true
+    # -- Name of the ServiceAccount used by build, scan and mirror pods (created in the build
+    # namespace; it needs no API permissions nor AWS identity). Defaults to
+    # `<fullname>-build-sa`. Evaluated as a template
+    serviceAccountName: ""
 
   mirror:
     # -- Enable mirror features in Wave (requires build feature to be enabled)
