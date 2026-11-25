@@ -69,6 +69,9 @@ requires additional AWS infrastructure: see
 - `build.jvmOpts` to set the Wave server `WAVE_JVM_OPTS` when build is enabled. The image defaults
   to an 850MB heap regardless of the container limit, so the default sets a 3GB maximum heap, to be
   used with the 4Gi memory limit recommended in `values.yaml` for build mode.
+- `database.connectionOptions` to append options to the PostgreSQL JDBC URL, for example to choose
+  the `sslmode` (it replaces the `sslmode=require` added by `database.enableTls`) or to verify the
+  server certificate with `sslmode=verify-full` and `sslrootcert`.
 
 ### Changed
 

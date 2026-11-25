@@ -301,9 +301,21 @@ database:
   # @default -- `"WAVE_DB_PASSWORD"`
   # @section -- Database
   existingSecretKey: ""
-  # -- Enable TLS for the PostgreSQL database connection
+  # -- Enable TLS for the PostgreSQL database connection. It adds `sslmode=require` to the
+  # connection, which encrypts the traffic without verifying the server certificate. Use
+  # `database.connectionOptions` to choose another `sslmode`
   # @section -- Database
   enableTls: false
+  # -- Connection options appended to the PostgreSQL JDBC URL, as a list of `key=value` strings. For
+  # the full list of supported options see: https://jdbc.postgresql.org/documentation/use/. An
+  # `sslmode` option set here replaces the `sslmode=require` added by `database.enableTls`. To verify
+  # the server certificate, set `sslmode=verify-full` and `sslrootcert=/path/to/ca.pem`, mounting the
+  # CA bundle with `extraVolumes` and `extraVolumeMounts`
+  # @section -- Database
+  connectionOptions: []
+  # connectionOptions:
+  #   - sslmode=verify-full
+  #   - sslrootcert=/certs/ca-bundle.pem
 
 redis:
   # -- Redis hostname

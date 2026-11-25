@@ -58,6 +58,60 @@ tests:
           path: data.WAVE_DB_URI
           value: "jdbc:postgresql://db.example.com:5432/wavedb?sslmode=require"
 
+  - it: should append the database connection options to the database URI
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.connectionOptions:
+        - ApplicationName=wave
+        - connectTimeout=10
+    asserts:
+      - equal:
+          path: data.WAVE_DB_URI
+          value: "jdbc:postgresql://db.example.com:5432/wavedb?ApplicationName=wave&connectTimeout=10"
+
+  - it: should add sslmode=require before the connection options when database.enableTls is true
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.enableTls: true
+      database.connectionOptions:
+        - connectTimeout=10
+    asserts:
+      - equal:
+          path: data.WAVE_DB_URI
+          value: "jdbc:postgresql://db.example.com:5432/wavedb?sslmode=require&connectTimeout=10"
+
+  - it: should let the connection options choose the sslmode instead of database.enableTls
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.enableTls: true
+      database.connectionOptions:
+        - sslmode=verify-full
+        - sslrootcert=/certs/ca-bundle.pem
+    asserts:
+      - equal:
+          path: data.WAVE_DB_URI
+          value: "jdbc:postgresql://db.example.com:5432/wavedb?sslmode=verify-full&sslrootcert=/certs/ca-bundle.pem"
+
+  - it: should render the connection options as templates
+    release:
+      name: myrelease
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.connectionOptions:
+        - "ApplicationName={{ .Release.Name }}"
+    asserts:
+      - equal:
+          path: data.WAVE_DB_URI
+          value: "jdbc:postgresql://db.example.com:5432/wavedb?ApplicationName=myrelease"
+
   - it: should use custom database port
     set:
       database.host: db.example.com
