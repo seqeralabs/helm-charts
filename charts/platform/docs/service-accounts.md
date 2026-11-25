@@ -16,18 +16,23 @@ control creation and naming with the `serviceAccount.*` values.
 Each chart and subchart owns **exactly one** `ServiceAccount`, rendered from its own
 `templates/serviceaccount.yaml`. Workloads never define ServiceAccounts inline — they only
 reference one via `serviceAccountName`. A subchart's ServiceAccount is only created when that
-subchart is enabled (via its `*.enabled` condition in the parent `Chart.yaml`).
+subchart is enabled (via its `*.enabled` condition in the parent `Chart.yaml`). The only exception is
+`wave` with `wave.build.enabled`, which also creates a ServiceAccount for its build pods, see
+[Wave build ServiceAccount](#wave-build-serviceaccount).
 
 | Chart / subchart        | Enabled by                       | Generated ServiceAccount name¹    | Workloads that use it                          |
 | ----------------------- | -------------------------------- | --------------------------------- | ---------------------------------------------- |
 | `platform` (parent)     | always                           | `<release>-platform-sa`           | backend, cron, frontend Deployments            |
 | `studios`               | `studios.enabled`                | `<release>-studios-sa`            | server StatefulSet, proxy Deployment           |
 | `wave`                  | `wave.enabled`                   | `<release>-wave-sa`               | wave Deployment                                |
+| `wave` (build pods)     | `wave.build.enabled`             | `<release>-wave-build-sa`         | build, scan and mirror pods created by Wave²   |
 | `mcp`                   | `mcp.enabled`                    | `<release>-mcp-sa`                | mcp Deployment                                 |
 | `agent-backend`         | `agent-backend.enabled`          | `<release>-agent-backend-sa`      | agent-backend Deployment                       |
 | `pipeline-optimization` | `pipeline-optimization.enabled`  | `<release>-pipeline-optimization-sa` | pipeline-optimization Deployment            |
 
 ¹ Default name when `serviceAccount.name` is unset. See [How names are generated](#how-names-are-generated).
+
+² Created in the Wave build namespace, see [Wave build ServiceAccount](#wave-build-serviceaccount).
 
 For a release named `platform` with every subchart enabled, the full set of created ServiceAccounts is:
 
@@ -35,6 +40,7 @@ For a release named `platform` with every subchart enabled, the full set of crea
 platform-platform-sa
 platform-studios-sa
 platform-wave-sa
+platform-wave-build-sa    # only when wave.build.enabled, in the Wave build namespace
 platform-mcp-sa
 platform-agent-backend-sa
 platform-pipeline-optimization-sa
@@ -108,6 +114,18 @@ serviceAccount:
   create: false           # add this line
   name: my-preexisting-sa
 ```
+
+## Wave build ServiceAccount
+
+When `wave.build.enabled` is `true`, the `wave` subchart creates a second ServiceAccount in the Wave
+build namespace (`wave.build.namespace`, `<release namespace>-build` by default). It is the identity of
+the build, scan and mirror pods that Wave launches, and it needs no Kubernetes API permissions and no
+cloud identity: Wave writes the registry credentials those pods need into the shared build workspace.
+
+It is not controlled by `wave.serviceAccount.*`, which only applies to the ServiceAccount of the Wave
+Deployment itself. Use `wave.build.serviceAccountName` (evaluated as a template, `<fullname>-build-sa` by
+default) to rename it. The `Role` and `RoleBinding` that let the Wave Deployment's ServiceAccount manage
+pods and jobs are created in the same namespace.
 
 ## Related settings
 

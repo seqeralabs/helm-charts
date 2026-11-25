@@ -45,6 +45,8 @@ requires additional AWS infrastructure: see
 ### Changed
 
 - Updated `appVersion` to `v1.45.1`.
+- Documented the build features in the README and the standalone example, and grouped all the `build`
+  values under a "Build" section.
 
 ## [0.6.2] - 2026-10-30
 

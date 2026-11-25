@@ -29,6 +29,12 @@ The required values to set in order to have a working installation are:
 
 By default the chart deploys Wave Lite. The full Wave experience (on-demand container builds, mirroring, scanning and blob cache) is enabled through the `build`, `mirror`, `scan` and `blobCache` values, and requires additional AWS infrastructure: an Amazon EKS cluster, an Amazon EFS file system, Amazon ECR repositories, an Amazon S3 bucket and a dedicated build node group. Follow the [Enable Wave builds](https://docs.seqera.io/wave/install/aws-build) guide in the Seqera documentation to prepare the infrastructure.
 
+When `build.enabled` is `true`, the chart creates, in addition to the Wave Deployment:
+- a build namespace (`build.namespace`, `<release namespace>-build` by default) where build, scan and mirror pods run, with its own ServiceAccount (see the [ServiceAccounts documentation](https://github.com/seqeralabs/helm-charts/blob/master/charts/platform/docs/service-accounts.md)), and a `Role` and `RoleBinding` allowing Wave to manage pods and jobs there;
+- the storage for the ReadWriteMany build workspace, mounted in Wave at `/efs/wave/build`: an Amazon EFS `StorageClass` plus a `PersistentVolume` and `PersistentVolumeClaim` in both the Wave and the build namespaces (build pods stay `Pending` without the claim in the build namespace). The cluster-scoped names include the release namespace, so the same release name can be installed in several namespaces, each with its own EFS file system.
+
+The chart does not create the AWS infrastructure: you must provide the EFS file system (`build.awsEfsId`, required) and its CSI driver, plus the ECR repositories, S3 bucket, IAM permissions and build node group described in the guide. Enabling the build features also switches the Micronaut environments from `lite` to `k8s` and `rate-limit` (see `micronautEnvironments`), and Seqera recommends increasing the Wave `resources`: see the comment in `values.yaml`.
+
 The Helm chart comes with several requirement checks that will validate the provided configuration before proceeding with the installation.
 
 By default the chart selects the application images defined in the `appVersion` field of the `Chart.yaml` file, currently set as `v1.45.1`.
@@ -122,17 +128,21 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| build | object | `{"awsEfsId":"","createNamespace":true,"enabled":false,"jvmOpts":"-XX:+UseG1GC -Xms1g -Xmx3g -XX:MaxDirectMemorySize=100m -Dio.netty.maxDirectMemory=0 -Dio.netty.allocator.type=pooled","namespace":"{{ .Release.Namespace }}-build","serviceAccountName":""}` | Wave build features (on-demand container builds), which require additional AWS infrastructure (Amazon EKS, Amazon EFS, Amazon ECR, Amazon S3, a dedicated build node group, etc). Disabled by default. See https://docs.seqera.io/wave/install/aws-build for the infrastructure requirements. |
+| build.enabled | bool | `false` | Enable build features in Wave |
+| build.awsEfsId | string | `""` | AWS EFS id to use for the build workspace. The wave server pod stores build objects in the EFS mount, which is shared with wave build pods. Installations sharing the same EFS file system also share the build workspace: use a separate EFS file system for each installation |
 | build.jvmOpts | string | `"-XX:+UseG1GC -Xms1g -Xmx3g -XX:MaxDirectMemorySize=100m -Dio.netty.maxDirectMemory=0 -Dio.netty.allocator.type=pooled"` | JVM options of the Wave server when build is enabled. The Wave image defaults to an 850MB heap regardless of the container memory limit, and setting this variable replaces the whole default option set, so keep these flags alongside your own. Size the heap together with `resources` (see the build recommendation there) |
-| mirror | object | `{"enabled":false}` | Wave mirror features |
-| scan | object | `{"enabled":false}` | Wave container security scanning features |
-| blobCache | object | `{"enabled":false}` | Wave blob cache features |
+| build.namespace | string | `"{{ .Release.Namespace }}-build"` | Namespace where build, scan and mirror pods run. Evaluated as a template. It defaults to the release namespace with a `-build` suffix (e.g. `wave-build` for a release in `wave`), so the same release name can be installed in several namespaces of one cluster |
+| build.createNamespace | bool | `true` | Create the build namespace. Disable it if the namespace already exists or is managed outside of this chart |
+| build.serviceAccountName | string | `"<fullname>-build-sa"` | Name of the ServiceAccount used by build, scan and mirror pods (created in the build namespace; it needs no API permissions nor AWS identity). Defaults to `<fullname>-build-sa`. Evaluated as a template |
+| mirror.enabled | bool | `false` | Enable mirror features in Wave (requires `build.enabled`) |
+| scan.enabled | bool | `false` | Enable scan features in Wave (requires `build.enabled`) |
+| blobCache.enabled | bool | `false` | Enable blob cache features in Wave (requires `build.enabled`) |
 
 ### Application
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| micronautEnvironments | list | `["postgres","redis","lite"]` | List of Micronaut environments to enable |
+| micronautEnvironments | list | `["postgres","redis","lite"]` | List of Micronaut environments to enable. The default list includes `lite`, which selects the Wave Lite mode, but the chart may rework the list when other features are enabled: `postgres` and `redis` are always added, and when `build.enabled` is true `lite` is removed and `k8s` and `rate-limit` are added |
 
 ### Database
 
@@ -351,19 +361,6 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | secretAnnotations | object | `{}` | Additional annotations for the Secret objects. Evaluated as a template |
 | configMapLabels | object | `{}` | Additional labels for the ConfigMap objects. Evaluated as a template |
 | configMapAnnotations | object | `{}` | Additional annotations for the ConfigMap objects. Evaluated as a template |
-
-### Other Values
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| build.enabled | bool | `false` | Enable build features in Wave |
-| build.awsEfsId | string | `""` | AWS EFS id to use for the build workspace. The wave server pod stores build objects in the EFS mount, which is shared with wave build pods. Installations sharing the same EFS file system also share the build workspace: use a separate EFS file system for each installation |
-| build.namespace | string | `"{{ .Release.Namespace }}-build"` | Namespace where build, scan and mirror pods run. Evaluated as a template. It defaults to the release namespace with a `-build` suffix (e.g. `wave-build` for a release in `wave`), so the same release name can be installed in several namespaces of one cluster |
-| build.createNamespace | bool | `true` | Create the build namespace. Disable it if the namespace already exists or is managed outside of this chart |
-| build.serviceAccountName | string | `""` | Name of the ServiceAccount used by build, scan and mirror pods (created in the build namespace; it needs no API permissions nor AWS identity). Defaults to `<fullname>-build-sa`. Evaluated as a template |
-| mirror.enabled | bool | `false` | Enable mirror features in Wave (requires `build.enabled`) |
-| scan.enabled | bool | `false` | Enable scan features in Wave (requires `build.enabled`) |
-| blobCache.enabled | bool | `false` | Enable blob cache features in Wave (requires `build.enabled`) |
 
 ## Licensing
 
