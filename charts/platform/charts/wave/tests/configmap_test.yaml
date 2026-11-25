@@ -285,12 +285,7 @@ tests:
       build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
       build.s3.bucket: my-wave-bucket
     asserts:
-      - notExists:
-          path: data.WAVE_BUILD_REPO
-      - notExists:
-          path: data.WAVE_BUILD_LOGS_PATH
-      - notExists:
-          path: data.MICRONAUT_APPLICATION_JSON
+      - matchSnapshot: {}
 
   - it: should derive the logs and locks paths from the bucket and prefix
     set:
@@ -303,12 +298,11 @@ tests:
       build.s3.bucket: other-bucket
       build.s3.prefix: /team/wave/
     asserts:
-      - equal:
-          path: data.WAVE_BUILD_LOGS_PATH
-          value: s3://other-bucket/team/wave/build-logs
-      - equal:
-          path: data.WAVE_BUILD_LOCKS_PATH
-          value: s3://other-bucket/team/wave/build-locks
+      - isSubset:
+          path: data
+          content:
+            WAVE_BUILD_LOGS_PATH: s3://other-bucket/team/wave/build-logs
+            WAVE_BUILD_LOCKS_PATH: s3://other-bucket/team/wave/build-locks
 
   - it: should accept the S3 bucket as an S3 URI
     set:
@@ -368,12 +362,11 @@ tests:
       build.logsPath: s3://logs-bucket/logs
       build.locksPath: /efs/wave/build/locks
     asserts:
-      - equal:
-          path: data.WAVE_BUILD_LOGS_PATH
-          value: s3://logs-bucket/logs
-      - equal:
-          path: data.WAVE_BUILD_LOCKS_PATH
-          value: /efs/wave/build/locks
+      - isSubset:
+          path: data
+          content:
+            WAVE_BUILD_LOGS_PATH: s3://logs-bucket/logs
+            WAVE_BUILD_LOCKS_PATH: /efs/wave/build/locks
 
   - it: should set the build cache repository only when defined
     set:
@@ -415,18 +408,13 @@ tests:
       build.namespace: "{{ .Release.Namespace }}-jobs"
       build.serviceAccountName: custom-build-sa
     asserts:
-      - equal:
-          path: data.WAVE_BUILD_K8S_NAMESPACE
-          value: NAMESPACE-jobs
-      - equal:
-          path: data.WAVE_BUILD_K8S_SERVICE_ACCOUNT
-          value: custom-build-sa
-      - equal:
-          path: data.WAVE_BUILD_K8S_STORAGE_CLAIM_NAME
-          value: release-name-wave-build
-      - equal:
-          path: data.WAVE_BUILD_K8S_STORAGE_MOUNT_PATH
-          value: /efs/wave/build
+      - isSubset:
+          path: data
+          content:
+            WAVE_BUILD_K8S_NAMESPACE: NAMESPACE-jobs
+            WAVE_BUILD_K8S_SERVICE_ACCOUNT: custom-build-sa
+            WAVE_BUILD_K8S_STORAGE_CLAIM_NAME: release-name-wave-build
+            WAVE_BUILD_K8S_STORAGE_MOUNT_PATH: /efs/wave/build
 
   - it: should pass the node selectors as JSON, since the platform keys can't be env var names
     set:
@@ -466,14 +454,7 @@ tests:
       build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
       build.s3.bucket: my-wave-bucket
     asserts:
-      - equal:
-          path: data.WAVE_MIRROR_ENABLED
-          value: "false"
-      - equal:
-          path: data.WAVE_SCAN_ENABLED
-          value: "false"
-      - notExists:
-          path: data.WAVE_SCAN_REPORTS_PATH
+      - matchSnapshot: {}
 
   - it: should enable mirror
     set:
@@ -502,12 +483,11 @@ tests:
       scan.enabled: true
       build.s3.prefix: team/wave
     asserts:
-      - equal:
-          path: data.WAVE_SCAN_ENABLED
-          value: "true"
-      - equal:
-          path: data.WAVE_SCAN_REPORTS_PATH
-          value: s3://my-wave-bucket/team/wave/scan-reports
+      - isSubset:
+          path: data
+          content:
+            WAVE_SCAN_ENABLED: "true"
+            WAVE_SCAN_REPORTS_PATH: s3://my-wave-bucket/team/wave/scan-reports
 
   - it: should allow overriding the scan reports path
     set:
@@ -531,10 +511,7 @@ tests:
       database.name: wavedb
       database.username: waveuser
     asserts:
-      - notExists:
-          path: data.WAVE_MIRROR_ENABLED
-      - notExists:
-          path: data.WAVE_SCAN_ENABLED
+      - matchSnapshot: {}
 
   - it: should explicitly disable the blob cache by default in build mode
     set:
@@ -545,11 +522,7 @@ tests:
       build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
       build.s3.bucket: my-wave-bucket
     asserts:
-      - equal:
-          path: data.WAVE_BLOB_CACHE_ENABLED
-          value: "false"
-      - notExists:
-          path: data.WAVE_BLOB_CACHE_STORAGE_BUCKET
+      - matchSnapshot: {}
 
   - it: should configure the blob cache storage, without its credentials
     set:
@@ -570,21 +543,7 @@ tests:
       blobCache.accessKey: AKIAEXAMPLE
       blobCache.secretKey: secret
     asserts:
-      - equal:
-          path: data.WAVE_BLOB_CACHE_ENABLED
-          value: "true"
-      - equal:
-          path: data.WAVE_BLOB_CACHE_STORAGE_BUCKET
-          value: s3://wave-blob-cache
-      - equal:
-          path: data.WAVE_BLOB_CACHE_STORAGE_REGION
-          value: eu-west-1
-      - notExists:
-          path: data.WAVE_BLOB_CACHE_STORAGE_ENDPOINT
-      - notExists:
-          path: data.WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
-      - notExists:
-          path: data.WAVE_BLOB_CACHE_STORAGE_SECRET_KEY
+      - matchSnapshot: {}
 
   - it: should set the blob cache endpoint when defined
     set:
@@ -617,10 +576,7 @@ tests:
       blobCache.enabled: true
       blobCache.bucket: wave-blob-cache
     asserts:
-      - notExists:
-          path: data.WAVE_BLOB_CACHE_ENABLED
-      - notExists:
-          path: data.WAVE_BLOB_CACHE_STORAGE_BUCKET
+      - matchSnapshot: {}
 
   - it: should apply commonLabels to configmap
     set:

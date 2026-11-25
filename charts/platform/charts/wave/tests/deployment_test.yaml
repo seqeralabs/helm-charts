@@ -995,22 +995,34 @@ tests:
       blobCache.accessKey: AKIABLOB
       blobCache.secretKey: blobsecret
     asserts:
-      - contains:
+      - equal:
           path: spec.template.spec.containers[0].env
-          content:
-            name: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
-            valueFrom:
-              secretKeyRef:
-                name: release-name-wave
-                key: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: WAVE_BLOB_CACHE_STORAGE_SECRET_KEY
-            valueFrom:
-              secretKeyRef:
-                name: release-name-wave
-                key: WAVE_BLOB_CACHE_STORAGE_SECRET_KEY
+          value:
+            - name: WAVE_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-wave
+                  key: WAVE_DB_PASSWORD
+            - name: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-wave
+                  key: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_USERNAME
+            - name: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-wave
+                  key: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_PASSWORD
+            - name: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-wave
+                  key: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
+            - name: WAVE_BLOB_CACHE_STORAGE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-wave
+                  key: WAVE_BLOB_CACHE_STORAGE_SECRET_KEY
 
   - it: should read the blob cache credentials from an existing Secret with custom keys
     template: deployment.yaml
@@ -1034,22 +1046,34 @@ tests:
       blobCache.existingSecretName: wave-blob-cache
       blobCache.existingSecretAccessKeyKey: id
     asserts:
-      - contains:
+      - equal:
           path: spec.template.spec.containers[0].env
-          content:
-            name: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
-            valueFrom:
-              secretKeyRef:
-                name: wave-blob-cache
-                key: id
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: WAVE_BLOB_CACHE_STORAGE_SECRET_KEY
-            valueFrom:
-              secretKeyRef:
-                name: wave-blob-cache
-                key: secretKey
+          value:
+            - name: WAVE_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-wave
+                  key: WAVE_DB_PASSWORD
+            - name: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-wave
+                  key: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_USERNAME
+            - name: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-wave
+                  key: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_PASSWORD
+            - name: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: wave-blob-cache
+                  key: id
+            - name: WAVE_BLOB_CACHE_STORAGE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: wave-blob-cache
+                  key: secretKey
 
   - it: should NOT read blob cache credentials when the blob cache is disabled
     template: deployment.yaml
@@ -1062,14 +1086,14 @@ tests:
       build.enabled: true
       build.awsEfsId: fs-0123456789abcdef0
     asserts:
-      - notContains:
+      - equal:
           path: spec.template.spec.containers[0].env
-          content:
-            name: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
-            valueFrom:
-              secretKeyRef:
-                name: release-name-wave
-                key: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
+          value:
+            - name: WAVE_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-wave
+                  key: WAVE_DB_PASSWORD
 
   - it: should render commonAnnotations on deployment metadata
     template: deployment.yaml
