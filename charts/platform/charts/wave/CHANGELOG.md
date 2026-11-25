@@ -28,7 +28,8 @@ requires additional AWS infrastructure: see
   (`build.serviceAccountName`, default `<fullname>-build-sa`) for build, scan and mirror
   pods.
 - A namespaced `Role` and `RoleBinding` in the build namespace, allowing the Wave ServiceAccount to
-  manage build pods and jobs there.
+  manage build pods and jobs there (and nothing else: unlike the Seqera documentation, the `Role` does
+  not grant read access to ConfigMaps and Secrets).
 - An EFS `StorageClass`, plus a `PersistentVolume` and `PersistentVolumeClaim` in both the Wave and
   the build namespaces, for the shared ReadWriteMany build workspace. The claim must exist in both
   namespaces, otherwise build, scan and mirror pods stay `Pending`. `build.awsEfsId` is required
