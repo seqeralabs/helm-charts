@@ -8217,6 +8217,58 @@
           "title": "args",
           "type": "array"
         },
+        "blobCache": {
+          "description": "Wave blob cache features",
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Enable blob cache features in Wave (requires `build.enabled`)",
+              "title": "enabled",
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "title": "blobCache",
+          "type": "object"
+        },
+        "build": {
+          "description": "Wave build features (on-demand container builds), which require additional AWS infrastructure\n(Amazon EKS, Amazon EFS, Amazon ECR, Amazon S3, a dedicated build node group, etc). Disabled by\ndefault. See https://docs.seqera.io/wave/install/aws-build for the infrastructure requirements.",
+          "properties": {
+            "awsEfsId": {
+              "default": "",
+              "description": "AWS EFS id to use for the build workspace.",
+              "title": "awsEfsId",
+              "type": "string"
+            },
+            "createNamespace": {
+              "default": true,
+              "description": "Create the build namespace. Disable it if the namespace already exists or is managed outside\nof this chart",
+              "title": "createNamespace",
+              "type": "boolean"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Enable build features in Wave",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "namespace": {
+              "default": "wave-build",
+              "description": "Namespace where build, scan and mirror pods run. Evaluated as a template",
+              "title": "namespace",
+              "type": "string"
+            },
+            "serviceAccountName": {
+              "default": "",
+              "description": "Name of the ServiceAccount used by build, scan and mirror pods (created in the build\nnamespace; it needs no API permissions nor AWS identity). Defaults to `\u003cfullname\u003e-build-sa`.\nEvaluated as a template",
+              "title": "serviceAccountName",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "build",
+          "type": "object"
+        },
         "command": {
           "description": "Override default container command (useful when using custom images)",
           "items": {
@@ -8426,90 +8478,6 @@
           },
           "title": "extraVolumes",
           "type": "array"
-        },
-        "features": {
-          "description": "Extra features to enable in Wave, which require additional infrastructure configuration (AWS\nEKS, AWS EFS, k8s cluster admin permissions, etc). These features are disabled by default since\nthey require external infrastructure setup. See\nhttps://docs.seqera.io/wave/install/aws-build for the infrastructure requirements.",
-          "properties": {
-            "blobCache": {
-              "properties": {
-                "enabled": {
-                  "default": false,
-                  "description": "Enable blob cache features in Wave (requires build feature to be enabled)",
-                  "title": "enabled",
-                  "type": "boolean"
-                }
-              },
-              "required": [],
-              "title": "blobCache",
-              "type": "object"
-            },
-            "build": {
-              "properties": {
-                "awsEfsId": {
-                  "default": "",
-                  "description": "AWS EFS id to use for build cache.",
-                  "title": "awsEfsId",
-                  "type": "string"
-                },
-                "createNamespace": {
-                  "default": true,
-                  "description": "Create the build namespace. Disable it if the namespace already exists or is managed\noutside of this chart",
-                  "title": "createNamespace",
-                  "type": "boolean"
-                },
-                "enabled": {
-                  "default": false,
-                  "description": "Enable build features in Wave",
-                  "title": "enabled",
-                  "type": "boolean"
-                },
-                "namespace": {
-                  "default": "wave-build",
-                  "description": "Namespace where build, scan and mirror pods run. Evaluated as a template",
-                  "title": "namespace",
-                  "type": "string"
-                },
-                "serviceAccountName": {
-                  "default": "",
-                  "description": "Name of the ServiceAccount used by build, scan and mirror pods (created in the build\nnamespace; it needs no API permissions nor AWS identity). Defaults to\n`\u003cfullname\u003e-build-sa`. Evaluated as a template",
-                  "title": "serviceAccountName",
-                  "type": "string"
-                }
-              },
-              "required": [],
-              "title": "build",
-              "type": "object"
-            },
-            "mirror": {
-              "properties": {
-                "enabled": {
-                  "default": false,
-                  "description": "Enable mirror features in Wave (requires build feature to be enabled)",
-                  "title": "enabled",
-                  "type": "boolean"
-                }
-              },
-              "required": [],
-              "title": "mirror",
-              "type": "object"
-            },
-            "scan": {
-              "properties": {
-                "enabled": {
-                  "default": false,
-                  "description": "Enable scan features in Wave (requires build feature to be enabled)",
-                  "title": "enabled",
-                  "type": "boolean"
-                }
-              },
-              "required": [],
-              "title": "scan",
-              "type": "object"
-            }
-          },
-          "required": [],
-          "title": "features",
-          "type": "object"
         },
         "global": {
           "description": "Values in the .global section can be accessed by both parent and child subcharts as\n.Values.global.*: https://helm.sh/docs/chart_template_guide/subcharts_and_globals/",
@@ -9138,6 +9106,20 @@
           "title": "micronautEnvironments",
           "type": "array"
         },
+        "mirror": {
+          "description": "Wave mirror features",
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Enable mirror features in Wave (requires `build.enabled`)",
+              "title": "enabled",
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "title": "mirror",
+          "type": "object"
+        },
         "podAnnotations": {
           "description": "Additional annotations for the pod. Evaluated as a template",
           "required": [],
@@ -9286,6 +9268,20 @@
           "description": "Container requests and limits for different resources like CPU or memory",
           "required": [],
           "title": "resources",
+          "type": "object"
+        },
+        "scan": {
+          "description": "Wave container security scanning features",
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Enable scan features in Wave (requires `build.enabled`)",
+              "title": "enabled",
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "title": "scan",
           "type": "object"
         },
         "secretAnnotations": {

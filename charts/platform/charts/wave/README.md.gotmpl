@@ -26,7 +26,7 @@ The required values to set in order to have a working installation are:
 
 ### Wave build features
 
-By default the chart deploys Wave Lite. The full Wave experience (on-demand container builds, mirroring, scanning and blob cache) is enabled through the `features` values, and requires additional AWS infrastructure: an Amazon EKS cluster, an Amazon EFS file system, Amazon ECR repositories, an Amazon S3 bucket and a dedicated build node group. Follow the [Enable Wave builds](https://docs.seqera.io/wave/install/aws-build) guide in the Seqera documentation to prepare the infrastructure.
+By default the chart deploys Wave Lite. The full Wave experience (on-demand container builds, mirroring, scanning and blob cache) is enabled through the `build`, `mirror`, `scan` and `blobCache` values, and requires additional AWS infrastructure: an Amazon EKS cluster, an Amazon EFS file system, Amazon ECR repositories, an Amazon S3 bucket and a dedicated build node group. Follow the [Enable Wave builds](https://docs.seqera.io/wave/install/aws-build) guide in the Seqera documentation to prepare the infrastructure.
 
 The Helm chart comes with several requirement checks that will validate the provided configuration before proceeding with the installation.
 

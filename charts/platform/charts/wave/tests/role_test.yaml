@@ -24,14 +24,14 @@ chart:
   version: 1.2.3
   appVersion: "v1.32.4"
 tests:
-  - it: should NOT render when features.build.enabled is false
+  - it: should NOT render when build.enabled is false
     asserts:
       - hasDocuments:
           count: 0
 
-  - it: should render a Role when features.build.enabled is true
+  - it: should render a Role when build.enabled is true
     set:
-      features.build.enabled: true
+      build.enabled: true
     asserts:
       - isKind:
           of: Role
@@ -39,7 +39,7 @@ tests:
 
   - it: should be named after the release and live in the build namespace
     set:
-      features.build.enabled: true
+      build.enabled: true
     asserts:
       - equal:
           path: metadata.name
@@ -50,8 +50,8 @@ tests:
 
   - it: should render the build namespace as a template
     set:
-      features.build.enabled: true
-      features.build.namespace: "{{ .Release.Namespace }}-jobs"
+      build.enabled: true
+      build.namespace: "{{ .Release.Namespace }}-jobs"
     asserts:
       - equal:
           path: metadata.namespace
@@ -59,7 +59,7 @@ tests:
 
   - it: should have correct RBAC rules
     set:
-      features.build.enabled: true
+      build.enabled: true
     asserts:
       - equal:
           path: rules
@@ -76,7 +76,7 @@ tests:
 
   - it: should apply commonLabels
     set:
-      features.build.enabled: true
+      build.enabled: true
       commonLabels:
         custom-label: custom-value
     asserts:
@@ -87,7 +87,7 @@ tests:
 
   - it: should apply commonAnnotations
     set:
-      features.build.enabled: true
+      build.enabled: true
       commonAnnotations:
         custom-annotation: custom-value
     asserts:

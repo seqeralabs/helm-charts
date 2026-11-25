@@ -24,22 +24,22 @@ chart:
   version: 1.2.3
   appVersion: "v1.32.4"
 tests:
-  - it: should NOT render when features.build.enabled is false
+  - it: should NOT render when build.enabled is false
     asserts:
       - hasDocuments:
           count: 0
 
   - it: should NOT render when createNamespace is false
     set:
-      features.build.enabled: true
-      features.build.createNamespace: false
+      build.enabled: true
+      build.createNamespace: false
     asserts:
       - hasDocuments:
           count: 0
 
   - it: should render the build Namespace
     set:
-      features.build.enabled: true
+      build.enabled: true
     asserts:
       - isKind:
           of: Namespace
@@ -47,7 +47,7 @@ tests:
 
   - it: should default the name to wave-build
     set:
-      features.build.enabled: true
+      build.enabled: true
     asserts:
       - equal:
           path: metadata.name
@@ -55,8 +55,8 @@ tests:
 
   - it: should render the namespace name as a template
     set:
-      features.build.enabled: true
-      features.build.namespace: "{{ .Release.Namespace }}-build"
+      build.enabled: true
+      build.namespace: "{{ .Release.Namespace }}-build"
     asserts:
       - equal:
           path: metadata.name
@@ -64,7 +64,7 @@ tests:
 
   - it: should apply commonLabels and commonAnnotations
     set:
-      features.build.enabled: true
+      build.enabled: true
       commonLabels:
         custom-label: custom-value
       commonAnnotations:

@@ -1,4 +1,4 @@
-should render a RoleBinding when features.build.enabled is true:
+should render a RoleBinding when build.enabled is true:
   1: |
     apiVersion: rbac.authorization.k8s.io/v1
     kind: RoleBinding

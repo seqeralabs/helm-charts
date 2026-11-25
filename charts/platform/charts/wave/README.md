@@ -27,7 +27,7 @@ The required values to set in order to have a working installation are:
 
 ### Wave build features
 
-By default the chart deploys Wave Lite. The full Wave experience (on-demand container builds, mirroring, scanning and blob cache) is enabled through the `features` values, and requires additional AWS infrastructure: an Amazon EKS cluster, an Amazon EFS file system, Amazon ECR repositories, an Amazon S3 bucket and a dedicated build node group. Follow the [Enable Wave builds](https://docs.seqera.io/wave/install/aws-build) guide in the Seqera documentation to prepare the infrastructure.
+By default the chart deploys Wave Lite. The full Wave experience (on-demand container builds, mirroring, scanning and blob cache) is enabled through the `build`, `mirror`, `scan` and `blobCache` values, and requires additional AWS infrastructure: an Amazon EKS cluster, an Amazon EFS file system, Amazon ECR repositories, an Amazon S3 bucket and a dedicated build node group. Follow the [Enable Wave builds](https://docs.seqera.io/wave/install/aws-build) guide in the Seqera documentation to prepare the infrastructure.
 
 The Helm chart comes with several requirement checks that will validate the provided configuration before proceeding with the installation.
 
@@ -117,6 +117,15 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 |-----|------|---------|-------------|
 | global.imageCredentials | list | `[]` | Optional credentials to log in and fetch images from a private registry. These credentials are shared with all the subcharts automatically |
 | global.imageCredentialsSecrets | list | `[]` | Optional list of existing Secrets containing image pull credentials to use for pulling images from private registries. These Secrets are shared with all the subcharts automatically |
+
+### Build
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| build | object | `{"awsEfsId":"","createNamespace":true,"enabled":false,"namespace":"wave-build","serviceAccountName":""}` | Wave build features (on-demand container builds), which require additional AWS infrastructure (Amazon EKS, Amazon EFS, Amazon ECR, Amazon S3, a dedicated build node group, etc). Disabled by default. See https://docs.seqera.io/wave/install/aws-build for the infrastructure requirements. |
+| mirror | object | `{"enabled":false}` | Wave mirror features |
+| scan | object | `{"enabled":false}` | Wave container security scanning features |
+| blobCache | object | `{"enabled":false}` | Wave blob cache features |
 
 ### Application
 
@@ -346,15 +355,14 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| features | object | `{"blobCache":{"enabled":false},"build":{"awsEfsId":"","createNamespace":true,"enabled":false,"namespace":"wave-build","serviceAccountName":""},"mirror":{"enabled":false},"scan":{"enabled":false}}` | Extra features to enable in Wave, which require additional infrastructure configuration (AWS EKS, AWS EFS, k8s cluster admin permissions, etc). These features are disabled by default since they require external infrastructure setup. See https://docs.seqera.io/wave/install/aws-build for the infrastructure requirements. |
-| features.build.enabled | bool | `false` | Enable build features in Wave |
-| features.build.awsEfsId | string | `""` | AWS EFS id to use for build cache. |
-| features.build.namespace | string | `"wave-build"` | Namespace where build, scan and mirror pods run. Evaluated as a template |
-| features.build.createNamespace | bool | `true` | Create the build namespace. Disable it if the namespace already exists or is managed outside of this chart |
-| features.build.serviceAccountName | string | `""` | Name of the ServiceAccount used by build, scan and mirror pods (created in the build namespace; it needs no API permissions nor AWS identity). Defaults to `<fullname>-build-sa`. Evaluated as a template |
-| features.mirror.enabled | bool | `false` | Enable mirror features in Wave (requires build feature to be enabled) |
-| features.scan.enabled | bool | `false` | Enable scan features in Wave (requires build feature to be enabled) |
-| features.blobCache.enabled | bool | `false` | Enable blob cache features in Wave (requires build feature to be enabled) |
+| build.enabled | bool | `false` | Enable build features in Wave |
+| build.awsEfsId | string | `""` | AWS EFS id to use for the build workspace. |
+| build.namespace | string | `"wave-build"` | Namespace where build, scan and mirror pods run. Evaluated as a template |
+| build.createNamespace | bool | `true` | Create the build namespace. Disable it if the namespace already exists or is managed outside of this chart |
+| build.serviceAccountName | string | `""` | Name of the ServiceAccount used by build, scan and mirror pods (created in the build namespace; it needs no API permissions nor AWS identity). Defaults to `<fullname>-build-sa`. Evaluated as a template |
+| mirror.enabled | bool | `false` | Enable mirror features in Wave (requires `build.enabled`) |
+| scan.enabled | bool | `false` | Enable scan features in Wave (requires `build.enabled`) |
+| blobCache.enabled | bool | `false` | Enable blob cache features in Wave (requires `build.enabled`) |
 
 ## Licensing
 
