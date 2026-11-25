@@ -121,9 +121,23 @@
 {{- end -}}
 {{- end -}}
 
-{{- if and .Values.build.repo (not (hasKey (default dict .Values.build.registries) (index (splitList "/" (tpl .Values.build.repo $)) 0))) -}}
-{{- $message := printf "Define the credentials of the registry '%s' of 'build.repo' at 'build.registries': Wave does not authenticate to it otherwise." (index (splitList "/" (tpl .Values.build.repo $)) 0) -}}
+{{- /* Wave authenticates to the registries of build.repo and build.cache with build.registries only */}}
+{{- $registryHosts := list -}}
+{{- range $host, $registry := .Values.build.registries -}}
+{{- $registryHosts = append $registryHosts (lower $host) -}}
+{{- end -}}
+{{- range $setting := list "repo" "cache" -}}
+{{- $value := tpl (get $.Values.build $setting | toString) $ -}}
+{{- /* build.cache can also be an S3 path */}}
+{{- if and $value (not (hasPrefix "s3://" $value)) -}}
+{{- $first := index (splitList "/" $value) 0 -}}
+{{- /* Without a host, the repository is in Docker Hub */}}
+{{- $host := ternary (lower $first) "docker.io" (or (contains "." $first) (contains ":" $first) (eq $first "localhost")) -}}
+{{- if not (has $host $registryHosts) -}}
+{{- $message := printf "Define the credentials of the registry '%s' of 'build.%s' at 'build.registries': Wave does not authenticate to it otherwise." $host $setting -}}
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 {{- end -}}
 

@@ -538,3 +538,88 @@ tests:
       blobCache.existingSecretName: wave-blob-cache
     asserts:
       - notFailedTemplate: {}
+
+  - it: should require docker.io credentials for a build.repo without a registry host
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.s3.bucket: my-wave-bucket
+      build.repo: myorg/wave-build
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the credentials of the registry 'docker\\.io' of 'build\\.repo'"
+
+  - it: should accept a build.repo without a registry host when docker.io has credentials
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.s3.bucket: my-wave-bucket
+      build.repo: myorg/wave-build
+      build.registries:
+        docker.io:
+          username: user
+          password: pat
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should compare the registry hosts case-insensitively
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.s3.bucket: my-wave-bucket
+      build.repo: 123456789012.DKR.ecr.us-east-1.amazonaws.com/wave/build
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should fail when the registry of build.cache has no credentials
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.s3.bucket: my-wave-bucket
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.cache: cache.example.com:5000/wave/cache
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the credentials of the registry 'cache\\.example\\.com:5000' of 'build\\.cache'"
+
+  - it: should not require registry credentials for an S3 build.cache
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.s3.bucket: my-wave-bucket
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.cache: s3://my-wave-bucket/wave/cache
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+    asserts:
+      - notFailedTemplate: {}
