@@ -37,13 +37,25 @@ tests:
           of: RoleBinding
       - matchSnapshot: {}
 
-  - it: should have correct namespace
+  - it: should be named after the release and live in the build namespace
     set:
       features.build.enabled: true
     asserts:
       - equal:
+          path: metadata.name
+          value: release-name-wave-build
+      - equal:
           path: metadata.namespace
-          value: NAMESPACE
+          value: wave-build
+
+  - it: should render the build namespace as a template
+    set:
+      features.build.enabled: true
+      features.build.namespace: "{{ .Release.Namespace }}-jobs"
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: NAMESPACE-jobs
 
   - it: should reference the correct Role
     set:
@@ -54,7 +66,7 @@ tests:
           value:
             apiGroup: rbac.authorization.k8s.io
             kind: Role
-            name: wave-role
+            name: release-name-wave-build
 
   - it: should bind to the wave service account
     set:
@@ -64,7 +76,19 @@ tests:
           path: subjects
           value:
             - kind: ServiceAccount
-              name: wave-sa
+              name: release-name-wave-sa
+              namespace: NAMESPACE
+
+  - it: should bind the custom service account when serviceAccount.name is set
+    set:
+      features.build.enabled: true
+      serviceAccount.name: my-sa
+    asserts:
+      - equal:
+          path: subjects
+          value:
+            - kind: ServiceAccount
+              name: my-sa
               namespace: NAMESPACE
 
   - it: should apply commonLabels
