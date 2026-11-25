@@ -200,3 +200,84 @@ tests:
     asserts:
       - hasDocuments:
           count: 1
+
+  # Build tests
+  - it: should fail when build is enabled without build.repo
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.s3.bucket: my-wave-bucket
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the repository where Wave pushes the built images at 'build\\.repo'\\."
+
+  - it: should fail when build is enabled without an S3 bucket or explicit paths
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the S3 bucket for the Wave build logs and locks at 'build\\.s3\\.bucket'"
+
+  - it: should not require the S3 bucket when both the logs and locks paths are set
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.logsPath: /efs/wave/build/logs
+      build.locksPath: /efs/wave/build/locks
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should fail when build.nodeSelector has no noarch key
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.nodeSelector:
+        noarch: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the 'noarch' key of 'build\\.nodeSelector'"
+
+  - it: should accept a null build.nodeSelector
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.nodeSelector: null
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should not validate the build settings when build is disabled
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+    asserts:
+      - notFailedTemplate: {}

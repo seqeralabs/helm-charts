@@ -8240,6 +8240,12 @@
               "title": "awsEfsId",
               "type": "string"
             },
+            "cache": {
+              "default": "",
+              "description": "Container repository used as the BuildKit layer cache, e.g.\n`\u003caccount\u003e.dkr.ecr.\u003cregion\u003e.amazonaws.com/wave/cache`. Optional, but it must already exist and\nneeds registry credentials as well when set",
+              "title": "cache",
+              "type": "string"
+            },
             "createNamespace": {
               "default": true,
               "description": "Create the build namespace. Disable it if the namespace already exists or is managed outside\nof this chart",
@@ -8258,11 +8264,71 @@
               "title": "jvmOpts",
               "type": "string"
             },
+            "locksPath": {
+              "default": "",
+              "description": "Override the location of the build lock files (an S3 URI or a local path). Defaults to\n`s3://\u003cbuild.s3.bucket\u003e/\u003cbuild.s3.prefix\u003e/build-locks`. Evaluated as a template",
+              "title": "locksPath",
+              "type": "string"
+            },
+            "logsPath": {
+              "default": "",
+              "description": "Override the location of the build logs (an S3 URI or a local path). Defaults to\n`s3://\u003cbuild.s3.bucket\u003e/\u003cbuild.s3.prefix\u003e/build-logs`. Evaluated as a template",
+              "title": "logsPath",
+              "type": "string"
+            },
             "namespace": {
               "default": "{{ .Release.Namespace }}-build",
               "description": "Namespace where build, scan and mirror pods run. Evaluated as a template. It defaults to the\nrelease namespace with a `-build` suffix (e.g. `wave-build` for a release in `wave`), so the same\nrelease name can be installed in several namespaces of one cluster",
               "title": "namespace",
               "type": "string"
+            },
+            "nodeSelector": {
+              "description": "Node selectors of the build, scan and mirror pods, keyed by container platform. Values are\n`label=value` pairs applied to your build node groups. `noarch` is required: mirror and blob\ncache pods are architecture independent, and get no node selector at all without it. Set it to\n`null` to not select nodes at all (an empty map is merged with the defaults)",
+              "properties": {
+                "linux/amd64": {
+                  "default": "service=wave-build",
+                  "title": "linux/amd64",
+                  "type": "string"
+                },
+                "linux/arm64": {
+                  "default": "service=wave-build-arm64",
+                  "title": "linux/arm64",
+                  "type": "string"
+                },
+                "noarch": {
+                  "default": "service=wave-build",
+                  "title": "noarch",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "title": "nodeSelector",
+              "type": "object"
+            },
+            "repo": {
+              "default": "",
+              "description": "Container repository where Wave pushes the images it builds, e.g.\n`\u003caccount\u003e.dkr.ecr.\u003cregion\u003e.amazonaws.com/wave/build`. Required when build is enabled. The\nrepository must already exist (Amazon ECR does not create it on push), and its registry needs\ncredentials in `build.registries`",
+              "title": "repo",
+              "type": "string"
+            },
+            "s3": {
+              "properties": {
+                "bucket": {
+                  "default": "",
+                  "description": "Name of the S3 bucket (without `s3://`) where Wave stores the build logs and lock files, and\nthe scan reports when scan is enabled. Required when build is enabled, unless every path is\noverridden with `build.logsPath`, `build.locksPath` and `scan.reportsPath`",
+                  "title": "bucket",
+                  "type": "string"
+                },
+                "prefix": {
+                  "default": "wave",
+                  "description": "Prefix of the Wave objects in the bucket: logs are stored under `\u003cprefix\u003e/build-logs`, locks\nunder `\u003cprefix\u003e/build-locks` and scan reports under `\u003cprefix\u003e/scan-reports`",
+                  "title": "prefix",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "title": "s3",
+              "type": "object"
             },
             "serviceAccountName": {
               "default": "",
