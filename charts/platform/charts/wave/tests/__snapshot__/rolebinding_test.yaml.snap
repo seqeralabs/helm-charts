@@ -9,13 +9,13 @@ should render a RoleBinding when features.build.enabled is true:
         app.kubernetes.io/name: wave
         app.kubernetes.io/version: v1.32.4
         helm.sh/chart: wave-1.2.3
-      name: wave-rolebind
-      namespace: NAMESPACE
+      name: release-name-wave-build
+      namespace: wave-build
     roleRef:
       apiGroup: rbac.authorization.k8s.io
       kind: Role
-      name: wave-role
+      name: release-name-wave-build
     subjects:
       - kind: ServiceAccount
-        name: wave-sa
+        name: release-name-wave-sa
         namespace: NAMESPACE
