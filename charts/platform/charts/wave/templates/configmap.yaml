@@ -49,7 +49,7 @@ data:
   {{- end }}
   WAVE_BLOB_CACHE_ENABLED: {{ .Values.blobCache.enabled | quote }}
   {{- if .Values.blobCache.enabled }}
-  WAVE_BLOB_CACHE_STORAGE_BUCKET: {{ printf "s3://%s" (trimAll "/" (tpl .Values.blobCache.bucket $)) | quote }}
+  WAVE_BLOB_CACHE_STORAGE_BUCKET: {{ printf "s3://%s" (include "wave.s3.bucketName" (tpl .Values.blobCache.bucket $)) | quote }}
   WAVE_BLOB_CACHE_STORAGE_REGION: {{ tpl .Values.blobCache.region $ | quote }}
     {{- with .Values.blobCache.endpoint }}
   WAVE_BLOB_CACHE_STORAGE_ENDPOINT: {{ tpl . $ | quote }}

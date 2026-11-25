@@ -51,12 +51,20 @@ see the workspace at the same path.
 {{- end -}}
 
 {{/*
+Return the name of an S3 bucket, given its name or its URI: a leading `s3://` and surrounding slashes
+are removed.
+*/}}
+{{- define "wave.s3.bucketName" -}}
+  {{- trimAll "/" (trimPrefix "s3://" .) -}}
+{{- end -}}
+
+{{/*
 Return the S3 URI of a Wave object folder, given a dict with the `name` of the folder and the root
 `context`: s3://<bucket>/<prefix>/<name>.
 */}}
 {{- define "wave.build.s3Path" -}}
   {{- $prefix := trimAll "/" (default "" .context.Values.build.s3.prefix) -}}
-  {{- printf "s3://%s/%s" (trimAll "/" .context.Values.build.s3.bucket) (join "/" (compact (list $prefix .name))) -}}
+  {{- printf "s3://%s/%s" (include "wave.s3.bucketName" .context.Values.build.s3.bucket) (join "/" (compact (list $prefix .name))) -}}
 {{- end -}}
 
 {{/*

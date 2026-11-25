@@ -45,6 +45,7 @@ requires additional AWS infrastructure: see
   `service=wave-build` defaults of the Seqera documentation. The build namespace, ServiceAccount and
   workspace claim are passed to Wave automatically. Missing required values fail the installation
   with a validation message.
+- The S3 buckets (`build.s3.bucket`, `blobCache.bucket`) can be given as a name or as an `s3://` URI.
 - `build.registries`, the credentials Wave uses for the container registries of `build.repo`,
   `build.cache` and the images it works with, keyed by registry host. Provide `username` and
   `password`, stored in the chart Secret, or reference an existing Secret with `existingSecretName`

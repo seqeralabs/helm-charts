@@ -310,6 +310,37 @@ tests:
           path: data.WAVE_BUILD_LOCKS_PATH
           value: s3://other-bucket/team/wave/build-locks
 
+  - it: should accept the S3 bucket as an S3 URI
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: s3://my-wave-bucket/
+    asserts:
+      - equal:
+          path: data.WAVE_BUILD_LOGS_PATH
+          value: s3://my-wave-bucket/wave/build-logs
+
+  - it: should accept the blob cache bucket as an S3 URI
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      blobCache.enabled: true
+      blobCache.bucket: s3://wave-blob-cache
+      blobCache.region: eu-west-1
+    asserts:
+      - equal:
+          path: data.WAVE_BLOB_CACHE_STORAGE_BUCKET
+          value: s3://wave-blob-cache
+
   - it: should omit the prefix when it is empty
     set:
       database.host: db.example.com
