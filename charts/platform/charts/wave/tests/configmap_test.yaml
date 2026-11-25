@@ -425,6 +425,86 @@ tests:
       - notExists:
           path: data.MICRONAUT_APPLICATION_JSON
 
+  - it: should explicitly disable mirror and scan by default in build mode
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+    asserts:
+      - equal:
+          path: data.WAVE_MIRROR_ENABLED
+          value: "false"
+      - equal:
+          path: data.WAVE_SCAN_ENABLED
+          value: "false"
+      - notExists:
+          path: data.WAVE_SCAN_REPORTS_PATH
+
+  - it: should enable mirror
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      mirror.enabled: true
+    asserts:
+      - equal:
+          path: data.WAVE_MIRROR_ENABLED
+          value: "true"
+
+  - it: should enable scan and derive the reports path from the bucket and prefix
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      scan.enabled: true
+      build.s3.prefix: team/wave
+    asserts:
+      - equal:
+          path: data.WAVE_SCAN_ENABLED
+          value: "true"
+      - equal:
+          path: data.WAVE_SCAN_REPORTS_PATH
+          value: s3://my-wave-bucket/team/wave/scan-reports
+
+  - it: should allow overriding the scan reports path
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      scan.enabled: true
+      scan.reportsPath: s3://reports-bucket/sboms
+    asserts:
+      - equal:
+          path: data.WAVE_SCAN_REPORTS_PATH
+          value: s3://reports-bucket/sboms
+
+  - it: should NOT set the mirror and scan flags when build is disabled
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+    asserts:
+      - notExists:
+          path: data.WAVE_MIRROR_ENABLED
+      - notExists:
+          path: data.WAVE_SCAN_ENABLED
+
   - it: should apply commonLabels to configmap
     set:
       database.host: db.example.com

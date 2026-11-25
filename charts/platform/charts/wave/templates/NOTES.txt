@@ -54,7 +54,22 @@
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
 {{- end -}}
 
+{{- if and (not .Values.build.enabled) .Values.mirror.enabled -}}
+{{- $message := "'mirror.enabled' requires 'build.enabled'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
+{{- if and (not .Values.build.enabled) .Values.scan.enabled -}}
+{{- $message := "'scan.enabled' requires 'build.enabled'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
 {{- if .Values.build.enabled -}}
+{{- if and .Values.scan.enabled (not .Values.build.s3.bucket) (not .Values.scan.reportsPath) -}}
+{{- $message := "Define the S3 bucket for the Wave scan reports at 'build.s3.bucket', or set 'scan.reportsPath'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
 {{- if not .Values.build.repo -}}
 {{- $message := "Define the repository where Wave pushes the built images at 'build.repo'." -}}
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
