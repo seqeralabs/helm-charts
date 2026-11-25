@@ -41,12 +41,11 @@ tests:
     set:
       build.enabled: true
     asserts:
-      - equal:
-          path: metadata.name
-          value: release-name-wave-build
-      - equal:
-          path: metadata.namespace
-          value: NAMESPACE-build
+      - isSubset:
+          path: metadata
+          content:
+            name: release-name-wave-build
+            namespace: NAMESPACE-build
 
   - it: should render the build namespace as a template
     set:
