@@ -188,10 +188,11 @@ Return the name of the secret containing the database password.
 Return the PostgreSQL URI.
 */}}
 {{- define "wave.database.uri" -}}
-  {{- printf "jdbc:postgresql://%s:%d/%s"
+  {{- printf "jdbc:postgresql://%s:%d/%s%s"
   (tpl .Values.database.host .)
   (.Values.database.port | int)
   (tpl .Values.database.name .)
+  (ternary "?sslmode=require" "" (.Values.database.enableTls | toString | eq "true"))
   -}}
 {{- end -}}
 

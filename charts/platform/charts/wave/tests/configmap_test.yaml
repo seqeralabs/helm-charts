@@ -47,6 +47,17 @@ tests:
           path: data.WAVE_DB_URI
           value: "jdbc:postgresql://db.example.com:5432/wavedb"
 
+  - it: should require TLS in the database URI when database.enableTls is true
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.enableTls: true
+    asserts:
+      - equal:
+          path: data.WAVE_DB_URI
+          value: "jdbc:postgresql://db.example.com:5432/wavedb?sslmode=require"
+
   - it: should use custom database port
     set:
       database.host: db.example.com
