@@ -188,11 +188,23 @@ Return the name of the secret containing the database password.
 Return the PostgreSQL URI.
 */}}
 {{- define "wave.database.uri" -}}
+  {{- $options := list -}}
+  {{- range .Values.database.connectionOptions -}}
+    {{- $options = append $options (tpl . $) -}}
+  {{- end -}}
+  {{- /* enableTls requires TLS, unless the user chooses an sslmode */ -}}
+  {{- $hasSslmode := false -}}
+  {{- range $options -}}
+    {{- if hasPrefix "sslmode=" . -}}{{- $hasSslmode = true -}}{{- end -}}
+  {{- end -}}
+  {{- if and (.Values.database.enableTls | toString | eq "true") (not $hasSslmode) -}}
+    {{- $options = prepend $options "sslmode=require" -}}
+  {{- end -}}
   {{- printf "jdbc:postgresql://%s:%d/%s%s"
   (tpl .Values.database.host .)
   (.Values.database.port | int)
   (tpl .Values.database.name .)
-  (ternary "?sslmode=require" "" (.Values.database.enableTls | toString | eq "true"))
+  (ternary (printf "?%s" (join "&" $options)) "" (gt (len $options) 0))
   -}}
 {{- end -}}
 

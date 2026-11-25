@@ -50,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `wave.database.enableTls` now takes effect: the Wave database URI sets `sslmode=require` when it
   is `true` (`wave` chart `1.0.0`).
+- Added `wave.database.connectionOptions` to choose the `sslmode` of the Wave database connection
+  or to pass other PostgreSQL JDBC options (`wave` chart `1.0.0`).
 
 ## [1.0.12] - 2026-11-19
 
