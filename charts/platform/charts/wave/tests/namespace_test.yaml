@@ -63,6 +63,23 @@ tests:
           path: metadata.name
           value: team-b-build
 
+  - it: should NOT render when the build namespace is the release namespace
+    set:
+      build.enabled: true
+      build.namespace: "{{ .Release.Namespace }}"
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should derive the default name from namespaceOverride
+    set:
+      build.enabled: true
+      namespaceOverride: custom
+    asserts:
+      - equal:
+          path: metadata.name
+          value: custom-build
+
   - it: should render the namespace name as a template
     set:
       build.enabled: true

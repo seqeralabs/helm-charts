@@ -17,7 +17,8 @@
  limitations under the License.
 */}}
 
-{{- if and .Values.build.enabled .Values.build.createNamespace }}
+{{- /* The namespace of the release exists already, so it is never created */}}
+{{- if and .Values.build.enabled .Values.build.createNamespace (ne (include "wave.build.namespace" .) (include "common.names.namespace" .)) }}
 apiVersion: v1
 kind: Namespace
 metadata:

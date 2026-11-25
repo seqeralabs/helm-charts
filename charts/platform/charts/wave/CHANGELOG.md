@@ -23,7 +23,8 @@ requires additional AWS infrastructure: see
   features. Build mode is AWS-only: it requires an Amazon EKS cluster and an Amazon EFS file system
   (`build.awsEfsId`) for the shared build workspace.
 - A build namespace (`build.namespace`, default `<release namespace>-build`, created by the chart unless
-  `build.createNamespace` is `false`) and a ServiceAccount in it
+  `build.createNamespace` is `false` or it is the release namespace, and derived from
+  `namespaceOverride` when set) and a ServiceAccount in it
   (`build.serviceAccountName`, default `<fullname>-build-sa`) for build, scan and mirror
   pods.
 - A namespaced `Role` and `RoleBinding` in the build namespace, allowing the Wave ServiceAccount to

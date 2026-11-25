@@ -132,8 +132,8 @@
           "type": "string"
         },
         "namespace": {
-          "default": "{{ .Release.Namespace }}-build",
-          "description": "Namespace where build, scan and mirror pods run. Evaluated as a template. It defaults to the\nrelease namespace with a `-build` suffix (e.g. `wave-build` for a release in `wave`), so the same\nrelease name can be installed in several namespaces of one cluster",
+          "default": "{{ include \"common.names.namespace\" . }}-build",
+          "description": "Namespace where build, scan and mirror pods run. Evaluated as a template. It defaults to the\nnamespace of the release (`namespaceOverride` when set) with a `-build` suffix (e.g. `wave-build`\nfor a release in `wave`), so the same release name can be installed in several namespaces of one\ncluster. When it equals the namespace of the release, no Namespace is created",
           "title": "namespace",
           "type": "string"
         },
