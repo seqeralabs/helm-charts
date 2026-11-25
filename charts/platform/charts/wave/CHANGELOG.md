@@ -28,8 +28,10 @@ requires additional AWS infrastructure: see
   pods.
 - A namespaced `Role` and `RoleBinding` in the build namespace, allowing the Wave ServiceAccount to
   manage build pods and jobs there.
-- EFS `StorageClass`, `PersistentVolume` and `PersistentVolumeClaim` templates for the build
-  workspace.
+- An EFS `StorageClass`, plus a `PersistentVolume` and `PersistentVolumeClaim` in both the Wave and
+  the build namespaces, for the shared ReadWriteMany build workspace. The claim must exist in both
+  namespaces, otherwise build, scan and mirror pods stay `Pending`. `build.awsEfsId` is required
+  when `build.enabled` is `true`.
 - The `k8s` Micronaut environment is enabled automatically when the build features are enabled.
 
 ### Changed
