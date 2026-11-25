@@ -125,6 +125,18 @@ spec:
                   key: {{ ternary (default "password" $registry.existingSecretPasswordKey) (printf "%s_PASSWORD" $prefix) (not (empty $registry.existingSecretName)) }}
   {{- end }}
 {{- end }}
+{{- if and .Values.build.enabled .Values.blobCache.enabled }}
+            - name: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "wave.blobCache.secretName" . }}
+                  key: {{ include "wave.blobCache.accessKeyKey" . }}
+            - name: WAVE_BLOB_CACHE_STORAGE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "wave.blobCache.secretName" . }}
+                  key: {{ include "wave.blobCache.secretKeyKey" . }}
+{{- end }}
 {{- with .Values.extraEnvVars }}
             {{- include "seqera.envVars.render" (dict "value" . "context" $) | nindent 12 }}
 {{- end }}

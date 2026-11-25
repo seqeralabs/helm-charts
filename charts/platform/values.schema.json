@@ -8220,11 +8220,59 @@
         "blobCache": {
           "description": "Wave blob cache features",
           "properties": {
+            "accessKey": {
+              "default": "",
+              "description": "Access key of the blob cache bucket. Wave requires static credentials for the blob cache: IAM\nbased authentication (IRSA or EKS Pod Identity) is not supported yet. Stored in a Secret created\nby the chart. Required when the blob cache is enabled, unless `existingSecretName` is set",
+              "title": "accessKey",
+              "type": "string"
+            },
+            "bucket": {
+              "default": "",
+              "description": "Name of the S3 bucket (without `s3://`) where Wave stores the blob cache. Required when the blob\ncache is enabled",
+              "title": "bucket",
+              "type": "string"
+            },
             "enabled": {
               "default": false,
               "description": "Enable blob cache features in Wave (requires `build.enabled`)",
               "title": "enabled",
               "type": "boolean"
+            },
+            "endpoint": {
+              "default": "",
+              "description": "Custom S3 endpoint, for S3-compatible storage. Optional",
+              "title": "endpoint",
+              "type": "string"
+            },
+            "existingSecretAccessKeyKey": {
+              "default": "",
+              "description": "Key in the existing Secret containing the access key",
+              "title": "existingSecretAccessKeyKey",
+              "type": "string"
+            },
+            "existingSecretName": {
+              "default": "",
+              "description": "Name of an existing Secret containing the blob cache credentials, as an alternative to\n`accessKey` and `secretKey`. Note: the Secret must already exist in the same namespace at the\ntime of deployment. Evaluated as a template",
+              "title": "existingSecretName",
+              "type": "string"
+            },
+            "existingSecretSecretKeyKey": {
+              "default": "",
+              "description": "Key in the existing Secret containing the secret key",
+              "title": "existingSecretSecretKeyKey",
+              "type": "string"
+            },
+            "region": {
+              "default": "",
+              "description": "AWS region of the blob cache bucket. Required when the blob cache is enabled",
+              "title": "region",
+              "type": "string"
+            },
+            "secretKey": {
+              "default": "",
+              "description": "Secret key of the blob cache bucket. Stored in a Secret created by the chart. Required when the\nblob cache is enabled, unless `existingSecretName` is set",
+              "title": "secretKey",
+              "type": "string"
             }
           },
           "required": [],

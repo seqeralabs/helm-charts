@@ -99,6 +99,32 @@ Return the name of the Secret holding the credentials of a registry, given a dic
 {{- end -}}
 
 {{/*
+Return the name of the Secret holding the blob cache credentials, and the keys of the access key and
+of the secret key in it. The chart Secret is used unless an existing Secret is set.
+*/}}
+{{- define "wave.blobCache.secretName" -}}
+  {{- if .Values.blobCache.existingSecretName -}}
+    {{- tpl .Values.blobCache.existingSecretName . -}}
+  {{- else -}}
+    {{- include "common.names.fullname" . -}}
+  {{- end -}}
+{{- end -}}
+{{- define "wave.blobCache.accessKeyKey" -}}
+  {{- if .Values.blobCache.existingSecretName -}}
+    {{- default "accessKey" .Values.blobCache.existingSecretAccessKeyKey -}}
+  {{- else -}}
+    WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
+  {{- end -}}
+{{- end -}}
+{{- define "wave.blobCache.secretKeyKey" -}}
+  {{- if .Values.blobCache.existingSecretName -}}
+    {{- default "secretKey" .Values.blobCache.existingSecretSecretKeyKey -}}
+  {{- else -}}
+    WAVE_BLOB_CACHE_STORAGE_SECRET_KEY
+  {{- end -}}
+{{- end -}}
+
+{{/*
 Return the AWS EFS file system id backing the build workspace. It is required when build is enabled.
 */}}
 {{- define "wave.build.efsId" -}}

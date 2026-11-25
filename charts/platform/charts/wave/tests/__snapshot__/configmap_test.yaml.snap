@@ -29,6 +29,7 @@ should render the build settings:
       MICRONAUT_SERVER_PORT: "9090"
       REDIS_URI: redis://:6379
       TOWER_ENDPOINT_URL: '"https://example.com/api"'
+      WAVE_BLOB_CACHE_ENABLED: "false"
       WAVE_BUILD_ENABLED: "true"
       WAVE_BUILD_K8S_NAMESPACE: NAMESPACE-build
       WAVE_BUILD_K8S_SERVICE_ACCOUNT: release-name-wave-build-sa

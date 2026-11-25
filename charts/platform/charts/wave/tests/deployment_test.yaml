@@ -973,6 +973,104 @@ tests:
                   name: release-name-wave
                   key: WAVE_DB_PASSWORD
 
+  - it: should read the blob cache credentials from the chart Secret
+    template: deployment.yaml
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: wave
+      database.password: test-db-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+      blobCache.enabled: true
+      blobCache.bucket: wave-blob-cache
+      blobCache.region: eu-west-1
+      blobCache.accessKey: AKIABLOB
+      blobCache.secretKey: blobsecret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
+            valueFrom:
+              secretKeyRef:
+                name: release-name-wave
+                key: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WAVE_BLOB_CACHE_STORAGE_SECRET_KEY
+            valueFrom:
+              secretKeyRef:
+                name: release-name-wave
+                key: WAVE_BLOB_CACHE_STORAGE_SECRET_KEY
+
+  - it: should read the blob cache credentials from an existing Secret with custom keys
+    template: deployment.yaml
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: wave
+      database.password: test-db-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+      blobCache.enabled: true
+      blobCache.bucket: wave-blob-cache
+      blobCache.region: eu-west-1
+      blobCache.existingSecretName: wave-blob-cache
+      blobCache.existingSecretAccessKeyKey: id
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
+            valueFrom:
+              secretKeyRef:
+                name: wave-blob-cache
+                key: id
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WAVE_BLOB_CACHE_STORAGE_SECRET_KEY
+            valueFrom:
+              secretKeyRef:
+                name: wave-blob-cache
+                key: secretKey
+
+  - it: should NOT read blob cache credentials when the blob cache is disabled
+    template: deployment.yaml
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: wave
+      database.password: test-db-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
+            valueFrom:
+              secretKeyRef:
+                name: release-name-wave
+                key: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
+
   - it: should render commonAnnotations on deployment metadata
     template: deployment.yaml
     set:

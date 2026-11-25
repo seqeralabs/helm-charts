@@ -47,6 +47,14 @@ data:
   {{- if .Values.scan.enabled }}
   WAVE_SCAN_REPORTS_PATH: {{ include "wave.scan.reportsPath" . | quote }}
   {{- end }}
+  WAVE_BLOB_CACHE_ENABLED: {{ .Values.blobCache.enabled | quote }}
+  {{- if .Values.blobCache.enabled }}
+  WAVE_BLOB_CACHE_STORAGE_BUCKET: {{ printf "s3://%s" (trimAll "/" (tpl .Values.blobCache.bucket $)) | quote }}
+  WAVE_BLOB_CACHE_STORAGE_REGION: {{ tpl .Values.blobCache.region $ | quote }}
+    {{- with .Values.blobCache.endpoint }}
+  WAVE_BLOB_CACHE_STORAGE_ENDPOINT: {{ tpl . $ | quote }}
+    {{- end }}
+  {{- end }}
   WAVE_BUILD_REPO: {{ tpl .Values.build.repo $ | quote }}
   {{- with .Values.build.cache }}
   WAVE_BUILD_CACHE: {{ tpl . $ | quote }}
