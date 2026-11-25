@@ -71,7 +71,7 @@
         },
         "logsPath": {
           "default": "",
-          "description": "Override the location of the build logs (an S3 URI or a local path). Defaults to\n`s3://\u003cbuild.s3.bucket\u003e/\u003cbuild.s3.prefix\u003e/build-logs`. Evaluated as a template",
+          "description": "registries:\n  123456789012.dkr.ecr.us-east-1.amazonaws.com:\n    username: AKIAXXXXXXXXXXXXXXXX\n    password: xxxxxxxxxxxxxxxxxxxx\n  docker.io:\n    existingSecretName: wave-dockerhub-credentials\n    existingSecretUsernameKey: username\n    existingSecretPasswordKey: password\nOverride the location of the build logs (an S3 URI or a local path). Defaults to\n`s3://\u003cbuild.s3.bucket\u003e/\u003cbuild.s3.prefix\u003e/build-logs`. Evaluated as a template",
           "title": "logsPath",
           "type": "string"
         },
@@ -106,6 +106,12 @@
             "noarch"
           ],
           "title": "nodeSelector",
+          "type": "object"
+        },
+        "registries": {
+          "description": "Credentials Wave uses to push to, and pull from, the container registries of `build.repo`,\n`build.cache` and the registries of the images it works with, keyed by registry host. Wave does\nnot authenticate to Amazon ECR through its cloud identity: it exchanges these credentials for an\nECR token, so the registry of `build.repo` must have an entry (builds fail with \"Missing\ncredentials for container repository\" otherwise). For ECR, `username` and `password` are an IAM\naccess key pair, or an IAM role ARN that Wave assumes and its external ID. Provide either\n`username` and `password` (stored in a Secret created by the chart), or `existingSecretName`\n(evaluated as a template) with `existingSecretUsernameKey` and `existingSecretPasswordKey`, which\ndefault to `username` and `password`. The credentials reach Wave as the environment variables\n`WAVE_REGISTRIES_\u003cHOST\u003e_USERNAME` and `WAVE_REGISTRIES_\u003cHOST\u003e_PASSWORD`, where `\u003cHOST\u003e` is the\nupper-cased host with every non-alphanumeric character replaced with `_`",
+          "required": [],
+          "title": "registries",
           "type": "object"
         },
         "repo": {

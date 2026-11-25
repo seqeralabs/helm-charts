@@ -108,6 +108,23 @@ spec:
                   name: {{ include "wave.redis.existingSecret.secretName" . }}
                   key: {{ include "wave.redis.existingSecret.secretKey" . }}
 {{- end }}
+{{- if .Values.build.enabled }}
+  {{- range $host := keys .Values.build.registries | sortAlpha }}
+    {{- $registry := get $.Values.build.registries $host }}
+    {{- $prefix := include "wave.build.registryEnvPrefix" $host }}
+    {{- $secretName := include "wave.build.registrySecretName" (dict "config" $registry "context" $) }}
+            - name: {{ $prefix }}_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ ternary (default "username" $registry.existingSecretUsernameKey) (printf "%s_USERNAME" $prefix) (not (empty $registry.existingSecretName)) }}
+            - name: {{ $prefix }}_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ ternary (default "password" $registry.existingSecretPasswordKey) (printf "%s_PASSWORD" $prefix) (not (empty $registry.existingSecretName)) }}
+  {{- end }}
+{{- end }}
 {{- with .Values.extraEnvVars }}
             {{- include "seqera.envVars.render" (dict "value" . "context" $) | nindent 12 }}
 {{- end }}

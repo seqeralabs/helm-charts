@@ -904,6 +904,75 @@ tests:
             - name: build-storage
               mountPath: /efs/wave/build
 
+  - it: should read the registry credentials from the chart Secret or from the existing Secrets
+    template: deployment.yaml
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: wave
+      database.password: test-db-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+        docker.io:
+          existingSecretName: wave-dockerhub
+          existingSecretUsernameKey: user
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: WAVE_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-wave
+                  key: WAVE_DB_PASSWORD
+            - name: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-wave
+                  key: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_USERNAME
+            - name: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-wave
+                  key: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_PASSWORD
+            - name: WAVE_REGISTRIES_DOCKER_IO_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: wave-dockerhub
+                  key: user
+            - name: WAVE_REGISTRIES_DOCKER_IO_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: wave-dockerhub
+                  key: password
+
+  - it: should NOT read registry credentials when build is disabled
+    template: deployment.yaml
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: wave
+      database.password: test-db-password
+      redis.host: redis.example.com
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: WAVE_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-wave
+                  key: WAVE_DB_PASSWORD
+
   - it: should render commonAnnotations on deployment metadata
     template: deployment.yaml
     set:

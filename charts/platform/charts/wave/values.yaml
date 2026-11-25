@@ -133,6 +133,30 @@ build:
     # under `<prefix>/build-locks` and scan reports under `<prefix>/scan-reports`
     # @section -- Build
     prefix: wave
+  # @schema
+  # type: object
+  # @schema
+  # -- Credentials Wave uses to push to, and pull from, the container registries of `build.repo`,
+  # `build.cache` and the registries of the images it works with, keyed by registry host. Wave does
+  # not authenticate to Amazon ECR through its cloud identity: it exchanges these credentials for an
+  # ECR token, so the registry of `build.repo` must have an entry (builds fail with "Missing
+  # credentials for container repository" otherwise). For ECR, `username` and `password` are an IAM
+  # access key pair, or an IAM role ARN that Wave assumes and its external ID. Provide either
+  # `username` and `password` (stored in a Secret created by the chart), or `existingSecretName`
+  # (evaluated as a template) with `existingSecretUsernameKey` and `existingSecretPasswordKey`, which
+  # default to `username` and `password`. The credentials reach Wave as the environment variables
+  # `WAVE_REGISTRIES_<HOST>_USERNAME` and `WAVE_REGISTRIES_<HOST>_PASSWORD`, where `<HOST>` is the
+  # upper-cased host with every non-alphanumeric character replaced with `_`
+  # @section -- Build
+  registries: {}
+  # registries:
+  #   123456789012.dkr.ecr.us-east-1.amazonaws.com:
+  #     username: AKIAXXXXXXXXXXXXXXXX
+  #     password: xxxxxxxxxxxxxxxxxxxx
+  #   docker.io:
+  #     existingSecretName: wave-dockerhub-credentials
+  #     existingSecretUsernameKey: username
+  #     existingSecretPasswordKey: password
   # -- Override the location of the build logs (an S3 URI or a local path). Defaults to
   # `s3://<build.s3.bucket>/<build.s3.prefix>/build-logs`. Evaluated as a template
   # @default -- `""`

@@ -78,6 +78,27 @@ Return the location of the scan reports, which can be overridden with scan.repor
 {{- end -}}
 
 {{/*
+Return the prefix of the environment variables holding the credentials of a registry, given its
+host: WAVE_REGISTRIES_<HOST>, with the host upper-cased and every non-alphanumeric character
+replaced with an underscore.
+*/}}
+{{- define "wave.build.registryEnvPrefix" -}}
+  {{- printf "WAVE_REGISTRIES_%s" (regexReplaceAll "[^A-Z0-9]" (upper .) "_") -}}
+{{- end -}}
+
+{{/*
+Return the name of the Secret holding the credentials of a registry, given a dict with the registry
+`config` and the root `context`: the existing Secret when set, the chart Secret otherwise.
+*/}}
+{{- define "wave.build.registrySecretName" -}}
+  {{- if .config.existingSecretName -}}
+    {{- tpl .config.existingSecretName .context -}}
+  {{- else -}}
+    {{- include "common.names.fullname" .context -}}
+  {{- end -}}
+{{- end -}}
+
+{{/*
 Return the AWS EFS file system id backing the build workspace. It is required when build is enabled.
 */}}
 {{- define "wave.build.efsId" -}}

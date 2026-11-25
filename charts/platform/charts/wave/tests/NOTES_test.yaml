@@ -239,6 +239,10 @@ tests:
       build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
       build.logsPath: /efs/wave/build/logs
       build.locksPath: /efs/wave/build/locks
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
     asserts:
       - notFailedTemplate: {}
 
@@ -269,6 +273,10 @@ tests:
       build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
       build.s3.bucket: my-wave-bucket
       build.nodeSelector: null
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
     asserts:
       - notFailedTemplate: {}
 
@@ -335,5 +343,75 @@ tests:
       build.locksPath: /efs/wave/build/locks
       scan.enabled: true
       scan.reportsPath: s3://reports-bucket/sboms
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
     asserts:
       - notFailedTemplate: {}
+
+  - it: should fail when the registry of build.repo has no credentials
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the credentials of the registry '123456789012\\.dkr\\.ecr\\.us-east-1\\.amazonaws\\.com' of 'build\\.repo'"
+
+  - it: should accept the registry of build.repo with an existing secret
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          existingSecretName: wave-ecr
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should fail when a registry has neither credentials nor an existing secret
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the credentials of the registry '123456789012\\.dkr\\.ecr\\.us-east-1\\.amazonaws\\.com': set"
+
+  - it: should fail when a registry has both credentials and an existing secret
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+          existingSecretName: wave-ecr
+    asserts:
+      - failedTemplate:
+          errorPattern: "Either provide 'build\\.registries\\.123456789012\\.dkr\\.ecr\\.us-east-1\\.amazonaws\\.com\\.username' and 'password'"

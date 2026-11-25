@@ -44,6 +44,13 @@ requires additional AWS infrastructure: see
   `service=wave-build` defaults of the Seqera documentation. The build namespace, ServiceAccount and
   workspace claim are passed to Wave automatically. Missing required values fail the installation
   with a validation message.
+- `build.registries`, the credentials Wave uses for the container registries of `build.repo`,
+  `build.cache` and the images it works with, keyed by registry host. Provide `username` and
+  `password`, stored in the chart Secret, or reference an existing Secret with `existingSecretName`
+  (and optionally `existingSecretUsernameKey` and `existingSecretPasswordKey`): the credentials
+  reach Wave as `WAVE_REGISTRIES_<HOST>_USERNAME` and `WAVE_REGISTRIES_<HOST>_PASSWORD` environment
+  variables read from a Secret, and are never stored in the ConfigMap. The registry of `build.repo`
+  must have an entry, otherwise the installation fails with a validation message.
 - `mirror.enabled` and `scan.enabled` now enable mirroring and security scanning, both of which
   require `build.enabled`. The chart always sets both flags explicitly in build mode, because Wave
   enables mirroring by default. The scan reports are stored under `<build.s3.prefix>/scan-reports` in
