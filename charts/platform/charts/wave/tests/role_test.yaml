@@ -70,9 +70,6 @@ tests:
             - apiGroups: ["batch"]
               resources: [jobs, jobs/status]
               verbs: [get, list, watch, create, delete]
-            - apiGroups: [""]
-              resources: [configmaps, secrets]
-              verbs: [get, list]
 
   - it: should apply commonLabels
     set:
