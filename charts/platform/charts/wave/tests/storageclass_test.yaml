@@ -52,9 +52,20 @@ tests:
     asserts:
       - equal:
           path: metadata.name
-          value: release-name-wave-efs
+          value: NAMESPACE-release-name-wave-efs
       - notExists:
           path: metadata.namespace
+
+  - it: should include the release namespace in the name, so the same release can be installed in several namespaces
+    release:
+      namespace: team-b
+    set:
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+    asserts:
+      - equal:
+          path: metadata.name
+          value: team-b-release-name-wave-efs
 
   - it: should point to the configured EFS file system
     set:

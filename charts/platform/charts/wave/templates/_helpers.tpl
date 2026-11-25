@@ -50,10 +50,21 @@ Return the AWS EFS file system id backing the build workspace. It is required wh
 {{- end -}}
 
 {{/*
-Return the name of the StorageClass of the build workspace.
+Return the name of the StorageClass of the build workspace. StorageClasses and PersistentVolumes are
+cluster scoped, so the release namespace is part of their names: this lets the same release name be
+installed in several namespaces of one cluster.
 */}}
 {{- define "wave.build.storageClassName" -}}
-  {{- printf "%s-efs" (include "common.names.fullname" .) -}}
+  {{- printf "%s-%s-efs" (include "common.names.namespace" .) (include "common.names.fullname" .) -}}
+{{- end -}}
+
+{{/*
+Return the name of a PersistentVolume of the build workspace, given a dict with the `index` of the
+namespace it serves and the root `context`. Cluster scoped, see `wave.build.storageClassName`.
+*/}}
+{{- define "wave.build.persistentVolumeName" -}}
+  {{- printf "%s-%s-build" (include "common.names.namespace" .context) (include "common.names.fullname" .context) -}}
+  {{- if .index -}}-{{ .index }}{{- end -}}
 {{- end -}}
 
 {{/*

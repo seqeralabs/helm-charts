@@ -35,7 +35,7 @@
       "properties": {
         "awsEfsId": {
           "default": "",
-          "description": "AWS EFS id to use for the build workspace.",
+          "description": "AWS EFS id to use for the build workspace. The wave server pod stores build objects in the\nEFS mount, which is shared with wave build pods. Installations sharing the same EFS file system\nalso share the build workspace: use a separate EFS file system for each installation",
           "title": "awsEfsId",
           "type": "string"
         },
@@ -52,8 +52,8 @@
           "type": "boolean"
         },
         "namespace": {
-          "default": "wave-build",
-          "description": "Namespace where build, scan and mirror pods run. Evaluated as a template",
+          "default": "{{ .Release.Namespace }}-build",
+          "description": "Namespace where build, scan and mirror pods run. Evaluated as a template. It defaults to the\nrelease namespace with a `-build` suffix (e.g. `wave-build` for a release in `wave`), so the same\nrelease name can be installed in several namespaces of one cluster",
           "title": "namespace",
           "type": "string"
         },

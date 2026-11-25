@@ -68,7 +68,7 @@ tests:
         documentIndex: 1
       - equal:
           path: metadata.namespace
-          value: wave-build
+          value: NAMESPACE-build
         documentIndex: 1
 
   - it: should bind each claim to its own volume
@@ -84,12 +84,12 @@ tests:
             resources:
               requests:
                 storage: 500Gi
-            storageClassName: release-name-wave-efs
-            volumeName: release-name-wave-build
+            storageClassName: NAMESPACE-release-name-wave-efs
+            volumeName: NAMESPACE-release-name-wave-build
         documentIndex: 0
       - equal:
           path: spec.volumeName
-          value: release-name-wave-build-1
+          value: NAMESPACE-release-name-wave-build-1
         documentIndex: 1
 
   - it: should apply commonLabels and commonAnnotations
