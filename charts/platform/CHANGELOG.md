@@ -25,7 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`wave` chart `1.0.0`, which adds the opt-in [Wave build features](https://docs.seqera.io/wave/install/aws-build),
   configured under `wave.build`, `wave.mirror`, `wave.scan` and `wave.blobCache`; `wave.build.awsEfsId`
   is required when `wave.build.enabled` is `true` (use a separate EFS file system for each
-  installation), and the build namespace defaults to
+  installation, and the Wave memory `resources` should be raised for build mode, see the `wave.resources`
+  comment), and the build namespace defaults to
   `<release namespace>-build`).
 - The Studios server `StatefulSet` now evaluates `server.podAnnotations` as templates (via
   `common.tplvalues.render`), consistent with every other component and with the documented

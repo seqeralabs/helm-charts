@@ -857,6 +857,53 @@ tests:
             name: tmp
             mountPath: /work
 
+  - it: should NOT mount the build workspace when build is disabled
+    template: deployment.yaml
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: wave
+      database.password: test-db-password
+      redis.host: redis.example.com
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes
+          value:
+            - name: tmp
+              emptyDir: {}
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts
+          value:
+            - name: tmp
+              mountPath: /work
+
+  - it: should mount the build workspace claim when build is enabled
+    template: deployment.yaml
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: wave
+      database.password: test-db-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes
+          value:
+            - name: tmp
+              emptyDir: {}
+            - name: build-storage
+              persistentVolumeClaim:
+                claimName: release-name-wave-build
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts
+          value:
+            - name: tmp
+              mountPath: /work
+            - name: build-storage
+              mountPath: /efs/wave/build
+
   - it: should render commonAnnotations on deployment metadata
     template: deployment.yaml
     set:

@@ -34,7 +34,13 @@ requires additional AWS infrastructure: see
   when `build.enabled` is `true`. The cluster-scoped `StorageClass` and `PersistentVolume` names
   include the release namespace, so the same release name can be installed in several namespaces
   of one cluster (use a separate EFS file system for each installation).
-- The `k8s` Micronaut environment is enabled automatically when the build features are enabled.
+- When `build.enabled` is `true`, the build workspace claim is mounted in the Wave pod at
+  `/efs/wave/build`, and the Micronaut environments become `postgres,redis,k8s,rate-limit`: `lite`
+  is dropped, `k8s` enables the in-cluster build client and `rate-limit` is enabled as in the Seqera
+  documentation.
+- `build.jvmOpts` to set the Wave server `WAVE_JVM_OPTS` when build is enabled. The image defaults
+  to an 850MB heap regardless of the container limit, so the default sets a 3GB maximum heap, to be
+  used with the 4Gi memory limit recommended in `values.yaml` for build mode.
 
 ### Changed
 
