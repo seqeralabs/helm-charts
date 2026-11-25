@@ -79,6 +79,11 @@ requires additional AWS infrastructure: see
 - Documented the build features in the README and the standalone example, and grouped all the `build`
   values under a "Build" section.
 
+### Fixed
+
+- `database.enableTls` had no effect. When true, the database URI now sets `sslmode=require`, so the
+  connection to PostgreSQL is encrypted.
+
 ## [0.6.2] - 2026-10-30
 
 ### Changed

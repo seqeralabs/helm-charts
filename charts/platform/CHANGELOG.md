@@ -46,6 +46,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   literal strings. Escape any literal `{{`/`}}` in `studios.server.podAnnotations` if you relied on
   the old raw behavior.
 
+### Fixed
+
+- `wave.database.enableTls` now takes effect: the Wave database URI sets `sslmode=require` when it
+  is `true` (`wave` chart `1.0.0`).
+
 ## [1.0.12] - 2026-11-19
 
 ### Changed
