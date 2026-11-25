@@ -38,6 +38,12 @@ requires additional AWS infrastructure: see
   `/efs/wave/build`, and the Micronaut environments become `postgres,redis,k8s,rate-limit`: `lite`
   is dropped, `k8s` enables the in-cluster build client and `rate-limit` is enabled as in the Seqera
   documentation.
+- Build settings, passed to Wave as environment variables: `build.repo` (required) and `build.cache`,
+  the S3 location of the build logs and locks (`build.s3.bucket`, required, and `build.s3.prefix`,
+  overridable with `build.logsPath` and `build.locksPath`) and `build.nodeSelector`, with the
+  `service=wave-build` defaults of the Seqera documentation. The build namespace, ServiceAccount and
+  workspace claim are passed to Wave automatically. Missing required values fail the installation
+  with a validation message.
 - `build.jvmOpts` to set the Wave server `WAVE_JVM_OPTS` when build is enabled. The image defaults
   to an 850MB heap regardless of the container limit, so the default sets a 3GB maximum heap, to be
   used with the 4Gi memory limit recommended in `values.yaml` for build mode.

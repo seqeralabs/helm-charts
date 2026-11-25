@@ -51,6 +51,26 @@ see the workspace at the same path.
 {{- end -}}
 
 {{/*
+Return the S3 URI of a Wave object folder, given a dict with the `name` of the folder and the root
+`context`: s3://<bucket>/<prefix>/<name>.
+*/}}
+{{- define "wave.build.s3Path" -}}
+  {{- $prefix := trimAll "/" (default "" .context.Values.build.s3.prefix) -}}
+  {{- printf "s3://%s/%s" (trimAll "/" .context.Values.build.s3.bucket) (join "/" (compact (list $prefix .name))) -}}
+{{- end -}}
+
+{{/*
+Return the location of the build logs and lock files, which can be overridden with build.logsPath
+and build.locksPath.
+*/}}
+{{- define "wave.build.logsPath" -}}
+  {{- default (include "wave.build.s3Path" (dict "name" "build-logs" "context" .)) (tpl .Values.build.logsPath .) -}}
+{{- end -}}
+{{- define "wave.build.locksPath" -}}
+  {{- default (include "wave.build.s3Path" (dict "name" "build-locks" "context" .)) (tpl .Values.build.locksPath .) -}}
+{{- end -}}
+
+{{/*
 Return the AWS EFS file system id backing the build workspace. It is required when build is enabled.
 */}}
 {{- define "wave.build.efsId" -}}

@@ -112,6 +112,50 @@ build:
   # also share the build workspace: use a separate EFS file system for each installation
   # @section -- Build
   awsEfsId: ""
+  # -- Container repository where Wave pushes the images it builds, e.g.
+  # `<account>.dkr.ecr.<region>.amazonaws.com/wave/build`. Required when build is enabled. The
+  # repository must already exist (Amazon ECR does not create it on push), and its registry needs
+  # credentials in `build.registries`
+  # @section -- Build
+  repo: ""
+  # -- Container repository used as the BuildKit layer cache, e.g.
+  # `<account>.dkr.ecr.<region>.amazonaws.com/wave/cache`. Optional, but it must already exist and
+  # needs registry credentials as well when set
+  # @section -- Build
+  cache: ""
+  s3:
+    # -- Name of the S3 bucket (without `s3://`) where Wave stores the build logs and lock files, and
+    # the scan reports when scan is enabled. Required when build is enabled, unless every path is
+    # overridden with `build.logsPath`, `build.locksPath` and `scan.reportsPath`
+    # @section -- Build
+    bucket: ""
+    # -- Prefix of the Wave objects in the bucket: logs are stored under `<prefix>/build-logs`, locks
+    # under `<prefix>/build-locks` and scan reports under `<prefix>/scan-reports`
+    # @section -- Build
+    prefix: wave
+  # -- Override the location of the build logs (an S3 URI or a local path). Defaults to
+  # `s3://<build.s3.bucket>/<build.s3.prefix>/build-logs`. Evaluated as a template
+  # @default -- `""`
+  # @section -- Build
+  logsPath: ""
+  # -- Override the location of the build lock files (an S3 URI or a local path). Defaults to
+  # `s3://<build.s3.bucket>/<build.s3.prefix>/build-locks`. Evaluated as a template
+  # @default -- `""`
+  # @section -- Build
+  locksPath: ""
+  # @schema
+  # type: object
+  # required: false
+  # @schema
+  # -- Node selectors of the build, scan and mirror pods, keyed by container platform. Values are
+  # `label=value` pairs applied to your build node groups. `noarch` is required: mirror and blob
+  # cache pods are architecture independent, and get no node selector at all without it. Set it to
+  # `null` to not select nodes at all (an empty map is merged with the defaults)
+  # @section -- Build
+  nodeSelector:
+    linux/amd64: service=wave-build
+    linux/arm64: service=wave-build-arm64
+    noarch: service=wave-build
   # -- JVM options of the Wave server when build is enabled. The Wave image defaults to an 850MB
   # heap regardless of the container memory limit, and setting this variable replaces the whole
   # default option set, so keep these flags alongside your own. Size the heap together with

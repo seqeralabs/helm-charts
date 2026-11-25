@@ -23,13 +23,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The `wave` dependency constraint is now `1.x.x`, and the Wave image is updated to `v1.45.1`
-  (`wave` chart `1.0.0`, which adds the opt-in [Wave build features](https://docs.seqera.io/wave/install/aws-build),
-  configured under `wave.build`, `wave.mirror`, `wave.scan` and `wave.blobCache`; `wave.build.awsEfsId`
-  is required when `wave.build.enabled` is `true` (use a separate EFS file system for each
-  installation; the default `wave.micronautEnvironments` keeps `lite`, which is replaced by `k8s` and
-  `rate-limit` in build mode, and the Wave memory `resources` should be raised for build mode, see the `wave.resources`
-  comment), and the build namespace defaults to
-  `<release namespace>-build`).
+  (`wave` chart `1.0.0`). It adds the opt-in
+  [Wave build features](https://docs.seqera.io/wave/install/aws-build), configured under
+  `wave.build`, `wave.mirror`, `wave.scan` and `wave.blobCache`:
+  - `wave.build.awsEfsId`, `wave.build.repo` and `wave.build.s3.bucket` are required when
+    `wave.build.enabled` is `true`. Use a separate EFS file system for each installation.
+  - The build namespace defaults to `<release namespace>-build`.
+  - The default `wave.micronautEnvironments` keeps `lite`, which is replaced by `k8s` and `rate-limit`
+    in build mode.
+  - The Wave memory `resources` should be raised in build mode, see the `wave.resources` comment.
 - The Studios server `StatefulSet` now evaluates `server.podAnnotations` as templates (via
   `common.tplvalues.render`), consistent with every other component and with the documented
   behavior. Previously they were rendered verbatim, so `{{ ... }}` expressions were emitted as
