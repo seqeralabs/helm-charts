@@ -19,12 +19,12 @@ requires additional AWS infrastructure: see
   template. The chart's local `podLabels`/`commonLabels` and `podAnnotations`/`commonAnnotations`
   win on key collision. `global.podLabels` is applied to the pod template only, never to the
   immutable Deployment selector, so it can be changed without breaking `helm upgrade`.
-- `features.build.enabled` (plus `mirror`, `scan` and `blobCache` toggles) to enable the Wave build
+- `build.enabled` (plus `mirror.enabled`, `scan.enabled` and `blobCache.enabled` toggles) to enable the Wave build
   features. Build mode is AWS-only: it requires an Amazon EKS cluster and an Amazon EFS file system
-  (`features.build.awsEfsId`) for the shared build workspace.
-- A build namespace (`features.build.namespace`, default `wave-build`, created by the chart unless
-  `features.build.createNamespace` is `false`) and a ServiceAccount in it
-  (`features.build.serviceAccountName`, default `<fullname>-build-sa`) for build, scan and mirror
+  (`build.awsEfsId`) for the shared build workspace.
+- A build namespace (`build.namespace`, default `wave-build`, created by the chart unless
+  `build.createNamespace` is `false`) and a ServiceAccount in it
+  (`build.serviceAccountName`, default `<fullname>-build-sa`) for build, scan and mirror
   pods.
 - A namespaced `Role` and `RoleBinding` in the build namespace, allowing the Wave ServiceAccount to
   manage build pods and jobs there.

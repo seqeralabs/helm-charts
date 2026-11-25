@@ -17,13 +17,13 @@
  limitations under the License.
 */}}
 
-{{- if and .Values.features.build.enabled .Values.features.build.createNamespace }}
+{{- if and .Values.build.enabled .Values.build.createNamespace }}
 apiVersion: v1
 kind: Namespace
 metadata:
   name: {{ include "wave.build.namespace" . | quote }}
   labels: {{- include "common.labels.standard" (dict "customLabels" .Values.commonLabels "context" $) | nindent 4 }}
-{{- with .Values.commonAnnotations }}
+  {{- with .Values.commonAnnotations }}
   annotations: {{- include "common.tplvalues.render" (dict "value" . "context" $) | nindent 4 }}
-{{- end }}
+  {{- end }}
 {{- end }}

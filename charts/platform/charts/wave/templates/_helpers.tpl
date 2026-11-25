@@ -32,14 +32,14 @@ Create the name of the service account to use
 Return the namespace where build, scan and mirror pods run.
 */}}
 {{- define "wave.build.namespace" -}}
-{{- tpl .Values.features.build.namespace . -}}
+{{- tpl .Values.build.namespace . -}}
 {{- end -}}
 
 {{/*
 Return the name of the ServiceAccount used by build, scan and mirror pods.
 */}}
 {{- define "wave.build.serviceAccountName" -}}
-{{- default (printf "%s-build-sa" (include "common.names.fullname" .)) (tpl .Values.features.build.serviceAccountName .) -}}
+{{- default (printf "%s-build-sa" (include "common.names.fullname" .)) (tpl .Values.build.serviceAccountName .) -}}
 {{- end -}}
 
 {{/*
@@ -107,7 +107,7 @@ Build the Wave micronaut envs list: always ensure required environments are pres
   {{- $list = append $list "postgres" -}}
   {{- $list = append $list "redis" -}}
 
-  {{- if .Values.features.build.enabled -}}
+  {{- if .Values.build.enabled -}}
   {{- $list = append $list "k8s" -}}
   {{- end -}}
 
