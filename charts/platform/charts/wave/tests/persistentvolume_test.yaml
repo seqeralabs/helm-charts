@@ -64,7 +64,7 @@ tests:
     asserts:
       - equal:
           path: metadata.name
-          value: release-name-wave-build
+          value: NAMESPACE-release-name-wave-build
       - equal:
           path: spec.claimRef
           value:
@@ -79,12 +79,34 @@ tests:
     asserts:
       - equal:
           path: metadata.name
-          value: release-name-wave-build-1
+          value: NAMESPACE-release-name-wave-build-1
       - equal:
           path: spec.claimRef
           value:
-            namespace: wave-build
+            namespace: NAMESPACE-build
             name: release-name-wave-build
+
+  - it: should include the release namespace in the names, so the same release can be installed in several namespaces
+    release:
+      namespace: team-b
+    set:
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+    asserts:
+      - equal:
+          path: metadata.name
+          value: team-b-release-name-wave-build
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: team-b-release-name-wave-build-1
+        documentIndex: 1
+      - equal:
+          path: spec.claimRef
+          value:
+            namespace: team-b-build
+            name: release-name-wave-build
+        documentIndex: 1
 
   - it: should be cluster scoped and back both volumes with the EFS file system
     set:
@@ -102,7 +124,7 @@ tests:
             accessModes:
               - ReadWriteMany
             persistentVolumeReclaimPolicy: Retain
-            storageClassName: release-name-wave-efs
+            storageClassName: NAMESPACE-release-name-wave-efs
             claimRef:
               namespace: NAMESPACE
               name: release-name-wave-build

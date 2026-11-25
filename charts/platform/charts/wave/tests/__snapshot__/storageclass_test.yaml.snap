@@ -9,7 +9,7 @@ should render an EFS StorageClass:
         app.kubernetes.io/name: wave
         app.kubernetes.io/version: v1.32.4
         helm.sh/chart: wave-1.2.3
-      name: release-name-wave-efs
+      name: NAMESPACE-release-name-wave-efs
     parameters:
       directoryPerms: "0755"
       fileSystemId: fs-0123456789abcdef0

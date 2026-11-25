@@ -9,7 +9,7 @@ should render one PersistentVolume per namespace:
         app.kubernetes.io/name: wave
         app.kubernetes.io/version: v1.32.4
         helm.sh/chart: wave-1.2.3
-      name: release-name-wave-build
+      name: NAMESPACE-release-name-wave-build
     spec:
       accessModes:
         - ReadWriteMany
@@ -22,7 +22,7 @@ should render one PersistentVolume per namespace:
         driver: efs.csi.aws.com
         volumeHandle: fs-0123456789abcdef0
       persistentVolumeReclaimPolicy: Retain
-      storageClassName: release-name-wave-efs
+      storageClassName: NAMESPACE-release-name-wave-efs
       volumeMode: Filesystem
   2: |
     apiVersion: v1
@@ -34,7 +34,7 @@ should render one PersistentVolume per namespace:
         app.kubernetes.io/name: wave
         app.kubernetes.io/version: v1.32.4
         helm.sh/chart: wave-1.2.3
-      name: release-name-wave-build-1
+      name: NAMESPACE-release-name-wave-build-1
     spec:
       accessModes:
         - ReadWriteMany
@@ -42,10 +42,10 @@ should render one PersistentVolume per namespace:
         storage: 500Gi
       claimRef:
         name: release-name-wave-build
-        namespace: wave-build
+        namespace: NAMESPACE-build
       csi:
         driver: efs.csi.aws.com
         volumeHandle: fs-0123456789abcdef0
       persistentVolumeReclaimPolicy: Retain
-      storageClassName: release-name-wave-efs
+      storageClassName: NAMESPACE-release-name-wave-efs
       volumeMode: Filesystem

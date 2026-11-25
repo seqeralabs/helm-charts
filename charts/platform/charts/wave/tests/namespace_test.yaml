@@ -45,13 +45,23 @@ tests:
           of: Namespace
       - matchSnapshot: {}
 
-  - it: should default the name to wave-build
+  - it: should default the name to <release namespace>-build
     set:
       build.enabled: true
     asserts:
       - equal:
           path: metadata.name
-          value: wave-build
+          value: NAMESPACE-build
+
+  - it: should default to a name derived from the release namespace
+    release:
+      namespace: team-b
+    set:
+      build.enabled: true
+    asserts:
+      - equal:
+          path: metadata.name
+          value: team-b-build
 
   - it: should render the namespace name as a template
     set:

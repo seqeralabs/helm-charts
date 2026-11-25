@@ -122,7 +122,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| build | object | `{"awsEfsId":"","createNamespace":true,"enabled":false,"namespace":"wave-build","serviceAccountName":""}` | Wave build features (on-demand container builds), which require additional AWS infrastructure (Amazon EKS, Amazon EFS, Amazon ECR, Amazon S3, a dedicated build node group, etc). Disabled by default. See https://docs.seqera.io/wave/install/aws-build for the infrastructure requirements. |
+| build | object | `{"awsEfsId":"","createNamespace":true,"enabled":false,"namespace":"{{ .Release.Namespace }}-build","serviceAccountName":""}` | Wave build features (on-demand container builds), which require additional AWS infrastructure (Amazon EKS, Amazon EFS, Amazon ECR, Amazon S3, a dedicated build node group, etc). Disabled by default. See https://docs.seqera.io/wave/install/aws-build for the infrastructure requirements. |
 | mirror | object | `{"enabled":false}` | Wave mirror features |
 | scan | object | `{"enabled":false}` | Wave container security scanning features |
 | blobCache | object | `{"enabled":false}` | Wave blob cache features |
@@ -356,8 +356,8 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | build.enabled | bool | `false` | Enable build features in Wave |
-| build.awsEfsId | string | `""` | AWS EFS id to use for the build workspace. |
-| build.namespace | string | `"wave-build"` | Namespace where build, scan and mirror pods run. Evaluated as a template |
+| build.awsEfsId | string | `""` | AWS EFS id to use for the build workspace. The wave server pod stores build objects in the EFS mount, which is shared with wave build pods. Installations sharing the same EFS file system also share the build workspace: use a separate EFS file system for each installation |
+| build.namespace | string | `"{{ .Release.Namespace }}-build"` | Namespace where build, scan and mirror pods run. Evaluated as a template. It defaults to the release namespace with a `-build` suffix (e.g. `wave-build` for a release in `wave`), so the same release name can be installed in several namespaces of one cluster |
 | build.createNamespace | bool | `true` | Create the build namespace. Disable it if the namespace already exists or is managed outside of this chart |
 | build.serviceAccountName | string | `""` | Name of the ServiceAccount used by build, scan and mirror pods (created in the build namespace; it needs no API permissions nor AWS identity). Defaults to `<fullname>-build-sa`. Evaluated as a template |
 | mirror.enabled | bool | `false` | Enable mirror features in Wave (requires `build.enabled`) |

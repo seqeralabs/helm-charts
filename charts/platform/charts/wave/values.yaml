@@ -107,10 +107,14 @@ global:
 build:
   # -- Enable build features in Wave
   enabled: false
-  # -- AWS EFS id to use for the build workspace.
+  # -- AWS EFS id to use for the build workspace. The wave server pod stores build objects in the
+  # EFS mount, which is shared with wave build pods. Installations sharing the same EFS file system
+  # also share the build workspace: use a separate EFS file system for each installation
   awsEfsId: ""
-  # -- Namespace where build, scan and mirror pods run. Evaluated as a template
-  namespace: "wave-build"
+  # -- Namespace where build, scan and mirror pods run. Evaluated as a template. It defaults to the
+  # release namespace with a `-build` suffix (e.g. `wave-build` for a release in `wave`), so the same
+  # release name can be installed in several namespaces of one cluster
+  namespace: "{{ .Release.Namespace }}-build"
   # -- Create the build namespace. Disable it if the namespace already exists or is managed outside
   # of this chart
   createNamespace: true

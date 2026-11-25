@@ -9,4 +9,4 @@ should render the build Namespace:
         app.kubernetes.io/name: wave
         app.kubernetes.io/version: v1.32.4
         helm.sh/chart: wave-1.2.3
-      name: wave-build
+      name: NAMESPACE-build

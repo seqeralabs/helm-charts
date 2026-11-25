@@ -10,7 +10,7 @@ should render a Role when build.enabled is true:
         app.kubernetes.io/version: v1.32.4
         helm.sh/chart: wave-1.2.3
       name: release-name-wave-build
-      namespace: wave-build
+      namespace: NAMESPACE-build
     rules:
       - apiGroups:
           - ""

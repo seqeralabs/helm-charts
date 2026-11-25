@@ -38,6 +38,6 @@ spec:
     requests:
       storage: 500Gi
   storageClassName: {{ include "wave.build.storageClassName" $ }}
-  volumeName: {{ include "common.names.fullname" $ }}-build{{ if $index }}-{{ $index }}{{ end }}
+  volumeName: {{ include "wave.build.persistentVolumeName" (dict "index" $index "context" $) }}
   {{- end }}
 {{- end }}

@@ -46,7 +46,7 @@ tests:
           value: release-name-wave-build
       - equal:
           path: metadata.namespace
-          value: wave-build
+          value: NAMESPACE-build
 
   - it: should render the build namespace as a template
     set:

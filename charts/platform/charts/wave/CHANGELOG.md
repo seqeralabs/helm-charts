@@ -22,7 +22,7 @@ requires additional AWS infrastructure: see
 - `build.enabled` (plus `mirror.enabled`, `scan.enabled` and `blobCache.enabled` toggles) to enable the Wave build
   features. Build mode is AWS-only: it requires an Amazon EKS cluster and an Amazon EFS file system
   (`build.awsEfsId`) for the shared build workspace.
-- A build namespace (`build.namespace`, default `wave-build`, created by the chart unless
+- A build namespace (`build.namespace`, default `<release namespace>-build`, created by the chart unless
   `build.createNamespace` is `false`) and a ServiceAccount in it
   (`build.serviceAccountName`, default `<fullname>-build-sa`) for build, scan and mirror
   pods.
@@ -31,7 +31,9 @@ requires additional AWS infrastructure: see
 - An EFS `StorageClass`, plus a `PersistentVolume` and `PersistentVolumeClaim` in both the Wave and
   the build namespaces, for the shared ReadWriteMany build workspace. The claim must exist in both
   namespaces, otherwise build, scan and mirror pods stay `Pending`. `build.awsEfsId` is required
-  when `build.enabled` is `true`.
+  when `build.enabled` is `true`. The cluster-scoped `StorageClass` and `PersistentVolume` names
+  include the release namespace, so the same release name can be installed in several namespaces
+  of one cluster (use a separate EFS file system for each installation).
 - The `k8s` Micronaut environment is enabled automatically when the build features are enabled.
 
 ### Changed
