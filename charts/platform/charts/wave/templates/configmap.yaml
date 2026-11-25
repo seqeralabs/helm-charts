@@ -38,3 +38,6 @@ data:
   REDIS_URI: {{ include "wave.redis.uri" . | quote }}
   WAVE_DB_USER: {{ .Values.database.username | quote }}
   WAVE_DB_URI: {{ include "wave.database.uri" . | quote }}
+{{- if and .Values.build.enabled .Values.build.jvmOpts }}
+  WAVE_JVM_OPTS: {{ .Values.build.jvmOpts | quote }}
+{{- end }}

@@ -122,7 +122,8 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| build | object | `{"awsEfsId":"","createNamespace":true,"enabled":false,"namespace":"{{ .Release.Namespace }}-build","serviceAccountName":""}` | Wave build features (on-demand container builds), which require additional AWS infrastructure (Amazon EKS, Amazon EFS, Amazon ECR, Amazon S3, a dedicated build node group, etc). Disabled by default. See https://docs.seqera.io/wave/install/aws-build for the infrastructure requirements. |
+| build | object | `{"awsEfsId":"","createNamespace":true,"enabled":false,"jvmOpts":"-XX:+UseG1GC -Xms1g -Xmx3g -XX:MaxDirectMemorySize=100m -Dio.netty.maxDirectMemory=0 -Dio.netty.allocator.type=pooled","namespace":"{{ .Release.Namespace }}-build","serviceAccountName":""}` | Wave build features (on-demand container builds), which require additional AWS infrastructure (Amazon EKS, Amazon EFS, Amazon ECR, Amazon S3, a dedicated build node group, etc). Disabled by default. See https://docs.seqera.io/wave/install/aws-build for the infrastructure requirements. |
+| build.jvmOpts | string | `"-XX:+UseG1GC -Xms1g -Xmx3g -XX:MaxDirectMemorySize=100m -Dio.netty.maxDirectMemory=0 -Dio.netty.allocator.type=pooled"` | JVM options of the Wave server when build is enabled. The Wave image defaults to an 850MB heap regardless of the container memory limit, and setting this variable replaces the whole default option set, so keep these flags alongside your own. Size the heap together with `resources` (see the build recommendation there) |
 | mirror | object | `{"enabled":false}` | Wave mirror features |
 | scan | object | `{"enabled":false}` | Wave container security scanning features |
 | blobCache | object | `{"enabled":false}` | Wave blob cache features |

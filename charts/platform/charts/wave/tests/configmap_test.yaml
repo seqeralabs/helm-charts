@@ -190,6 +190,81 @@ tests:
           path: data.MICRONAUT_ENVIRONMENTS
           value: "lite,custom-env,postgres,redis"
 
+  - it: should replace the lite micronaut environment with k8s and rate-limit when build is enabled
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+    asserts:
+      - equal:
+          path: data.MICRONAUT_ENVIRONMENTS
+          value: "postgres,redis,k8s,rate-limit"
+
+  - it: should keep custom micronaut environments when build is enabled
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      micronautEnvironments:
+        - postgres
+        - redis
+        - lite
+        - custom-env
+    asserts:
+      - equal:
+          path: data.MICRONAUT_ENVIRONMENTS
+          value: "postgres,redis,custom-env,k8s,rate-limit"
+
+  - it: should NOT set WAVE_JVM_OPTS when build is disabled
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+    asserts:
+      - notExists:
+          path: data.WAVE_JVM_OPTS
+
+  - it: should set WAVE_JVM_OPTS when build is enabled
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+    asserts:
+      - equal:
+          path: data.WAVE_JVM_OPTS
+          value: "-XX:+UseG1GC -Xms1g -Xmx3g -XX:MaxDirectMemorySize=100m -Dio.netty.maxDirectMemory=0 -Dio.netty.allocator.type=pooled"
+
+  - it: should render custom build.jvmOpts
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.jvmOpts: "-Xmx2g"
+    asserts:
+      - equal:
+          path: data.WAVE_JVM_OPTS
+          value: "-Xmx2g"
+
+  - it: should NOT set WAVE_JVM_OPTS when build.jvmOpts is empty
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.jvmOpts: ""
+    asserts:
+      - notExists:
+          path: data.WAVE_JVM_OPTS
+
   - it: should apply commonLabels to configmap
     set:
       database.host: db.example.com

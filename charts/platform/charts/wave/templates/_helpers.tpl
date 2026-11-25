@@ -43,6 +43,14 @@ Return the name of the ServiceAccount used by build, scan and mirror pods.
 {{- end -}}
 
 {{/*
+Return the path where the build workspace is mounted in the Wave pod. Wave and its build pods must
+see the workspace at the same path.
+*/}}
+{{- define "wave.build.workspacePath" -}}
+/efs/wave/build
+{{- end -}}
+
+{{/*
 Return the AWS EFS file system id backing the build workspace. It is required when build is enabled.
 */}}
 {{- define "wave.build.efsId" -}}
@@ -141,8 +149,10 @@ Build the Wave micronaut envs list: always ensure required environments are pres
   {{- $list = append $list "postgres" -}}
   {{- $list = append $list "redis" -}}
 
+  {{/* The build features replace the "lite" environment, and need "k8s" for the in-cluster build client */}}
   {{- if .Values.build.enabled -}}
-  {{- $list = append $list "k8s" -}}
+    {{- $list = without $list "lite" -}}
+    {{- $list = concat $list (list "k8s" "rate-limit") -}}
   {{- end -}}
 
   {{- uniq $list | join "," | quote -}}

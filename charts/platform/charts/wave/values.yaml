@@ -111,6 +111,18 @@ build:
   # EFS mount, which is shared with wave build pods. Installations sharing the same EFS file system
   # also share the build workspace: use a separate EFS file system for each installation
   awsEfsId: ""
+  # -- JVM options of the Wave server when build is enabled. The Wave image defaults to an 850MB
+  # heap regardless of the container memory limit, and setting this variable replaces the whole
+  # default option set, so keep these flags alongside your own. Size the heap together with
+  # `resources` (see the build recommendation there)
+  # @section -- Build
+  jvmOpts: >-
+    -XX:+UseG1GC
+    -Xms1g
+    -Xmx3g
+    -XX:MaxDirectMemorySize=100m
+    -Dio.netty.maxDirectMemory=0
+    -Dio.netty.allocator.type=pooled
   # -- Namespace where build, scan and mirror pods run. Evaluated as a template. It defaults to the
   # release namespace with a `-build` suffix (e.g. `wave-build` for a release in `wave`), so the same
   # release name can be installed in several namespaces of one cluster
@@ -390,6 +402,17 @@ resources: {}
 #     memory: "1400Mi"
 #   limits:
 #     memory: "1400Mi"
+#
+# When `build.enabled` is true, Seqera recommends the following instead, which matches the
+# default `build.jvmOpts` heap:
+#
+# resources:
+#   requests:
+#     cpu: "1000m"
+#     memory: "4Gi"
+#   limits:
+#     cpu: "2000m"
+#     memory: "4Gi"
 
 initContainerDependencies:
   # -- Enable init containers that coordinate startup dependencies
