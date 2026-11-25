@@ -127,6 +127,37 @@ Deployment itself. Use `wave.build.serviceAccountName` (evaluated as a template,
 default) to rename it. The `Role` and `RoleBinding` that let the Wave Deployment's ServiceAccount manage
 pods and jobs are created in the same namespace.
 
+## AWS identity of the Wave Deployment in build mode
+
+With `wave.build.enabled`, the Wave Deployment's own ServiceAccount (`<release>-wave-sa` by default)
+needs an AWS identity, used to read and write the build logs, locks and scan reports in S3
+(`wave.build.s3.bucket`) and to exchange the credentials of `wave.build.registries` for Amazon ECR
+tokens. The role needs the permissions of the policy in the
+[Enable Wave builds](https://docs.seqera.io/wave/install/aws-build) guide: `ecr:GetAuthorizationToken`,
+the ECR push and pull actions on the build and cache repositories (the guide's policy scopes them to
+`repository/wave/*`, adapt it if `wave.build.repo` and `wave.build.cache` live elsewhere) and
+`s3:GetObject`, `s3:PutObject` and `s3:ListBucket` on the bucket. Provide it in one of two ways:
+
+- **IRSA**: create a role that trusts the cluster's OIDC provider for the ServiceAccount, and annotate
+  the ServiceAccount with it:
+
+  ```yaml
+  wave:
+    serviceAccount:
+      annotations:
+        eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/wave
+  ```
+
+- **EKS Pod Identity**: create a role that trusts the `pods.eks.amazonaws.com` service principal
+  (`sts:AssumeRole` and `sts:TagSession`), and create a Pod Identity association between the role and
+  the Wave ServiceAccount, in the Wave namespace. No annotation is needed, and the chart is not
+  changed. The Wave documentation describes IRSA only, and mentions Pod Identity as unsupported for the
+  blob cache, so verify it for your installation.
+
+The build, scan and mirror pods run as the [build ServiceAccount](#wave-build-serviceaccount), which
+needs no AWS identity. The blob cache does not use either option: Wave needs static credentials for it
+(`wave.blobCache.accessKey` and `wave.blobCache.secretKey`).
+
 ## Related settings
 
 - **`serviceAccount.annotations`** — merged with `commonAnnotations` onto the created ServiceAccount.

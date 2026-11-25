@@ -18,7 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are evaluated as templates.
 - Bumped subcharts to propagate the new globals: `mcp` to `1.3.0`, `wave` to `1.0.0`,
   `agent-backend` to `1.8.0`, `pipeline-optimization` to `2.3.0`, `studios` to `1.8.0`.
-- Documented the Wave build ServiceAccount in `docs/service-accounts.md`.
+- Documented the Wave build ServiceAccount and the AWS identity of the Wave Deployment in build mode
+  (IRSA or EKS Pod Identity) in `docs/service-accounts.md`.
 
 ### Changed
 
