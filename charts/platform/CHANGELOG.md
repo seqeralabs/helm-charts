@@ -16,11 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   collision. `global.podLabels` is applied to pod templates only, never to the immutable
   Deployment/StatefulSet selector, so it can be changed without breaking `helm upgrade`. Both values
   are evaluated as templates.
-- Bumped subcharts to propagate the new globals: `mcp` to `1.3.0`, `wave` to `0.7.0`,
+- Bumped subcharts to propagate the new globals: `mcp` to `1.3.0`, `wave` to `1.0.0`,
   `agent-backend` to `1.8.0`, `pipeline-optimization` to `2.3.0`, `studios` to `1.8.0`.
 
 ### Changed
 
+- The `wave` dependency constraint is now `1.x.x`, and the Wave image is updated to `v1.45.1`
+  (`wave` chart `1.0.0`, which adds the opt-in [Wave build features](https://docs.seqera.io/wave/install/aws-build)).
 - The Studios server `StatefulSet` now evaluates `server.podAnnotations` as templates (via
   `common.tplvalues.render`), consistent with every other component and with the documented
   behavior. Previously they were rendered verbatim, so `{{ ... }}` expressions were emitted as

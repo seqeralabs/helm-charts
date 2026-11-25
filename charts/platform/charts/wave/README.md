@@ -2,7 +2,7 @@
 
 On-demand containers provisioning service
 
-![Version: 0.7.0](https://img.shields.io/badge/Version-0.7.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v1.42.2](https://img.shields.io/badge/AppVersion-v1.42.2-informational?style=flat-square)
+![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v1.45.1](https://img.shields.io/badge/AppVersion-v1.45.1-informational?style=flat-square)
 
 Some basic familiarity with Helm is assumed. If you are new to Helm, please refer to the [Helm documentation](https://helm.sh/docs/).
 We recommend reading through the `values.yaml` file to understand the configuration options available for the chart. Each entry is documented with `# --` comments describing its purpose and usage. Other annotations are used to automatically generate the README files and can be ignored:
@@ -25,9 +25,13 @@ The required values to set in order to have a working installation are:
   * Image pull secrets defined in the specific `.image` section will be added to the global ones, they won't replace them.
 - Define appropriate resources for each component, look for `resources` sections in the `values.yaml` file, sane defaults are recommended in a comment; more details [here](https://github.com/seqeralabs/helm-charts/blob/master/charts/platform/docs/resources.md).
 
+### Wave build features
+
+By default the chart deploys Wave Lite. The full Wave experience (on-demand container builds, mirroring, scanning and blob cache) is enabled through the `features` values, and requires additional AWS infrastructure: an Amazon EKS cluster, an Amazon EFS file system, Amazon ECR repositories, an Amazon S3 bucket and a dedicated build node group. Follow the [Enable Wave builds](https://docs.seqera.io/wave/install/aws-build) guide in the Seqera documentation to prepare the infrastructure.
+
 The Helm chart comes with several requirement checks that will validate the provided configuration before proceeding with the installation.
 
-By default the chart selects the application images defined in the `appVersion` field of the `Chart.yaml` file, currently set as `v1.42.2`.
+By default the chart selects the application images defined in the `appVersion` field of the `Chart.yaml` file, currently set as `v1.45.1`.
 
 When a sensitive value is required (e.g. the database password, the Seqera license key), you can either provide it directly in the values file or reference an existing Kubernetes Secret containing the value. The key names to use in the provided Secret are specified in the values file comments.
 Sensitive values provided as plain text by the user are always stored in a Kubernetes Secret created by the chart. When an external Secret is used instead, the chart instructs the components to read the sensitive value from the external Secret directly, without further storing copies of the sensitive value in the chart-created Secret.
@@ -39,13 +43,13 @@ To install the chart:
 
 1. Download the default values file:
    ```console
-   helm show values oci://public.cr.seqera.io/charts/wave --version 0.7.0 > values.yaml
+   helm show values oci://public.cr.seqera.io/charts/wave --version 1.0.0 > values.yaml
    ```
 2. Edit `values.yaml` to match your environment. We recommend removing entries whose defaults you don't need to override — this keeps your configuration file focused and easier to maintain across upgrades.
 3. Install the chart with the release name `my-release`:
    ```console
    helm install my-release oci://public.cr.seqera.io/charts/wave \
-     --version 0.7.0 \
+     --version 1.0.0 \
      --namespace my-namespace \
      --create-namespace \
      -f values.yaml
@@ -61,7 +65,7 @@ Charts are also published to a traditional Helm repository. This can be useful i
 helm repo add seqeralabs https://seqeralabs.github.io/helm-charts
 helm repo update
 helm install my-release seqeralabs/wave \
-  --version 0.7.0 \
+  --version 1.0.0 \
   --namespace my-namespace \
   --create-namespace \
   -f values.yaml
@@ -337,6 +341,20 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | secretAnnotations | object | `{}` | Additional annotations for the Secret objects. Evaluated as a template |
 | configMapLabels | object | `{}` | Additional labels for the ConfigMap objects. Evaluated as a template |
 | configMapAnnotations | object | `{}` | Additional annotations for the ConfigMap objects. Evaluated as a template |
+
+### Other Values
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| features | object | `{"blobCache":{"enabled":false},"build":{"awsEfsId":"","createNamespace":true,"enabled":false,"namespace":"wave-build","serviceAccountName":""},"mirror":{"enabled":false},"scan":{"enabled":false}}` | Extra features to enable in Wave, which require additional infrastructure configuration (AWS EKS, AWS EFS, k8s cluster admin permissions, etc). These features are disabled by default since they require external infrastructure setup. See https://docs.seqera.io/wave/install/aws-build for the infrastructure requirements. |
+| features.build.enabled | bool | `false` | Enable build features in Wave |
+| features.build.awsEfsId | string | `""` | AWS EFS id to use for build cache. |
+| features.build.namespace | string | `"wave-build"` | Namespace where build, scan and mirror pods run. Evaluated as a template |
+| features.build.createNamespace | bool | `true` | Create the build namespace. Disable it if the namespace already exists or is managed outside of this chart |
+| features.build.serviceAccountName | string | `""` | Name of the ServiceAccount used by build, scan and mirror pods (created in the build namespace; it needs no API permissions nor AWS identity). Defaults to `<fullname>-build-sa`. Evaluated as a template |
+| features.mirror.enabled | bool | `false` | Enable mirror features in Wave (requires build feature to be enabled) |
+| features.scan.enabled | bool | `false` | Enable scan features in Wave (requires build feature to be enabled) |
+| features.blobCache.enabled | bool | `false` | Enable blob cache features in Wave (requires build feature to be enabled) |
 
 ## Licensing
 

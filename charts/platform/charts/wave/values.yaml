@@ -102,7 +102,8 @@ global:
 
 # -- Extra features to enable in Wave, which require additional infrastructure configuration (AWS
 # EKS, AWS EFS, k8s cluster admin permissions, etc). These features are disabled by default since
-# they require external infrastructure setup.
+# they require external infrastructure setup. See
+# https://docs.seqera.io/wave/install/aws-build for the infrastructure requirements.
 features:
   build:
     # -- Enable build features in Wave
