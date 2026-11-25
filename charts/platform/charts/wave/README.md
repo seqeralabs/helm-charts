@@ -143,6 +143,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | build.serviceAccountName | string | `"<fullname>-build-sa"` | Name of the ServiceAccount used by build, scan and mirror pods (created in the build namespace; it needs no API permissions nor AWS identity). Defaults to `<fullname>-build-sa`. Evaluated as a template |
 | mirror.enabled | bool | `false` | Enable mirror features in Wave (requires `build.enabled`) |
 | scan.enabled | bool | `false` | Enable scan features in Wave (requires `build.enabled`) |
+| scan.reportsPath | string | `""` | Override the location where Wave stores the scan reports (an S3 URI). Defaults to `s3://<build.s3.bucket>/<build.s3.prefix>/scan-reports`. Evaluated as a template |
 | blobCache.enabled | bool | `false` | Enable blob cache features in Wave (requires `build.enabled`) |
 
 ### Application

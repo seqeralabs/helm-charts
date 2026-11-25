@@ -71,6 +71,13 @@ and build.locksPath.
 {{- end -}}
 
 {{/*
+Return the location of the scan reports, which can be overridden with scan.reportsPath.
+*/}}
+{{- define "wave.scan.reportsPath" -}}
+  {{- default (include "wave.build.s3Path" (dict "name" "scan-reports" "context" .)) (tpl .Values.scan.reportsPath .) -}}
+{{- end -}}
+
+{{/*
 Return the AWS EFS file system id backing the build workspace. It is required when build is enabled.
 */}}
 {{- define "wave.build.efsId" -}}

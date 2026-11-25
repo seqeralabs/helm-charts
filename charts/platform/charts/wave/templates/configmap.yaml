@@ -41,6 +41,12 @@ data:
 {{- if .Values.build.enabled }}
 
   WAVE_BUILD_ENABLED: "true"
+  {{- /* Wave enables mirroring by default, so both flags are always set explicitly */}}
+  WAVE_MIRROR_ENABLED: {{ .Values.mirror.enabled | quote }}
+  WAVE_SCAN_ENABLED: {{ .Values.scan.enabled | quote }}
+  {{- if .Values.scan.enabled }}
+  WAVE_SCAN_REPORTS_PATH: {{ include "wave.scan.reportsPath" . | quote }}
+  {{- end }}
   WAVE_BUILD_REPO: {{ tpl .Values.build.repo $ | quote }}
   {{- with .Values.build.cache }}
   WAVE_BUILD_CACHE: {{ tpl . $ | quote }}

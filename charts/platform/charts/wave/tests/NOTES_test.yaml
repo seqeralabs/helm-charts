@@ -281,3 +281,59 @@ tests:
       redis.host: redis.example.com
     asserts:
       - notFailedTemplate: {}
+
+  - it: should fail when mirror is enabled without build
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      mirror.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "'mirror\\.enabled' requires 'build\\.enabled'"
+
+  - it: should fail when scan is enabled without build
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      scan.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "'scan\\.enabled' requires 'build\\.enabled'"
+
+  - it: should fail when scan is enabled without a bucket or reports path
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.logsPath: /efs/wave/build/logs
+      build.locksPath: /efs/wave/build/locks
+      scan.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the S3 bucket for the Wave scan reports at 'build\\.s3\\.bucket', or set 'scan\\.reportsPath'"
+
+  - it: should accept scan with an explicit reports path and no bucket
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.logsPath: /efs/wave/build/logs
+      build.locksPath: /efs/wave/build/locks
+      scan.enabled: true
+      scan.reportsPath: s3://reports-bucket/sboms
+    asserts:
+      - notFailedTemplate: {}

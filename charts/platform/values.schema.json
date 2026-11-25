@@ -9350,6 +9350,12 @@
               "description": "Enable scan features in Wave (requires `build.enabled`)",
               "title": "enabled",
               "type": "boolean"
+            },
+            "reportsPath": {
+              "default": "",
+              "description": "Override the location where Wave stores the scan reports (an S3 URI). Defaults to\n`s3://\u003cbuild.s3.bucket\u003e/\u003cbuild.s3.prefix\u003e/scan-reports`. Evaluated as a template",
+              "title": "reportsPath",
+              "type": "string"
             }
           },
           "required": [],

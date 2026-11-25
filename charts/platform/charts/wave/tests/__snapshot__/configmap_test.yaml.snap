@@ -41,6 +41,8 @@ should render the build settings:
       WAVE_DB_URI: jdbc:postgresql://db.example.com:5432/wavedb
       WAVE_DB_USER: waveuser
       WAVE_JVM_OPTS: -XX:+UseG1GC -Xms1g -Xmx3g -XX:MaxDirectMemorySize=100m -Dio.netty.maxDirectMemory=0 -Dio.netty.allocator.type=pooled
+      WAVE_MIRROR_ENABLED: "false"
+      WAVE_SCAN_ENABLED: "false"
       WAVE_SERVER_URL: https://wave.example.com
     kind: ConfigMap
     metadata:

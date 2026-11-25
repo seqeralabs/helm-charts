@@ -44,6 +44,11 @@ requires additional AWS infrastructure: see
   `service=wave-build` defaults of the Seqera documentation. The build namespace, ServiceAccount and
   workspace claim are passed to Wave automatically. Missing required values fail the installation
   with a validation message.
+- `mirror.enabled` and `scan.enabled` now enable mirroring and security scanning, both of which
+  require `build.enabled`. The chart always sets both flags explicitly in build mode, because Wave
+  enables mirroring by default. The scan reports are stored under `<build.s3.prefix>/scan-reports` in
+  `build.s3.bucket`, overridable with `scan.reportsPath`. Invalid combinations fail the installation
+  with a validation message.
 - `build.jvmOpts` to set the Wave server `WAVE_JVM_OPTS` when build is enabled. The image defaults
   to an 850MB heap regardless of the container limit, so the default sets a 3GB maximum heap, to be
   used with the 4Gi memory limit recommended in `values.yaml` for build mode.
