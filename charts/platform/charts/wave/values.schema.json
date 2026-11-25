@@ -1019,7 +1019,7 @@
       "type": "object"
     },
     "micronautEnvironments": {
-      "description": "List of Micronaut environments to enable",
+      "description": "List of Micronaut environments to enable. The default list includes `lite`, which selects the\nWave Lite mode, but the chart may rework the list when other features are enabled: `postgres` and\n`redis` are always added, and when `build.enabled` is true `lite` is removed and `k8s` and\n`rate-limit` are added",
       "items": {
         "anyOf": [
           {

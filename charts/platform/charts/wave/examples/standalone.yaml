@@ -56,3 +56,22 @@ redis:
 #     memory: "1400Mi"
 #   limits:
 #     memory: "1400Mi"
+
+# Wave build features (on-demand container builds, mirroring and scanning), instead of Wave Lite.
+# AWS only: they need an EKS cluster with the EFS CSI driver, an EFS file system, ECR repositories,
+# an S3 bucket, IAM permissions and a build node group. Follow
+# https://docs.seqera.io/wave/install/aws-build to prepare the infrastructure, then:
+#
+# build:
+#   enabled: true
+#   awsEfsId: fs-0123456789abcdef0  # required
+#   # namespace: wave-build  # default: <release namespace>-build
+#
+# Build mode needs more resources than Wave Lite, matching the default build.jvmOpts heap:
+# resources:
+#   requests:
+#     cpu: "1000m"
+#     memory: "4Gi"
+#   limits:
+#     cpu: "2000m"
+#     memory: "4Gi"

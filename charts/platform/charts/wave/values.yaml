@@ -100,16 +100,17 @@ global:
   #   kubectl create secret docker-registry mycreds --docker-server='cr.example.com' --docker-username='robot$robotnamehere' --docker-password='passwordhere' --dry-run=client -o yaml
   # https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/#create-a-secret-by-providing-credentials-on-the-command-line
 
-# -- Wave build features (on-demand container builds), which require additional AWS infrastructure
+# Wave build features (on-demand container builds), which require additional AWS infrastructure
 # (Amazon EKS, Amazon EFS, Amazon ECR, Amazon S3, a dedicated build node group, etc). Disabled by
 # default. See https://docs.seqera.io/wave/install/aws-build for the infrastructure requirements.
-# @section -- Build
 build:
   # -- Enable build features in Wave
+  # @section -- Build
   enabled: false
   # -- AWS EFS id to use for the build workspace. The wave server pod stores build objects in the
   # EFS mount, which is shared with wave build pods. Installations sharing the same EFS file system
   # also share the build workspace: use a separate EFS file system for each installation
+  # @section -- Build
   awsEfsId: ""
   # -- JVM options of the Wave server when build is enabled. The Wave image defaults to an 850MB
   # heap regardless of the container memory limit, and setting this variable replaces the whole
@@ -126,34 +127,41 @@ build:
   # -- Namespace where build, scan and mirror pods run. Evaluated as a template. It defaults to the
   # release namespace with a `-build` suffix (e.g. `wave-build` for a release in `wave`), so the same
   # release name can be installed in several namespaces of one cluster
+  # @section -- Build
   namespace: "{{ .Release.Namespace }}-build"
   # -- Create the build namespace. Disable it if the namespace already exists or is managed outside
   # of this chart
+  # @section -- Build
   createNamespace: true
   # -- Name of the ServiceAccount used by build, scan and mirror pods (created in the build
   # namespace; it needs no API permissions nor AWS identity). Defaults to `<fullname>-build-sa`.
   # Evaluated as a template
+  # @default -- `"<fullname>-build-sa"`
+  # @section -- Build
   serviceAccountName: ""
 
-# -- Wave mirror features
-# @section -- Build
+# Wave mirror features
 mirror:
   # -- Enable mirror features in Wave (requires `build.enabled`)
+  # @section -- Build
   enabled: false
 
-# -- Wave container security scanning features
-# @section -- Build
+# Wave container security scanning features
 scan:
   # -- Enable scan features in Wave (requires `build.enabled`)
+  # @section -- Build
   enabled: false
 
-# -- Wave blob cache features
-# @section -- Build
+# Wave blob cache features
 blobCache:
   # -- Enable blob cache features in Wave (requires `build.enabled`)
+  # @section -- Build
   enabled: false
 
-# -- List of Micronaut environments to enable
+# -- List of Micronaut environments to enable. The default list includes `lite`, which selects the
+# Wave Lite mode, but the chart may rework the list when other features are enabled: `postgres` and
+# `redis` are always added, and when `build.enabled` is true `lite` is removed and `k8s` and
+# `rate-limit` are added
 # @section -- Application
 micronautEnvironments:
   - postgres

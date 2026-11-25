@@ -28,6 +28,12 @@ The required values to set in order to have a working installation are:
 
 By default the chart deploys Wave Lite. The full Wave experience (on-demand container builds, mirroring, scanning and blob cache) is enabled through the `build`, `mirror`, `scan` and `blobCache` values, and requires additional AWS infrastructure: an Amazon EKS cluster, an Amazon EFS file system, Amazon ECR repositories, an Amazon S3 bucket and a dedicated build node group. Follow the [Enable Wave builds](https://docs.seqera.io/wave/install/aws-build) guide in the Seqera documentation to prepare the infrastructure.
 
+When `build.enabled` is `true`, the chart creates, in addition to the Wave Deployment:
+- a build namespace (`build.namespace`, `<release namespace>-build` by default) where build, scan and mirror pods run, with its own ServiceAccount (see the [ServiceAccounts documentation](https://github.com/seqeralabs/helm-charts/blob/master/charts/platform/docs/service-accounts.md)), and a `Role` and `RoleBinding` allowing Wave to manage pods and jobs there;
+- the storage for the ReadWriteMany build workspace, mounted in Wave at `/efs/wave/build`: an Amazon EFS `StorageClass` plus a `PersistentVolume` and `PersistentVolumeClaim` in both the Wave and the build namespaces (build pods stay `Pending` without the claim in the build namespace). The cluster-scoped names include the release namespace, so the same release name can be installed in several namespaces, each with its own EFS file system.
+
+The chart does not create the AWS infrastructure: you must provide the EFS file system (`build.awsEfsId`, required) and its CSI driver, plus the ECR repositories, S3 bucket, IAM permissions and build node group described in the guide. Enabling the build features also switches the Micronaut environments from `lite` to `k8s` and `rate-limit` (see `micronautEnvironments`), and Seqera recommends increasing the Wave `resources`: see the comment in `values.yaml`.
+
 The Helm chart comes with several requirement checks that will validate the provided configuration before proceeding with the installation.
 
 By default the chart selects the application images defined in the `appVersion` field of the `Chart.yaml` file, currently set as `{{ template "chart.appVersion" . }}`.
