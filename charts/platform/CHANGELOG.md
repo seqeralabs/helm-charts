@@ -30,7 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `wave.build.awsEfsId`, `wave.build.repo` and `wave.build.s3.bucket` are required when
     `wave.build.enabled` is `true`. Use a separate EFS file system for each installation.
   - `wave.build.registries` must contain the credentials of the registry of `wave.build.repo`.
-  - The build namespace defaults to `<release namespace>-build`.
+  - The build namespace defaults to `<release namespace>-build`, and is not created when it is the
+    release namespace.
   - `wave.mirror.enabled`, `wave.scan.enabled` and `wave.blobCache.enabled` require
     `wave.build.enabled`. The blob cache also needs its S3 bucket, region and static credentials.
   - The default `wave.micronautEnvironments` keeps `lite`, which is replaced by `k8s` and `rate-limit`
