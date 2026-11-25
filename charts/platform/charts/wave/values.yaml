@@ -230,6 +230,38 @@ blobCache:
   # -- Enable blob cache features in Wave (requires `build.enabled`)
   # @section -- Build
   enabled: false
+  # -- Name of the S3 bucket (without `s3://`) where Wave stores the blob cache. Required when the blob
+  # cache is enabled
+  # @section -- Build
+  bucket: ""
+  # -- AWS region of the blob cache bucket. Required when the blob cache is enabled
+  # @section -- Build
+  region: ""
+  # -- Custom S3 endpoint, for S3-compatible storage. Optional
+  # @section -- Build
+  endpoint: ""
+  # -- Access key of the blob cache bucket. Wave requires static credentials for the blob cache: IAM
+  # based authentication (IRSA or EKS Pod Identity) is not supported yet. Stored in a Secret created
+  # by the chart. Required when the blob cache is enabled, unless `existingSecretName` is set
+  # @section -- Build
+  accessKey: ""
+  # -- Secret key of the blob cache bucket. Stored in a Secret created by the chart. Required when the
+  # blob cache is enabled, unless `existingSecretName` is set
+  # @section -- Build
+  secretKey: ""
+  # -- Name of an existing Secret containing the blob cache credentials, as an alternative to
+  # `accessKey` and `secretKey`. Note: the Secret must already exist in the same namespace at the
+  # time of deployment. Evaluated as a template
+  # @section -- Build
+  existingSecretName: ""
+  # -- Key in the existing Secret containing the access key
+  # @default -- `"accessKey"`
+  # @section -- Build
+  existingSecretAccessKeyKey: ""
+  # -- Key in the existing Secret containing the secret key
+  # @default -- `"secretKey"`
+  # @section -- Build
+  existingSecretSecretKeyKey: ""
 
 # -- List of Micronaut environments to enable. The default list includes `lite`, which selects the
 # Wave Lite mode, but the chart may rework the list when other features are enabled: `postgres` and

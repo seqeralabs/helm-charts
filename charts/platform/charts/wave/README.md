@@ -146,6 +146,14 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | scan.enabled | bool | `false` | Enable scan features in Wave (requires `build.enabled`) |
 | scan.reportsPath | string | `""` | Override the location where Wave stores the scan reports (an S3 URI). Defaults to `s3://<build.s3.bucket>/<build.s3.prefix>/scan-reports`. Evaluated as a template |
 | blobCache.enabled | bool | `false` | Enable blob cache features in Wave (requires `build.enabled`) |
+| blobCache.bucket | string | `""` | Name of the S3 bucket (without `s3://`) where Wave stores the blob cache. Required when the blob cache is enabled |
+| blobCache.region | string | `""` | AWS region of the blob cache bucket. Required when the blob cache is enabled |
+| blobCache.endpoint | string | `""` | Custom S3 endpoint, for S3-compatible storage. Optional |
+| blobCache.accessKey | string | `""` | Access key of the blob cache bucket. Wave requires static credentials for the blob cache: IAM based authentication (IRSA or EKS Pod Identity) is not supported yet. Stored in a Secret created by the chart. Required when the blob cache is enabled, unless `existingSecretName` is set |
+| blobCache.secretKey | string | `""` | Secret key of the blob cache bucket. Stored in a Secret created by the chart. Required when the blob cache is enabled, unless `existingSecretName` is set |
+| blobCache.existingSecretName | string | `""` | Name of an existing Secret containing the blob cache credentials, as an alternative to `accessKey` and `secretKey`. Note: the Secret must already exist in the same namespace at the time of deployment. Evaluated as a template |
+| blobCache.existingSecretAccessKeyKey | string | `"accessKey"` | Key in the existing Secret containing the access key |
+| blobCache.existingSecretSecretKeyKey | string | `"secretKey"` | Key in the existing Secret containing the secret key |
 
 ### Application
 

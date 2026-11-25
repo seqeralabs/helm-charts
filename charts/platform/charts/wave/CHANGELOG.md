@@ -51,6 +51,12 @@ requires additional AWS infrastructure: see
   reach Wave as `WAVE_REGISTRIES_<HOST>_USERNAME` and `WAVE_REGISTRIES_<HOST>_PASSWORD` environment
   variables read from a Secret, and are never stored in the ConfigMap. The registry of `build.repo`
   must have an entry, otherwise the installation fails with a validation message.
+- `blobCache.enabled` now enables the Wave blob cache, which requires `build.enabled`, with its S3
+  storage in `blobCache.bucket`, `blobCache.region` and the optional `blobCache.endpoint`. Wave needs
+  static credentials for it: provide `blobCache.accessKey` and `blobCache.secretKey`, stored in the
+  chart Secret, or an existing Secret with `blobCache.existingSecretName` (and optionally
+  `existingSecretAccessKeyKey` and `existingSecretSecretKeyKey`). The credentials reach Wave as
+  environment variables read from a Secret, and are never stored in the ConfigMap.
 - `mirror.enabled` and `scan.enabled` now enable mirroring and security scanning, both of which
   require `build.enabled`. The chart always sets both flags explicitly in build mode, because Wave
   enables mirroring by default. The scan reports are stored under `<build.s3.prefix>/scan-reports` in

@@ -505,6 +505,92 @@ tests:
       - notExists:
           path: data.WAVE_SCAN_ENABLED
 
+  - it: should explicitly disable the blob cache by default in build mode
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+    asserts:
+      - equal:
+          path: data.WAVE_BLOB_CACHE_ENABLED
+          value: "false"
+      - notExists:
+          path: data.WAVE_BLOB_CACHE_STORAGE_BUCKET
+
+  - it: should configure the blob cache storage, without its credentials
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+      blobCache.enabled: true
+      blobCache.bucket: wave-blob-cache
+      blobCache.region: eu-west-1
+      blobCache.accessKey: AKIAEXAMPLE
+      blobCache.secretKey: secret
+    asserts:
+      - equal:
+          path: data.WAVE_BLOB_CACHE_ENABLED
+          value: "true"
+      - equal:
+          path: data.WAVE_BLOB_CACHE_STORAGE_BUCKET
+          value: s3://wave-blob-cache
+      - equal:
+          path: data.WAVE_BLOB_CACHE_STORAGE_REGION
+          value: eu-west-1
+      - notExists:
+          path: data.WAVE_BLOB_CACHE_STORAGE_ENDPOINT
+      - notExists:
+          path: data.WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
+      - notExists:
+          path: data.WAVE_BLOB_CACHE_STORAGE_SECRET_KEY
+
+  - it: should set the blob cache endpoint when defined
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+      blobCache.enabled: true
+      blobCache.bucket: wave-blob-cache
+      blobCache.region: eu-west-1
+      blobCache.existingSecretName: wave-blob-cache
+      blobCache.endpoint: https://s3.example.com
+    asserts:
+      - equal:
+          path: data.WAVE_BLOB_CACHE_STORAGE_ENDPOINT
+          value: https://s3.example.com
+
+  - it: should NOT set any blob cache variable when build is disabled
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      blobCache.enabled: true
+      blobCache.bucket: wave-blob-cache
+    asserts:
+      - notExists:
+          path: data.WAVE_BLOB_CACHE_ENABLED
+      - notExists:
+          path: data.WAVE_BLOB_CACHE_STORAGE_BUCKET
+
   - it: should apply commonLabels to configmap
     set:
       database.host: db.example.com

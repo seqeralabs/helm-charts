@@ -415,3 +415,126 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "Either provide 'build\\.registries\\.123456789012\\.dkr\\.ecr\\.us-east-1\\.amazonaws\\.com\\.username' and 'password'"
+
+  - it: should fail when the blob cache is enabled without build
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      blobCache.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "'blobCache\\.enabled' requires 'build\\.enabled'"
+
+  - it: should fail when the blob cache has no bucket
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+      blobCache.enabled: true
+      blobCache.region: eu-west-1
+      blobCache.accessKey: key
+      blobCache.secretKey: secret
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the S3 bucket of the Wave blob cache at 'blobCache\\.bucket'"
+
+  - it: should fail when the blob cache has no region
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+      blobCache.enabled: true
+      blobCache.bucket: wave-blob-cache
+      blobCache.accessKey: key
+      blobCache.secretKey: secret
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the AWS region of the Wave blob cache bucket at 'blobCache\\.region'"
+
+  - it: should fail when the blob cache has no credentials
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+      blobCache.enabled: true
+      blobCache.bucket: wave-blob-cache
+      blobCache.region: eu-west-1
+      blobCache.accessKey: key
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the Wave blob cache credentials at 'blobCache\\.accessKey' and 'blobCache\\.secretKey'"
+
+  - it: should fail when the blob cache has both credentials and an existing secret
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+      blobCache.enabled: true
+      blobCache.bucket: wave-blob-cache
+      blobCache.region: eu-west-1
+      blobCache.accessKey: key
+      blobCache.secretKey: secret
+      blobCache.existingSecretName: wave-blob-cache
+    asserts:
+      - failedTemplate:
+          errorPattern: "Either provide 'blobCache\\.accessKey' and 'blobCache\\.secretKey', or an existing secret name"
+
+  - it: should accept a blob cache with an existing secret
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.password: test-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+      blobCache.enabled: true
+      blobCache.bucket: wave-blob-cache
+      blobCache.region: eu-west-1
+      blobCache.existingSecretName: wave-blob-cache
+    asserts:
+      - notFailedTemplate: {}
