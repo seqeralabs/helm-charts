@@ -23,7 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The `wave` dependency constraint is now `1.x.x`, and the Wave image is updated to `v1.45.1`
   (`wave` chart `1.0.0`, which adds the opt-in [Wave build features](https://docs.seqera.io/wave/install/aws-build),
-  configured under `wave.build`, `wave.mirror`, `wave.scan` and `wave.blobCache`).
+  configured under `wave.build`, `wave.mirror`, `wave.scan` and `wave.blobCache`; `wave.build.awsEfsId`
+  is required when `wave.build.enabled` is `true`).
 - The Studios server `StatefulSet` now evaluates `server.podAnnotations` as templates (via
   `common.tplvalues.render`), consistent with every other component and with the documented
   behavior. Previously they were rendered verbatim, so `{{ ... }}` expressions were emitted as

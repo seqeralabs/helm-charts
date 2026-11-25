@@ -18,25 +18,36 @@
 */}}
 
 {{- if .Values.build.enabled }}
+  {{- /*
+  The PersistentVolumeClaim must exist in both the Wave and the build namespaces (a claim only in the
+  Wave namespace leaves build, scan and mirror pods Pending), and a PersistentVolume binds to a single
+  claim, so one PersistentVolume per namespace is created, all backed by the same EFS file system.
+  */}}
+  {{- $namespaces := uniq (list (include "common.names.namespace" .) (include "wave.build.namespace" .)) }}
+  {{- range $index, $namespace := $namespaces }}
+---
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: wave-build-pv
-  namespace: {{ include "common.names.namespace" . | quote }}
-  labels: {{- include "common.labels.standard" (dict "customLabels" .Values.commonLabels "context" $) | nindent 4 }}
-  {{- with .Values.commonAnnotations }}
+  name: {{ include "common.names.fullname" $ }}-build{{ if $index }}-{{ $index }}{{ end }}
+  labels: {{- include "common.labels.standard" (dict "customLabels" $.Values.commonLabels "context" $) | nindent 4 }}
+    {{- with $.Values.commonAnnotations }}
   annotations: {{- include "common.tplvalues.render" (dict "value" . "context" $) | nindent 4 }}
-  {{- end }}
+    {{- end }}
 spec:
   capacity:
-    # This value is not relevant for AWS EFS because it does not limit the storage capacity, but Kubernetes requires a value to be set.
-    storage: 1Gi
+    # EFS is elastic and does not enforce a capacity, but Kubernetes requires a value (it must match the claim).
+    storage: 500Gi
   volumeMode: Filesystem
   accessModes:
     - ReadWriteMany
   persistentVolumeReclaimPolicy: Retain
-  storageClassName: efs-wave-sc
+  storageClassName: {{ include "wave.build.storageClassName" $ }}
+  claimRef:
+    namespace: {{ $namespace | quote }}
+    name: {{ include "wave.build.pvcName" $ }}
   csi:
     driver: efs.csi.aws.com
-    volumeHandle: "{{ .Values.build.awsEfsId }}"
+    volumeHandle: {{ include "wave.build.efsId" $ | quote }}
+  {{- end }}
 {{- end }}

@@ -18,22 +18,26 @@
 */}}
 
 {{- if .Values.build.enabled }}
+  {{- /* One claim per namespace, each bound to its own PersistentVolume. See persistentvolume.yaml. */}}
+  {{- $namespaces := uniq (list (include "common.names.namespace" .) (include "wave.build.namespace" .)) }}
+  {{- range $index, $namespace := $namespaces }}
+---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: wave-build-pvc
-  namespace: {{ include "common.names.namespace" . | quote }}
-  labels: {{- include "common.labels.standard" (dict "customLabels" .Values.commonLabels "context" $) | nindent 4 }}
-  {{- with .Values.commonAnnotations }}
+  name: {{ include "wave.build.pvcName" $ }}
+  namespace: {{ $namespace | quote }}
+  labels: {{- include "common.labels.standard" (dict "customLabels" $.Values.commonLabels "context" $) | nindent 4 }}
+    {{- with $.Values.commonAnnotations }}
   annotations: {{- include "common.tplvalues.render" (dict "value" . "context" $) | nindent 4 }}
-  {{- end }}
-  labels:
-    app: wave-app
+    {{- end }}
 spec:
   accessModes:
     - ReadWriteMany
   resources:
     requests:
       storage: 500Gi
-  storageClassName: efs-wave-sc
+  storageClassName: {{ include "wave.build.storageClassName" $ }}
+  volumeName: {{ include "common.names.fullname" $ }}-build{{ if $index }}-{{ $index }}{{ end }}
+  {{- end }}
 {{- end }}

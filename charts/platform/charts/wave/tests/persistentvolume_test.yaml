@@ -1,0 +1,130 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+#
+# Copyright (c) 2026 Seqera Labs
+# All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: test Wave persistentvolume
+templates:
+  - persistentvolume.yaml
+chart:
+  version: 1.2.3
+  appVersion: "v1.32.4"
+tests:
+  - it: should NOT render when build.enabled is false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should fail when build is enabled without an EFS id
+    set:
+      build.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: build.awsEfsId is required when build.enabled is true
+
+  - it: should render one PersistentVolume per namespace
+    set:
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+    asserts:
+      - hasDocuments:
+          count: 2
+      - isKind:
+          of: PersistentVolume
+      - matchSnapshot: {}
+
+  - it: should render a single PersistentVolume when the build namespace is the release namespace
+    set:
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.namespace: "{{ .Release.Namespace }}"
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: should bind the first volume to the claim in the release namespace
+    set:
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+    documentIndex: 0
+    asserts:
+      - equal:
+          path: metadata.name
+          value: release-name-wave-build
+      - equal:
+          path: spec.claimRef
+          value:
+            namespace: NAMESPACE
+            name: release-name-wave-build
+
+  - it: should bind the second volume to the claim in the build namespace
+    set:
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: metadata.name
+          value: release-name-wave-build-1
+      - equal:
+          path: spec.claimRef
+          value:
+            namespace: wave-build
+            name: release-name-wave-build
+
+  - it: should be cluster scoped and back both volumes with the EFS file system
+    set:
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+    asserts:
+      - notExists:
+          path: metadata.namespace
+      - equal:
+          path: spec
+          value:
+            capacity:
+              storage: 500Gi
+            volumeMode: Filesystem
+            accessModes:
+              - ReadWriteMany
+            persistentVolumeReclaimPolicy: Retain
+            storageClassName: release-name-wave-efs
+            claimRef:
+              namespace: NAMESPACE
+              name: release-name-wave-build
+            csi:
+              driver: efs.csi.aws.com
+              volumeHandle: fs-0123456789abcdef0
+        documentIndex: 0
+
+  - it: should apply commonLabels and commonAnnotations
+    set:
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      commonLabels:
+        custom-label: custom-value
+      commonAnnotations:
+        custom-annotation: custom-value
+    asserts:
+      - isSubset:
+          path: metadata.labels
+          content:
+            custom-label: custom-value
+      - equal:
+          path: metadata.annotations
+          value:
+            custom-annotation: custom-value

@@ -43,6 +43,29 @@ Return the name of the ServiceAccount used by build, scan and mirror pods.
 {{- end -}}
 
 {{/*
+Return the AWS EFS file system id backing the build workspace. It is required when build is enabled.
+*/}}
+{{- define "wave.build.efsId" -}}
+{{- required "build.awsEfsId is required when build.enabled is true" .Values.build.awsEfsId -}}
+{{- end -}}
+
+{{/*
+Return the name of the StorageClass of the build workspace.
+*/}}
+{{- define "wave.build.storageClassName" -}}
+  {{- printf "%s-efs" (include "common.names.fullname" .) -}}
+{{- end -}}
+
+{{/*
+Return the name of the PersistentVolumeClaim of the build workspace. It is the same in every
+namespace, because Wave takes a single claim name that is used in both the Wave and the build
+namespaces.
+*/}}
+{{- define "wave.build.pvcName" -}}
+  {{- printf "%s-build" (include "common.names.fullname" .) -}}
+{{- end -}}
+
+{{/*
 Return the name of the secret containing the database password.
 */}}
 {{- define "wave.database.existingSecret" -}}
