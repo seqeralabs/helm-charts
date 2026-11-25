@@ -754,9 +754,14 @@ serviceAccount:
   # (`create: true`) or managed externally (`create: false`).
   # @section -- Service Account
   name: ""
-  # -- Service account annotations
+  # -- Service account annotations. In build mode, the Wave pod needs an AWS identity to use S3 and to
+  # exchange the registry credentials for Amazon ECR tokens: with IRSA, annotate the ServiceAccount
+  # with the role (see the example below). EKS Pod Identity needs no annotation, associate the role
+  # with this ServiceAccount instead
   # @section -- Service Account
   annotations: {}
+  # annotations:
+  #   eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/wave
   # -- Names of Secrets containing credentials to pull images from registries
   # @section -- Service Account
   imagePullSecretNames: []

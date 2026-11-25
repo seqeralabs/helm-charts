@@ -33,6 +33,8 @@ When `build.enabled` is `true`, the chart creates, in addition to the Wave Deplo
 - a build namespace (`build.namespace`, `<release namespace>-build` by default) where build, scan and mirror pods run, with its own ServiceAccount (see the [ServiceAccounts documentation](https://github.com/seqeralabs/helm-charts/blob/master/charts/platform/docs/service-accounts.md)), and a `Role` and `RoleBinding` allowing Wave to manage pods and jobs there;
 - the storage for the ReadWriteMany build workspace, mounted in Wave at `/efs/wave/build`: an Amazon EFS `StorageClass` plus a `PersistentVolume` and `PersistentVolumeClaim` in both the Wave and the build namespaces (build pods stay `Pending` without the claim in the build namespace). The cluster-scoped names include the release namespace, so the same release name can be installed in several namespaces, each with its own EFS file system.
 
+In build mode the Wave pod also needs an AWS identity (S3 access and ECR token exchange): annotate its ServiceAccount with an IRSA role through `serviceAccount.annotations`, or associate a role with it through EKS Pod Identity, see the [ServiceAccounts documentation](https://github.com/seqeralabs/helm-charts/blob/master/charts/platform/docs/service-accounts.md#aws-identity-of-the-wave-deployment-in-build-mode).
+
 The chart does not create the AWS infrastructure: you must provide the EFS file system (`build.awsEfsId`, required) and its CSI driver, the repository for the built images (`build.repo`, required) and the S3 bucket (`build.s3.bucket`, required), plus the ECR repositories, S3 bucket, IAM permissions and build node group described in the guide. Enabling the build features also switches the Micronaut environments from `lite` to `k8s` and `rate-limit` (see `micronautEnvironments`), and Seqera recommends increasing the Wave `resources`: see the comment in `values.yaml`.
 
 The Helm chart comes with several requirement checks that will validate the provided configuration before proceeding with the installation.
@@ -344,7 +346,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | serviceAccount | object | `{"annotations":{},"automountServiceAccountToken":true,"create":true,"imagePullSecretNames":[],"name":""}` | Service account configuration |
 | serviceAccount.create | bool | `true` | Whether to create a ServiceAccount. When `true`, the ServiceAccount named by `serviceAccount.name` is created (a `<release>-<chart>-sa` name is generated when it is unset). Set to `false` to use an existing, externally-managed ServiceAccount referenced by `serviceAccount.name`. |
 | serviceAccount.name | string | `""` | Name of the ServiceAccount used by this chart's workloads. When empty, a name is generated from the release name. Applies whether the ServiceAccount is created by this chart (`create: true`) or managed externally (`create: false`). |
-| serviceAccount.annotations | object | `{}` | Service account annotations |
+| serviceAccount.annotations | object | `{}` | Service account annotations. In build mode, the Wave pod needs an AWS identity to use S3 and to exchange the registry credentials for Amazon ECR tokens: with IRSA, annotate the ServiceAccount with the role (see the example below). EKS Pod Identity needs no annotation, associate the role with this ServiceAccount instead |
 | serviceAccount.imagePullSecretNames | list | `[]` | Names of Secrets containing credentials to pull images from registries |
 | serviceAccount.automountServiceAccountToken | bool | `true` | Automatically mount service account token |
 

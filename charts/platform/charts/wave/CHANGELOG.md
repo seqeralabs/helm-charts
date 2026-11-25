@@ -69,6 +69,9 @@ requires additional AWS infrastructure: see
 ### Changed
 
 - Updated `appVersion` to `v1.45.1`.
+- Documented the AWS identity the Wave pod needs in build mode, with IRSA (through
+  `serviceAccount.annotations`) or EKS Pod Identity, in the README, the `serviceAccount.annotations`
+  value and the standalone example.
 - Documented the build features in the README and the standalone example, and grouped all the `build`
   values under a "Build" section.
 

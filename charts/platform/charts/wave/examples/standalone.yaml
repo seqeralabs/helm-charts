@@ -67,6 +67,14 @@ redis:
 #   awsEfsId: fs-0123456789abcdef0  # required
 #   # namespace: wave-build  # default: <release namespace>-build
 #
+# In build mode the Wave pod also needs an AWS identity (S3 access and ECR token exchange): with
+# IRSA, annotate its ServiceAccount; with EKS Pod Identity, associate the role with the ServiceAccount
+# instead and add no annotation.
+#
+# serviceAccount:
+#   annotations:
+#     eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/wave
+#
 # Build mode needs more resources than Wave Lite, matching the default build.jvmOpts heap:
 # resources:
 #   requests:

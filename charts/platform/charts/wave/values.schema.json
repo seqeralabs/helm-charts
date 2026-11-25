@@ -1479,7 +1479,7 @@
       "description": "Service account configuration",
       "properties": {
         "annotations": {
-          "description": "Service account annotations",
+          "description": "Service account annotations. In build mode, the Wave pod needs an AWS identity to use S3 and to\nexchange the registry credentials for Amazon ECR tokens: with IRSA, annotate the ServiceAccount\nwith the role (see the example below). EKS Pod Identity needs no annotation, associate the role\nwith this ServiceAccount instead",
           "required": [],
           "title": "annotations",
           "type": "object"
@@ -1501,7 +1501,7 @@
           "type": "boolean"
         },
         "imagePullSecretNames": {
-          "description": "Names of Secrets containing credentials to pull images from registries",
+          "description": "annotations:\n  eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/wave\nNames of Secrets containing credentials to pull images from registries",
           "items": {
             "required": []
           },
