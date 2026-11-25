@@ -242,7 +242,7 @@
       "type": "array"
     },
     "features": {
-      "description": "Extra features to enable in Wave, which require additional infrastructure configuration (AWS\nEKS, AWS EFS, k8s cluster admin permissions, etc). These features are disabled by default since\nthey require external infrastructure setup.",
+      "description": "Extra features to enable in Wave, which require additional infrastructure configuration (AWS\nEKS, AWS EFS, k8s cluster admin permissions, etc). These features are disabled by default since\nthey require external infrastructure setup. See\nhttps://docs.seqera.io/wave/install/aws-build for the infrastructure requirements.",
       "properties": {
         "blobCache": {
           "properties": {
@@ -267,16 +267,37 @@
               "title": "awsEfsId",
               "type": "string"
             },
+            "createNamespace": {
+              "default": true,
+              "description": "Create the build namespace. Disable it if the namespace already exists or is managed\noutside of this chart",
+              "title": "createNamespace",
+              "type": "boolean"
+            },
             "enabled": {
               "default": false,
               "description": "Enable build features in Wave",
               "title": "enabled",
               "type": "boolean"
+            },
+            "namespace": {
+              "default": "wave-build",
+              "description": "Namespace where build, scan and mirror pods run. Evaluated as a template",
+              "title": "namespace",
+              "type": "string"
+            },
+            "serviceAccountName": {
+              "default": "",
+              "description": "Name of the ServiceAccount used by build, scan and mirror pods (created in the build\nnamespace; it needs no API permissions nor AWS identity). Defaults to\n`\u003cfullname\u003e-build-sa`. Evaluated as a template",
+              "title": "serviceAccountName",
+              "type": "string"
             }
           },
           "required": [
             "enabled",
-            "awsEfsId"
+            "awsEfsId",
+            "namespace",
+            "createNamespace",
+            "serviceAccountName"
           ],
           "title": "build",
           "type": "object"

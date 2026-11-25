@@ -5,7 +5,12 @@ All notable changes to this chart will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.7.0] - 2026-11-23
+## [1.0.0] - 2026-11-25
+
+First stable release, adding the Wave build features (on-demand container builds, mirroring and
+scanning). All of them are disabled by default, so existing installs are not affected. Enabling them
+requires additional AWS infrastructure: see
+[Enable Wave builds](https://docs.seqera.io/wave/install/aws-build) in the Seqera documentation.
 
 ### Added
 
@@ -14,6 +19,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   template. The chart's local `podLabels`/`commonLabels` and `podAnnotations`/`commonAnnotations`
   win on key collision. `global.podLabels` is applied to the pod template only, never to the
   immutable Deployment selector, so it can be changed without breaking `helm upgrade`.
+- `features.build.enabled` (plus `mirror`, `scan` and `blobCache` toggles) to enable the Wave build
+  features. Build mode is AWS-only: it requires an Amazon EKS cluster and an Amazon EFS file system
+  (`features.build.awsEfsId`) for the shared build workspace.
+- A build namespace (`features.build.namespace`, default `wave-build`, created by the chart unless
+  `features.build.createNamespace` is `false`) and a ServiceAccount in it
+  (`features.build.serviceAccountName`, default `<fullname>-build-sa`) for build, scan and mirror
+  pods.
+- A namespaced `Role` and `RoleBinding` in the build namespace, allowing the Wave ServiceAccount to
+  manage build pods and jobs there.
+- EFS `StorageClass`, `PersistentVolume` and `PersistentVolumeClaim` templates for the build
+  workspace.
+- The `k8s` Micronaut environment is enabled automatically when the build features are enabled.
+
+### Changed
+
+- Updated `appVersion` to `v1.45.1`.
 
 ## [0.6.2] - 2026-10-30
 
