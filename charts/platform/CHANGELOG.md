@@ -38,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     ID) and `sts:TagSession` (in a separate statement, without the external ID condition).
   - `wave.build.awsEfsAccessPointId` mounts an EFS access point (POSIX user `101:101`) instead of
     the root of the file system, which is owned by root and not writable by Wave.
+  - Only the `noarch` key of `wave.build.nodeSelector` is required: set `linux/amd64` or
+    `linux/arm64` to `null` for an architecture without build nodes.
   - `wave.build.s3.bucket` and `wave.blobCache.bucket` accept a bucket name or an `s3://` URI.
   - The build `Role` only allows managing pods and jobs in the build namespace.
   - The build namespace defaults to `<release namespace>-build`, and is not created when it is the

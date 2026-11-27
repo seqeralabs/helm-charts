@@ -8337,17 +8337,17 @@
               "type": "string"
             },
             "nodeSelector": {
-              "description": "Node selectors of the build, scan and mirror pods, keyed by container platform. Values are\n`label=value` pairs applied to your build node groups. `noarch` is required: mirror and blob\ncache pods are architecture independent, and get no node selector at all without it. Set it to\n`null` to not select nodes at all (an empty map is merged with the defaults)",
+              "description": "Node selectors of the build, scan and mirror pods, keyed by container platform. Values are\n`label=value` pairs applied to your build node groups. `noarch` is required: mirror and blob\ncache pods are architecture independent, and get no node selector at all without it. The\nplatform keys are optional, but Wave rejects the requests for a platform that has no key\n(\"Unsupported container platform\"), so set the key of an architecture you have no build nodes\nfor to `null` to disable it. Set the whole value to `null` to not select nodes at all (an empty\nmap is merged with the defaults)",
               "properties": {
                 "linux/amd64": {
                   "default": "service=wave-build",
-                  "title": "linux/amd64",
-                  "type": "string"
+                  "required": [],
+                  "title": "linux/amd64"
                 },
                 "linux/arm64": {
                   "default": "service=wave-build-arm64",
-                  "title": "linux/arm64",
-                  "type": "string"
+                  "required": [],
+                  "title": "linux/arm64"
                 },
                 "noarch": {
                   "default": "service=wave-build",
