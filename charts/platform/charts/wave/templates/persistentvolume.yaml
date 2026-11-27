@@ -48,6 +48,6 @@ spec:
     name: {{ include "wave.build.pvcName" $ }}
   csi:
     driver: efs.csi.aws.com
-    volumeHandle: {{ include "wave.build.efsId" $ | quote }}
+    volumeHandle: {{ include "wave.build.efsVolumeHandle" $ | quote }}
   {{- end }}
 {{- end }}

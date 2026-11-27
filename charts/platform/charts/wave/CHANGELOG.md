@@ -22,6 +22,9 @@ requires additional AWS infrastructure: see
 - `build.enabled` (plus `mirror.enabled`, `scan.enabled` and `blobCache.enabled` toggles) to enable the Wave build
   features. Build mode is AWS-only: it requires an Amazon EKS cluster and an Amazon EFS file system
   (`build.awsEfsId`) for the shared build workspace.
+- `build.awsEfsAccessPointId` to mount an EFS access point instead of the root of the file system.
+  The root of a new EFS file system is owned by root with mode 755, so Wave (UID 101) can't write
+  to it: an access point with POSIX user `101:101` fixes it without a root container.
 - A build namespace (`build.namespace`, default `<release namespace>-build`, created by the chart unless
   `build.createNamespace` is `false` or it is the release namespace, and derived from
   `namespaceOverride` when set) and a ServiceAccount in it
