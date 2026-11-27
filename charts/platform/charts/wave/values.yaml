@@ -144,9 +144,11 @@ build:
   # access key pair, or an IAM role ARN that Wave assumes and its external ID. Provide either
   # `username` and `password` (stored in a Secret created by the chart), or `existingSecretName`
   # (evaluated as a template) with `existingSecretUsernameKey` and `existingSecretPasswordKey`, which
-  # default to `username` and `password`. The credentials reach Wave as the environment variables
-  # `WAVE_REGISTRIES_<HOST>_USERNAME` and `WAVE_REGISTRIES_<HOST>_PASSWORD`, where `<HOST>` is the
-  # upper-cased host with every non-alphanumeric character replaced with `_`
+  # default to `username` and `password`. The credentials are read from the Secrets into environment
+  # variables and passed to Wave in `MICRONAUT_APPLICATION_JSON`, nested by the dot-separated parts
+  # of the host (`wave.registries.<host>`), as environment variable names can't keep the hyphens of
+  # hosts such as `<account>.dkr.ecr.eu-west-2.amazonaws.com`. An `MICRONAUT_APPLICATION_JSON` set in
+  # `extraEnvVars` replaces it
   # @section -- Build
   registries: {}
   # registries:

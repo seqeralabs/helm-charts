@@ -481,7 +481,7 @@ tests:
             WAVE_BUILD_K8S_STORAGE_CLAIM_NAME: release-name-wave-build
             WAVE_BUILD_K8S_STORAGE_MOUNT_PATH: /efs/wave/build
 
-  - it: should pass the node selectors as JSON, since the platform keys can't be env var names
+  - it: should NOT set MICRONAUT_APPLICATION_JSON in the ConfigMap, the Deployment sets it
     set:
       database.host: db.example.com
       database.name: wavedb
@@ -490,21 +490,6 @@ tests:
       build.awsEfsId: fs-0123456789abcdef0
       build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
       build.s3.bucket: my-wave-bucket
-    asserts:
-      - equal:
-          path: data.MICRONAUT_APPLICATION_JSON
-          value: '{"wave":{"build":{"k8s":{"node-selector":{"linux/amd64":"service=wave-build","linux/arm64":"service=wave-build-arm64","noarch":"service=wave-build"}}}}}'
-
-  - it: should NOT set the node selectors when build.nodeSelector is null
-    set:
-      database.host: db.example.com
-      database.name: wavedb
-      database.username: waveuser
-      build.enabled: true
-      build.awsEfsId: fs-0123456789abcdef0
-      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
-      build.s3.bucket: my-wave-bucket
-      build.nodeSelector: null
     asserts:
       - notExists:
           path: data.MICRONAUT_APPLICATION_JSON

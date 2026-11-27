@@ -66,10 +66,6 @@ data:
   WAVE_BUILD_K8S_SERVICE_ACCOUNT: {{ include "wave.build.serviceAccountName" . | quote }}
   WAVE_BUILD_K8S_STORAGE_CLAIM_NAME: {{ include "wave.build.pvcName" . | quote }}
   WAVE_BUILD_K8S_STORAGE_MOUNT_PATH: {{ include "wave.build.workspacePath" . | quote }}
-  {{- with .Values.build.nodeSelector }}
-  {{- /* The platform keys (e.g. linux/amd64) can't be part of an environment variable name, so the map is passed as JSON */}}
-  MICRONAUT_APPLICATION_JSON: {{ dict "wave" (dict "build" (dict "k8s" (dict "node-selector" .))) | toJson | quote }}
-  {{- end }}
   {{- with .Values.build.jvmOpts }}
   WAVE_JVM_OPTS: {{ . | quote }}
   {{- end }}
