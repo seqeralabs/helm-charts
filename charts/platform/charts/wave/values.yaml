@@ -160,7 +160,10 @@ build:
   # identity: it exchanges these credentials for an ECR token, so the registry of `build.repo`
   # must have an entry (builds fail with "Missing credentials for container repository"
   # otherwise). For ECR, `username` and `password` are an IAM access key pair, or an IAM role ARN
-  # that Wave assumes and its external ID. Provide either `username` and `password` (stored in a
+  # that Wave assumes and its external ID: the role's trust policy must allow the Wave role to call
+  # `sts:AssumeRole` (with an `sts:ExternalId` condition) and, in a separate statement without that
+  # condition, `sts:TagSession`, which EKS Pod Identity sessions require. The Wave role needs both
+  # actions on the ECR role in its own policy. Provide either `username` and `password` (stored in a
   # Secret created by the chart), or `existingSecretName` (evaluated as a template) with
   # `existingSecretUsernameKey` and `existingSecretPasswordKey`, which default to `username` and
   # `password`. The credentials are read from the Secrets into environment variables and passed to
