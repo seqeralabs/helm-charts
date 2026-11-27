@@ -22,7 +22,7 @@ should render one PersistentVolume per namespace:
         driver: efs.csi.aws.com
         volumeHandle: fs-0123456789abcdef0
       persistentVolumeReclaimPolicy: Retain
-      storageClassName: NAMESPACE-release-name-wave-efs
+      storageClassName: ""
       volumeMode: Filesystem
   2: |
     apiVersion: v1
@@ -47,5 +47,5 @@ should render one PersistentVolume per namespace:
         driver: efs.csi.aws.com
         volumeHandle: fs-0123456789abcdef0
       persistentVolumeReclaimPolicy: Retain
-      storageClassName: NAMESPACE-release-name-wave-efs
+      storageClassName: ""
       volumeMode: Filesystem

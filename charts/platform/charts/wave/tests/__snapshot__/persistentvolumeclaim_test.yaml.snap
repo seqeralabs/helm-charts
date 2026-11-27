@@ -17,7 +17,7 @@ should render one PersistentVolumeClaim per namespace:
       resources:
         requests:
           storage: 500Gi
-      storageClassName: NAMESPACE-release-name-wave-efs
+      storageClassName: ""
       volumeName: NAMESPACE-release-name-wave-build
   2: |
     apiVersion: v1
@@ -37,5 +37,5 @@ should render one PersistentVolumeClaim per namespace:
       resources:
         requests:
           storage: 500Gi
-      storageClassName: NAMESPACE-release-name-wave-efs
+      storageClassName: ""
       volumeName: NAMESPACE-release-name-wave-build-1

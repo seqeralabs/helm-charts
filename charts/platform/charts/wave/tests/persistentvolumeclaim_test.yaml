@@ -84,7 +84,7 @@ tests:
             resources:
               requests:
                 storage: 500Gi
-            storageClassName: NAMESPACE-release-name-wave-efs
+            storageClassName: ""
             volumeName: NAMESPACE-release-name-wave-build
         documentIndex: 0
       - equal:

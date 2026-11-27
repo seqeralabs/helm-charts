@@ -37,7 +37,8 @@ spec:
   resources:
     requests:
       storage: 500Gi
-  storageClassName: {{ include "wave.build.storageClassName" $ }}
+  # An empty class keeps the default StorageClass of the cluster from being assigned to the claim.
+  storageClassName: ""
   volumeName: {{ include "wave.build.persistentVolumeName" (dict "index" $index "context" $) }}
   {{- end }}
 {{- end }}

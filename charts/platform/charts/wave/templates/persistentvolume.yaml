@@ -42,7 +42,8 @@ spec:
   accessModes:
     - ReadWriteMany
   persistentVolumeReclaimPolicy: Retain
-  storageClassName: {{ include "wave.build.storageClassName" $ }}
+  # The volume is bound to its claim explicitly: an empty class keeps the default StorageClass out of it.
+  storageClassName: ""
   claimRef:
     namespace: {{ $namespace | quote }}
     name: {{ include "wave.build.pvcName" $ }}
