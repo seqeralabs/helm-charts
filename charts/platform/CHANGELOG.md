@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `wave.build.registries` must contain the credentials of the registries of `wave.build.repo` and
     `wave.build.cache`. Wave receives them in `MICRONAUT_APPLICATION_JSON`, which also carries the
     node selectors and is no longer set in the ConfigMap.
+    Requests can't carry registry credentials: other registries only work with the credentials
+    stored in Seqera Platform for the user of the request.
   - `wave.build.s3.bucket` and `wave.blobCache.bucket` accept a bucket name or an `s3://` URI.
   - The build `Role` only allows managing pods and jobs in the build namespace.
   - The build namespace defaults to `<release namespace>-build`, and is not created when it is the
