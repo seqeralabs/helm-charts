@@ -87,11 +87,43 @@ Return the location of the scan reports, which can be overridden with scan.repor
 
 {{/*
 Return the prefix of the environment variables holding the credentials of a registry, given its
-host: WAVE_REGISTRIES_<HOST>, with the host upper-cased and every non-alphanumeric character
-replaced with an underscore.
+position (starting at 0) in the registry hosts sorted alphabetically: REGISTRY_<position>. The
+variables are only referenced from MICRONAUT_APPLICATION_JSON, so they are named by position and
+never by host, which can't collide.
 */}}
 {{- define "wave.build.registryEnvPrefix" -}}
-  {{- printf "WAVE_REGISTRIES_%s" (regexReplaceAll "[^A-Z0-9]" (upper .) "_") -}}
+  {{- printf "REGISTRY_%d" (. | int) -}}
+{{- end -}}
+
+{{/*
+Return the JSON given to Wave in MICRONAUT_APPLICATION_JSON, or nothing when there is none: the build
+node selectors, whose keys (e.g. linux/amd64) can't be part of an environment variable name, and the
+credentials of the registries. Wave looks the credentials of a registry up in `wave.registries` by
+splitting its host on the dots into nested keys, which environment variables can't express for hosts
+with a hyphen (e.g. an ECR host of the eu-west-2 region), so they are nested JSON keys here. The
+values reference the registry environment variables with `$(VAR)`, expanded by Kubernetes, so the
+credentials stay out of the manifest: the variables must be defined before MICRONAUT_APPLICATION_JSON.
+*/}}
+{{- define "wave.build.applicationJson" -}}
+  {{- $wave := dict -}}
+  {{- with .Values.build.nodeSelector -}}
+    {{- $_ := set $wave "build" (dict "k8s" (dict "node-selector" .)) -}}
+  {{- end -}}
+  {{- $registries := dict -}}
+  {{- range $index, $host := keys .Values.build.registries | sortAlpha -}}
+    {{- $prefix := include "wave.build.registryEnvPrefix" $index -}}
+    {{- $node := dict "username" (printf "$(%s_USERNAME)" $prefix) "password" (printf "$(%s_PASSWORD)" $prefix) -}}
+    {{- range $part := splitList "." (lower $host) | reverse -}}
+      {{- $node = dict $part $node -}}
+    {{- end -}}
+    {{- $registries = merge $registries $node -}}
+  {{- end -}}
+  {{- if $registries -}}
+    {{- $_ := set $wave "registries" $registries -}}
+  {{- end -}}
+  {{- if $wave -}}
+    {{- dict "wave" $wave | toJson -}}
+  {{- end -}}
 {{- end -}}
 
 {{/*

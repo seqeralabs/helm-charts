@@ -109,9 +109,9 @@ spec:
                   key: {{ include "wave.redis.existingSecret.secretKey" . }}
 {{- end }}
 {{- if .Values.build.enabled }}
-  {{- range $host := keys .Values.build.registries | sortAlpha }}
+  {{- range $index, $host := keys .Values.build.registries | sortAlpha }}
     {{- $registry := get $.Values.build.registries $host }}
-    {{- $prefix := include "wave.build.registryEnvPrefix" $host }}
+    {{- $prefix := include "wave.build.registryEnvPrefix" $index }}
     {{- $secretName := include "wave.build.registrySecretName" (dict "config" $registry "context" $) }}
             - name: {{ $prefix }}_USERNAME
               valueFrom:
@@ -123,6 +123,10 @@ spec:
                 secretKeyRef:
                   name: {{ $secretName }}
                   key: {{ ternary (default "password" $registry.existingSecretPasswordKey) (printf "%s_PASSWORD" $prefix) (not (empty $registry.existingSecretName)) }}
+  {{- end }}
+  {{- with include "wave.build.applicationJson" . }}
+            - name: MICRONAUT_APPLICATION_JSON
+              value: {{ . | quote }}
   {{- end }}
 {{- end }}
 {{- if and .Values.build.enabled .Values.blobCache.enabled }}

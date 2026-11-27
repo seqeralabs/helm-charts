@@ -930,26 +930,127 @@ tests:
                 secretKeyRef:
                   name: release-name-wave
                   key: WAVE_DB_PASSWORD
-            - name: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_USERNAME
+            - name: REGISTRY_0_USERNAME
               valueFrom:
                 secretKeyRef:
                   name: release-name-wave
-                  key: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_USERNAME
-            - name: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_PASSWORD
+                  key: REGISTRY_0_USERNAME
+            - name: REGISTRY_0_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: release-name-wave
-                  key: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_PASSWORD
-            - name: WAVE_REGISTRIES_DOCKER_IO_USERNAME
+                  key: REGISTRY_0_PASSWORD
+            - name: REGISTRY_1_USERNAME
               valueFrom:
                 secretKeyRef:
                   name: wave-dockerhub
                   key: user
-            - name: WAVE_REGISTRIES_DOCKER_IO_PASSWORD
+            - name: REGISTRY_1_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: wave-dockerhub
                   key: password
+            - name: MICRONAUT_APPLICATION_JSON
+              value: '{"wave":{"build":{"k8s":{"node-selector":{"linux/amd64":"service=wave-build","linux/arm64":"service=wave-build-arm64","noarch":"service=wave-build"}}},"registries":{"123456789012":{"dkr":{"ecr":{"us-east-1":{"amazonaws":{"com":{"password":"$(REGISTRY_0_PASSWORD)","username":"$(REGISTRY_0_USERNAME)"}}}}}},"docker":{"io":{"password":"$(REGISTRY_1_PASSWORD)","username":"$(REGISTRY_1_USERNAME)"}}}}}'
+
+  - it: should pass the node selectors as MICRONAUT_APPLICATION_JSON when there are no registries
+    template: deployment.yaml
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: wave
+      database.password: test-db-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: WAVE_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-wave
+                  key: WAVE_DB_PASSWORD
+            - name: MICRONAUT_APPLICATION_JSON
+              value: '{"wave":{"build":{"k8s":{"node-selector":{"linux/amd64":"service=wave-build","linux/arm64":"service=wave-build-arm64","noarch":"service=wave-build"}}}}}'
+
+  - it: should NOT set MICRONAUT_APPLICATION_JSON without node selectors nor registries
+    template: deployment.yaml
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: wave
+      database.password: test-db-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.nodeSelector: null
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: WAVE_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-wave
+                  key: WAVE_DB_PASSWORD
+
+  - it: should keep the hyphens of a registry host as keys of MICRONAUT_APPLICATION_JSON
+    template: deployment.yaml
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: wave
+      database.password: test-db-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.nodeSelector: null
+      build.registries:
+        123456789012.dkr.ecr.eu-west-2.amazonaws.com:
+          existingSecretName: ecr
+        Quay.IO:
+          existingSecretName: quay
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env[5]
+          value:
+            name: MICRONAUT_APPLICATION_JSON
+            value: '{"wave":{"registries":{"123456789012":{"dkr":{"ecr":{"eu-west-2":{"amazonaws":{"com":{"password":"$(REGISTRY_0_PASSWORD)","username":"$(REGISTRY_0_USERNAME)"}}}}}},"quay":{"io":{"password":"$(REGISTRY_1_PASSWORD)","username":"$(REGISTRY_1_USERNAME)"}}}}}'
+
+  - it: should name the registry variables by position so hosts that normalize equally do not collide
+    template: deployment.yaml
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: wave
+      database.password: test-db-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.registries:
+        reg.a-b.com:
+          existingSecretName: one
+        reg.a.b.com:
+          existingSecretName: two
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env[1]
+          value:
+            name: REGISTRY_0_USERNAME
+            valueFrom:
+              secretKeyRef:
+                name: one
+                key: username
+      - equal:
+          path: spec.template.spec.containers[0].env[3]
+          value:
+            name: REGISTRY_1_USERNAME
+            valueFrom:
+              secretKeyRef:
+                name: two
+                key: username
 
   - it: should NOT read registry credentials when build is disabled
     template: deployment.yaml
@@ -1003,16 +1104,18 @@ tests:
                 secretKeyRef:
                   name: release-name-wave
                   key: WAVE_DB_PASSWORD
-            - name: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_USERNAME
+            - name: REGISTRY_0_USERNAME
               valueFrom:
                 secretKeyRef:
                   name: release-name-wave
-                  key: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_USERNAME
-            - name: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_PASSWORD
+                  key: REGISTRY_0_USERNAME
+            - name: REGISTRY_0_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: release-name-wave
-                  key: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_PASSWORD
+                  key: REGISTRY_0_PASSWORD
+            - name: MICRONAUT_APPLICATION_JSON
+              value: '{"wave":{"build":{"k8s":{"node-selector":{"linux/amd64":"service=wave-build","linux/arm64":"service=wave-build-arm64","noarch":"service=wave-build"}}},"registries":{"123456789012":{"dkr":{"ecr":{"us-east-1":{"amazonaws":{"com":{"password":"$(REGISTRY_0_PASSWORD)","username":"$(REGISTRY_0_USERNAME)"}}}}}}}}}'
             - name: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
               valueFrom:
                 secretKeyRef:
@@ -1054,16 +1157,18 @@ tests:
                 secretKeyRef:
                   name: release-name-wave
                   key: WAVE_DB_PASSWORD
-            - name: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_USERNAME
+            - name: REGISTRY_0_USERNAME
               valueFrom:
                 secretKeyRef:
                   name: release-name-wave
-                  key: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_USERNAME
-            - name: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_PASSWORD
+                  key: REGISTRY_0_USERNAME
+            - name: REGISTRY_0_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: release-name-wave
-                  key: WAVE_REGISTRIES_123456789012_DKR_ECR_US_EAST_1_AMAZONAWS_COM_PASSWORD
+                  key: REGISTRY_0_PASSWORD
+            - name: MICRONAUT_APPLICATION_JSON
+              value: '{"wave":{"build":{"k8s":{"node-selector":{"linux/amd64":"service=wave-build","linux/arm64":"service=wave-build-arm64","noarch":"service=wave-build"}}},"registries":{"123456789012":{"dkr":{"ecr":{"us-east-1":{"amazonaws":{"com":{"password":"$(REGISTRY_0_PASSWORD)","username":"$(REGISTRY_0_USERNAME)"}}}}}}}}}'
             - name: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
               valueFrom:
                 secretKeyRef:
@@ -1085,6 +1190,7 @@ tests:
       redis.host: redis.example.com
       build.enabled: true
       build.awsEfsId: fs-0123456789abcdef0
+      build.nodeSelector: null
     asserts:
       - equal:
           path: spec.template.spec.containers[0].env
