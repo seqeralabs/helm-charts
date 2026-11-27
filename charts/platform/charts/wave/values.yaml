@@ -197,11 +197,20 @@ build:
   # @schema
   # -- Node selectors of the build, scan and mirror pods, keyed by container platform. Values are
   # `label=value` pairs applied to your build node groups. `noarch` is required: mirror and blob
-  # cache pods are architecture independent, and get no node selector at all without it. Set it to
-  # `null` to not select nodes at all (an empty map is merged with the defaults)
+  # cache pods are architecture independent, and get no node selector at all without it. The
+  # platform keys are optional, but Wave rejects the requests for a platform that has no key
+  # ("Unsupported container platform"), so set the key of an architecture you have no build nodes
+  # for to `null` to disable it. Set the whole value to `null` to not select nodes at all (an empty
+  # map is merged with the defaults)
   # @section -- Build
   nodeSelector:
+    # @schema
+    # required: false
+    # @schema
     linux/amd64: service=wave-build
+    # @schema
+    # required: false
+    # @schema
     linux/arm64: service=wave-build-arm64
     noarch: service=wave-build
   # -- JVM options of the Wave server when build is enabled. The Wave image defaults to an 850MB

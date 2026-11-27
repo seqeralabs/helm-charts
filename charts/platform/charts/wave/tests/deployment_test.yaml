@@ -975,6 +975,25 @@ tests:
             - name: MICRONAUT_APPLICATION_JSON
               value: '{"wave":{"build":{"k8s":{"node-selector":{"linux/amd64":"service=wave-build","linux/arm64":"service=wave-build-arm64","noarch":"service=wave-build"}}}}}'
 
+  - it: should drop the node selector of a platform set to null, keeping the others
+    template: deployment.yaml
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: wave
+      database.password: test-db-password
+      redis.host: redis.example.com
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.nodeSelector:
+        linux/arm64: null
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env[1]
+          value:
+            name: MICRONAUT_APPLICATION_JSON
+            value: '{"wave":{"build":{"k8s":{"node-selector":{"linux/amd64":"service=wave-build","noarch":"service=wave-build"}}}}}'
+
   - it: should NOT set MICRONAUT_APPLICATION_JSON without node selectors nor registries
     template: deployment.yaml
     set:

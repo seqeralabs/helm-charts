@@ -48,7 +48,9 @@ requires additional AWS infrastructure: see
   overridable with `build.logsPath` and `build.locksPath`) and `build.nodeSelector`, with the
   `service=wave-build` defaults of the Seqera documentation. The build namespace, ServiceAccount and
   workspace claim are passed to Wave automatically. Missing required values fail the installation
-  with a validation message.
+  with a validation message. Only the `noarch` key of `build.nodeSelector` is required: set the
+  `linux/amd64` or `linux/arm64` key to `null` for an architecture without build nodes (Wave then
+  rejects the requests for that platform).
 - The S3 buckets (`build.s3.bucket`, `blobCache.bucket`) can be given as a name or as an `s3://` URI.
 - `build.registries`, the credentials Wave uses for the container registries of `build.repo`,
   `build.cache` and the images it works with, keyed by registry host. Provide `username` and
