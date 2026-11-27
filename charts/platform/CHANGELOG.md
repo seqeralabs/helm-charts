@@ -42,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `linux/arm64` to `null` for an architecture without build nodes.
   - `wave.build.s3.bucket` and `wave.blobCache.bucket` accept a bucket name or an `s3://` URI.
   - The build `Role` only allows managing pods and jobs in the build namespace.
+  - The build workspace is a static `PersistentVolume` and `PersistentVolumeClaim` per namespace, with
+    no `StorageClass`.
   - The build namespace defaults to `<release namespace>-build`, and is not created when it is the
     release namespace.
   - `wave.mirror.enabled`, `wave.scan.enabled` and `wave.blobCache.enabled` require

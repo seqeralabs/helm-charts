@@ -124,7 +124,7 @@ tests:
             accessModes:
               - ReadWriteMany
             persistentVolumeReclaimPolicy: Retain
-            storageClassName: NAMESPACE-release-name-wave-efs
+            storageClassName: ""
             claimRef:
               namespace: NAMESPACE
               name: release-name-wave-build
