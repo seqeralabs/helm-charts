@@ -172,6 +172,18 @@ Return the AWS EFS file system id backing the build workspace. It is required wh
 {{- end -}}
 
 {{/*
+Return the CSI volume handle of the build workspace: the EFS file system id, followed by the access
+point id when one is set (`<file system id>::<access point id>`).
+*/}}
+{{- define "wave.build.efsVolumeHandle" -}}
+  {{- with .Values.build.awsEfsAccessPointId -}}
+    {{- printf "%s::%s" (include "wave.build.efsId" $) . -}}
+  {{- else -}}
+    {{- include "wave.build.efsId" . -}}
+  {{- end -}}
+{{- end -}}
+
+{{/*
 Return the name of the StorageClass of the build workspace. StorageClasses and PersistentVolumes are
 cluster scoped, so the release namespace is part of their names: this lets the same release name be
 installed in several namespaces of one cluster.

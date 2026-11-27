@@ -89,6 +89,12 @@
     "build": {
       "description": "Wave build features (on-demand container builds), which require additional AWS infrastructure\n(Amazon EKS, Amazon EFS, Amazon ECR, Amazon S3, a dedicated build node group, etc). Disabled by\ndefault. See https://docs.seqera.io/wave/install/aws-build for the infrastructure requirements.",
       "properties": {
+        "awsEfsAccessPointId": {
+          "default": "",
+          "description": "Id of an EFS access point (`fsap-...`) of `build.awsEfsId` to mount instead of the root of the\nfile system. Recommended: the root of a new EFS file system is owned by root with mode 755, but\nWave runs as UID 101 and can't write to it (builds fail with \"Permission denied\"). Create the\naccess point with POSIX user `101:101` and a root directory (e.g. `/wave`) created with owner\n`101:101` and permissions `755`: EFS then makes every client of the volume, including the build\npods, act as that user. Without an access point, change the permissions of the root of the file\nsystem yourself, for example with a one-off pod running as root. A PersistentVolume can't change\nits volume source: to add or change the access point of an existing installation, scale Wave\ndown, delete the chart's PersistentVolumeClaims and PersistentVolumes (the data is kept, as their\nreclaim policy is `Retain`), then upgrade",
+          "title": "awsEfsAccessPointId",
+          "type": "string"
+        },
         "awsEfsId": {
           "default": "",
           "description": "AWS EFS id to use for the build workspace. The wave server pod stores build objects in the\nEFS mount, which is shared with wave build pods. Installations sharing the same EFS file system\nalso share the build workspace: use a separate EFS file system for each installation",
@@ -208,6 +214,7 @@
       "required": [
         "enabled",
         "awsEfsId",
+        "awsEfsAccessPointId",
         "repo",
         "cache",
         "s3",
