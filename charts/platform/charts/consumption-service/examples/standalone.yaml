@@ -1,0 +1,36 @@
+# Consumption Service - Standalone Deployment Example
+#
+# Use this file when deploying the consumption-service chart independently,
+# without the parent platform chart.
+#
+# Prerequisites:
+# - Seqera Platform already running, with RS256 token signing enabled
+#   (TOWER_AUTH_TOKEN_SIGNING_RS256_ENABLED=true)
+# - PostgreSQL database provisioned, with a user that can create a schema in it
+#
+# Deploy with:
+#   helm repo add seqera https://seqeralabs.github.io/helm-charts
+#   helm show values seqera/consumption-service > values.yaml  # pull full defaults to customise
+#   helm upgrade --install consumption-service seqera/consumption-service \
+#     -f values.yaml \
+#     -n seqera
+
+global:
+  # Domain where your existing Seqera Platform is accessible. The service accepts tokens
+  # issued by https://<platformExternalDomain>/api (override with platform.issuers)
+  platformExternalDomain: platform.example.com
+
+  # Address of the Seqera Platform backend service, used to fetch Platform's JWKS.
+  # When Platform is deployed in the same cluster, use its internal service name:
+  platformServiceAddress: my-platform-platform-backend
+  platformServicePort: 8080
+
+database:
+  host: postgres.example.com
+  # port: 5432  # default
+  # name: consumption  # default
+  # schema: consumption  # default, created by the migration if missing
+  username: consumption
+  existingSecretName: consumption-service-db-credentials
+  existingSecretKey: password
+  # enableTls: true  # adds sslmode=require to the JDBC URL
