@@ -327,6 +327,25 @@ Return the name of the secret containing the OIDC private key.
 {{- define "studios.oidcPrivateKeySecretName" -}}
   {{- include "platform.oidc.existingSecret" $ | default (printf "%s-backend" (include "common.names.fullname" .)) -}}
 {{- end -}}
+{{/*
+Return the base64-encoded OIDC private key for the chart's Secret.
+Priority: 1) user-provided value, 2) the key already in the chart's Secret, 3) a new key.
+Reusing the deployed key keeps tokens valid across upgrades: Platform signs OIDC tokens with it,
+and every session and service token too when RS256 token signing is on.
+*/}}
+{{- define "platform.oidc.privateKey.value" -}}
+  {{- if .Values.platform.oidcPrivateKeyBase64 -}}
+    {{- .Values.platform.oidcPrivateKeyBase64 -}}
+  {{- else -}}
+    {{- $secretData := (lookup "v1" "Secret" (include "common.names.namespace" .) (printf "%s-backend" (include "common.names.fullname" .))).data -}}
+    {{- if and $secretData (hasKey $secretData "oidc.pem") -}}
+      {{- index $secretData "oidc.pem" -}}
+    {{- else -}}
+      {{- genPrivateKey "rsa" | trim | b64enc -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
 {{- define "platform.oidc.secretKey" -}}
   {{- if (include "platform.oidc.existingSecret" .) -}}
     {{- printf "%s" (tpl .Values.platform.oidcPrivateKeySecretKey $) | default "oidc.pem" -}}

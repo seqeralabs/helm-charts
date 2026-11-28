@@ -5,6 +5,16 @@ All notable changes to this chart will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-11-27
+
+### Changed
+
+- The generated OIDC private key (`oidc.pem`) is now kept across upgrades, read from the chart's
+  backend Secret, instead of being regenerated on every render. A new key invalidates the tokens
+  Platform signed with the old one, which with RS256 token signing includes every session and
+  service token. As before, Kustomize and other renders that can't read the cluster still generate
+  a new key, so set `platform.oidcPrivateKeyBase64` or `platform.oidcPrivateKeySecretName` there.
+
 ## [1.0.12] - 2026-11-19
 
 ### Changed

@@ -287,7 +287,10 @@ platform:
   licenseSecretKey: ""
 
   # -- OIDC private key in PEM format, base64-encoded. Define the value as a String or a Secret, not
-  # both at the same time. If neither is defined, Helm generates a random private key.
+  # both at the same time. If neither is defined, Helm generates a random private key on install and
+  # keeps the one in the chart's Secret on upgrade. Platform signs OIDC tokens with it, and every
+  # session and service token too when `consumption-service.enabled` turns on RS256 token signing:
+  # changing it invalidates those tokens.
   # WARNING: Always explicitly set this value or use an existing secret when using Kustomize.
   # Auto-generated random values are incompatible with Kustomize. When upgrading releases via
   # Kustomize, Helm cannot query the cluster to check if a secret already exists, causing it to

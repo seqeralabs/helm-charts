@@ -6484,7 +6484,7 @@
         },
         "oidcPrivateKeyBase64": {
           "default": "",
-          "description": "OIDC private key in PEM format, base64-encoded. Define the value as a String or a Secret, not\nboth at the same time. If neither is defined, Helm generates a random private key.\nWARNING: Always explicitly set this value or use an existing secret when using Kustomize.\nAuto-generated random values are incompatible with Kustomize. When upgrading releases via\nKustomize, Helm cannot query the cluster to check if a secret already exists, causing it to\nregenerate a new random value on each upgrade",
+          "description": "OIDC private key in PEM format, base64-encoded. Define the value as a String or a Secret, not\nboth at the same time. If neither is defined, Helm generates a random private key on install and\nkeeps the one in the chart's Secret on upgrade. Platform signs OIDC tokens with it, and every\nsession and service token too when `consumption-service.enabled` turns on RS256 token signing:\nchanging it invalidates those tokens.\nWARNING: Always explicitly set this value or use an existing secret when using Kustomize.\nAuto-generated random values are incompatible with Kustomize. When upgrading releases via\nKustomize, Helm cannot query the cluster to check if a secret already exists, causing it to\nregenerate a new random value on each upgrade",
           "title": "oidcPrivateKeyBase64",
           "type": "string"
         },
