@@ -477,3 +477,24 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "bedrock.sandbox.runtimeArn is not set"
+
+  - it: should turn consumption off by default
+    asserts:
+      - equal:
+          path: data.CONSUMPTION_ENABLED
+          value: "false"
+      - notExists:
+          path: data.CONSUMPTION_API_URL
+
+  - it: should turn consumption on with its URL
+    set:
+      consumption.enabled: true
+      consumption.apiUrl: '{{ printf "http://%s-consumption-service" .Release.Name }}'
+      consumption.clientSecret: a-client-secret
+    asserts:
+      - equal:
+          path: data.CONSUMPTION_ENABLED
+          value: "true"
+      - equal:
+          path: data.CONSUMPTION_API_URL
+          value: "http://RELEASE-NAME-consumption-service"

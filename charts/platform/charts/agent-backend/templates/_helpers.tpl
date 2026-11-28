@@ -101,6 +101,24 @@ Validate provider selections. Call this from configmap.yaml to fail fast on misc
 {{- end -}}
 
 {{/*
+Return the name of the secret containing the consumption service client secret.
+*/}}
+{{- define "agent-backend.consumption.existingSecret" -}}
+  {{- printf "%s" (tpl .Values.consumption.existingSecretName .) -}}
+{{- end -}}
+{{- define "agent-backend.consumption.existingSecret.secretName" -}}
+  {{- include "agent-backend.consumption.existingSecret" . | default (include "common.names.fullname" .) -}}
+{{- end -}}
+
+{{- define "agent-backend.consumption.existingSecret.secretKey" -}}
+  {{- if (include "agent-backend.consumption.existingSecret" .) -}}
+    {{- printf "%s" (tpl .Values.consumption.existingSecretKey .) | default "CONSUMPTION_CLIENT_SECRET" -}}
+  {{- else -}}
+    {{- printf "CONSUMPTION_CLIENT_SECRET" -}}
+  {{- end -}}
+{{- end -}}
+
+{{/*
 Return the name of the secret containing the token encryption key.
 */}}
 {{- define "agent-backend.tokenEncryptionKey.existingSecret" -}}

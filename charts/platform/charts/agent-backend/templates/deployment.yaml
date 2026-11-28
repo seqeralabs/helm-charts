@@ -133,6 +133,13 @@ spec:
                 secretKeyRef:
                   name: {{ include "agent-backend.tokenEncryptionKey.existingSecret.secretName" . }}
                   key: {{ include "agent-backend.tokenEncryptionKey.existingSecret.secretKey" . }}
+{{- if .Values.consumption.enabled }}
+            - name: CONSUMPTION_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "agent-backend.consumption.existingSecret.secretName" . }}
+                  key: {{ include "agent-backend.consumption.existingSecret.secretKey" . }}
+{{- end }}
 {{- if or .Values.redis.password .Values.redis.existingSecretName }}
             - name: AGENT_BACKEND_REDIS_PASSWORD
               valueFrom:

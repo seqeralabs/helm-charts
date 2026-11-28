@@ -132,3 +132,32 @@ tests:
     asserts:
       - hasDocuments:
           count: 1
+
+  - it: should fail when consumption is enabled without its URL
+    set:
+      consumption.enabled: true
+      consumption.apiUrl: ""
+      consumption.existingSecretName: shared-secret
+    asserts:
+      - failedTemplate:
+          errorPattern: "'consumption.enabled' is true: define the consumption service URL at 'consumption.apiUrl'."
+
+  - it: should fail when consumption is enabled without a client secret
+    set:
+      consumption.enabled: true
+      consumption.apiUrl: http://consumption-service
+      consumption.clientSecret: ""
+      consumption.existingSecretName: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "'consumption.enabled' is true: define the seqera_ai_backend client secret"
+
+  - it: should fail with both a consumption client secret and an existing Secret
+    set:
+      consumption.enabled: true
+      consumption.apiUrl: http://consumption-service
+      consumption.clientSecret: a-client-secret
+      consumption.existingSecretName: shared-secret
+    asserts:
+      - failedTemplate:
+          errorPattern: "Either provide 'consumption.clientSecret' or an existing secret name in 'consumption.existingSecretName', but not both."

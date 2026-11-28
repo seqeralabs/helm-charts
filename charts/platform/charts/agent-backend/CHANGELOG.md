@@ -5,6 +5,22 @@ All notable changes to this chart will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-11-27
+
+### Added
+
+- `consumption` values to send Seqera AI usage records, metering events and budget checks to the
+  consumption service: `consumption.enabled`, `consumption.apiUrl`, and the `seqera_ai_backend`
+  client secret at `consumption.clientSecret` or `consumption.existingSecretName` /
+  `consumption.existingSecretKey`. When deployed through the parent `platform` chart, the URL and
+  the secret default to the `consumption-service` subchart and the secret Platform generates.
+
+### Changed
+
+- `CONSUMPTION_ENABLED` is now always set, to `false` unless `consumption.enabled` is true. Newer
+  agent-backend images turn consumption on by default and refuse to start without its URL and
+  client secret, so the explicit `false` keeps existing installs starting when the image is bumped.
+
 ## [1.7.0] - 2026-10-30
 
 ### Changed

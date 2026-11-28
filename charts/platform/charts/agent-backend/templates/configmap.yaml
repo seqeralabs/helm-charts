@@ -103,4 +103,9 @@ data:
   {{- end }}
 {{- end }}
 
+  CONSUMPTION_ENABLED: {{ .Values.consumption.enabled | toString | quote }}
+{{- if .Values.consumption.enabled }}
+  CONSUMPTION_API_URL: {{ tpl .Values.consumption.apiUrl . | quote }}
+{{- end }}
+
   LOG_LEVEL: {{ .Values.logLevel | default "INFO" | quote }}

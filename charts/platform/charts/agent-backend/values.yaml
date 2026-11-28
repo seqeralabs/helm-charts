@@ -249,6 +249,33 @@ redis:
   # @section -- Redis
   existingSecretKey: ""
 
+consumption:
+  # -- Send Seqera AI usage records, metering events and budget checks to the consumption
+  # service, and read organization credits from it. When false, `CONSUMPTION_ENABLED` is set to
+  # `false` and the other values in this section are ignored
+  # @section -- Consumption Service
+  enabled: false
+  # -- URL of the consumption service. Evaluated as a template. Set automatically when deploying
+  # as part of the parent `platform` chart with `consumption-service.enabled`
+  # @section -- Consumption Service
+  apiUrl: ""
+  # -- Secret of Platform's `seqera_ai_backend` OAuth client, as a string. The agent backend
+  # exchanges it with Platform for the tokens it presents to the consumption service, so it must
+  # match one of the secrets in Platform's `TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS`. When
+  # deployed via the platform parent chart, this is read automatically from the Platform backend
+  # Secret, so it should not be set in that case
+  # @section -- Consumption Service
+  clientSecret: ""
+  # -- Name of an existing Secret containing the `seqera_ai_backend` client secret, as an
+  # alternative to the string field. Evaluated as a template. Note: the Secret must already exist
+  # in the same namespace at the time of deployment
+  # @section -- Consumption Service
+  existingSecretName: ""
+  # -- Key in the existing Secret containing the `seqera_ai_backend` client secret
+  # @default -- `"CONSUMPTION_CLIENT_SECRET"`
+  # @section -- Consumption Service
+  existingSecretKey: ""
+
 # -- Token encryption key (must be a valid Fernet key). Define the value as a String or a Secret,
 # not both at the same time. If not defined, a random Fernet key will be auto-generated at each
 # deployment.
