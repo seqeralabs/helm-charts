@@ -98,3 +98,9 @@ dependencies:
     tags:
       - agent-backend
     condition: agent-backend.enabled
+  - name: consumption-service
+    version: "1.x.x"
+    repository: "file://charts/consumption-service"
+    tags:
+      - consumption-service
+    condition: consumption-service.enabled

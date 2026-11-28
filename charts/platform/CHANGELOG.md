@@ -7,8 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.1.0] - 2026-11-27
 
+### Added
+
+- `consumption-service` subchart (`1.0.0`, `appVersion` `v1.0.0`), off by default. It deploys the
+  consumption service, which records usage and enforces budgets, against an external PostgreSQL
+  database. Enabling it with `consumption-service.enabled` also configures Platform to use it: the
+  `consumption-service` Micronaut environment on the backend and cron, `CONSUMPTION_SERVICE_INTERNAL_URL`,
+  RS256 token signing (`TOWER_AUTH_TOKEN_SIGNING_RS256_ENABLED`) and budgets for every
+  organization (`TOWER_BUDGETS_ALLOWED_ORGANIZATIONS`). Requires a Platform release that supports
+  the `consumption-service` environment.
+- `platform.seqeraAiBackendClientSecret`, `platform.seqeraAiBackendClientSecretSecretName` and
+  `platform.seqeraAiBackendClientSecretSecretKey` for the `seqera_ai_backend` OAuth client secret
+  (`TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS`). The chart generates it in the backend Secret when the
+  consumption service is enabled and none is provided.
+- `agent-backend.consumption.*` defaults that point the agent backend at the `consumption-service`
+  subchart and the generated client secret. Set `agent-backend.consumption.enabled` to use them;
+  the chart refuses it without `consumption-service.enabled`.
+
 ### Changed
 
+- Bump agent-backend subchart to `1.8.0`, which always sets `CONSUMPTION_ENABLED` (`false` unless
+  `agent-backend.consumption.enabled`).
 - The generated OIDC private key (`oidc.pem`) is now kept across upgrades, read from the chart's
   backend Secret, instead of being regenerated on every render. A new key invalidates the tokens
   Platform signed with the old one, which with RS256 token signing includes every session and

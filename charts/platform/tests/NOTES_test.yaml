@@ -196,3 +196,66 @@ tests:
     asserts:
       - hasDocuments:
           count: 1
+
+  - it: should fail when the agent backend uses consumption without the consumption service
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      agent-backend:
+        consumption:
+          enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "'agent-backend.consumption.enabled' requires the consumption service: set 'consumption-service.enabled' to true."
+
+  - it: should pass when the agent backend uses consumption with the consumption service
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      agent-backend:
+        consumption:
+          enabled: true
+      consumption-service:
+        enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: should fail when both a Seqera AI backend client secret and a secret name are provided
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        seqeraAiBackendClientSecret: "0123456789abcdef0123456789abcdef"
+        seqeraAiBackendClientSecretSecretName: "my-secret"
+    asserts:
+      - failedTemplate:
+          errorPattern: "Either a string version of the Seqera AI backend client secret at platform.seqeraAiBackendClientSecret or a secret name at platform.seqeraAiBackendClientSecretSecretName are needed, not both."
+
+  - it: should fail when the Seqera AI backend client secret is too short or has other characters
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        seqeraAiBackendClientSecret: "short+secret"
+    asserts:
+      - failedTemplate:
+          errorPattern: "must be at least 32 characters from A-Z, a-z, 0-9, '_' and '-'."

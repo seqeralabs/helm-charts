@@ -85,6 +85,22 @@
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
 {{- end -}}
 
+{{- if and .Values.platform.seqeraAiBackendClientSecret .Values.platform.seqeraAiBackendClientSecretSecretName -}}
+{{- $message := "Either a string version of the Seqera AI backend client secret at platform.seqeraAiBackendClientSecret or a secret name at platform.seqeraAiBackendClientSecretSecretName are needed, not both." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+{{- with .Values.platform.seqeraAiBackendClientSecret -}}
+{{- if not (regexMatch "^[A-Za-z0-9_-]{32,}$" .) -}}
+{{- $message := "The Seqera AI backend client secret at platform.seqeraAiBackendClientSecret must be at least 32 characters from A-Z, a-z, 0-9, '_' and '-'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+{{- end -}}
+
+{{- if and (index .Values "agent-backend" "enabled") (index .Values "agent-backend" "consumption" "enabled") (not (index .Values "consumption-service" "enabled")) -}}
+{{- $message := "'agent-backend.consumption.enabled' requires the consumption service: set 'consumption-service.enabled' to true." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
 {{- if not .Values.platform.executionBackends -}}
 {{- $message := "At least one execution backend must be defined in 'platform.executionBackends'." -}}
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}

@@ -92,6 +92,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 |------------|------|---------|
 | file://../seqera-common | seqera-common | 3.x.x |
 | file://charts/agent-backend | agent-backend | 1.x.x |
+| file://charts/consumption-service | consumption-service | 1.x.x |
 | file://charts/mcp | mcp | 1.x.x |
 | file://charts/pipeline-optimization | pipeline-optimization | 2.x.x |
 | file://charts/studios | studios | 1.x.x |
@@ -205,6 +206,14 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | platform.oidcClientRegistrationToken | string | `""` | OIDC client registration token as a string. Used by Studios and MCP to dynamically register OAuth clients with Seqera Platform's OIDC provider. If neither this nor oidcClientRegistrationTokenSecretName is set, a random value is generated. WARNING: Always explicitly set this value or use an existing secret when using Kustomize. Auto-generated random values are incompatible with Kustomize. When upgrading releases via Kustomize, Helm cannot query the cluster to check if a secret already exists, causing it to regenerate a new random value on each upgrade |
 | platform.oidcClientRegistrationTokenSecretName | string | `""` | Name of an existing Secret containing the OIDC client registration token, as an alternative to the string field. Note: the Secret must already exist in the same namespace at the time of deployment |
 | platform.oidcClientRegistrationTokenSecretKey | string | `"OIDC_CLIENT_REGISTRATION_TOKEN"` | Key in the existing Secret containing the OIDC client registration token |
+
+### Platform: Seqera AI Backend Client
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| platform.seqeraAiBackendClientSecret | string | `""` | Secret of the `seqera_ai_backend` OAuth client, as a string. The Seqera AI backend exchanges it with Platform for the tokens it presents to the consumption service. Only used when `consumption-service.enabled` is true. If neither this nor seqeraAiBackendClientSecretSecretName is set, a random value is generated. Must be at least 32 characters from `A-Z`, `a-z`, `0-9`, `_` and `-`. WARNING: Always explicitly set this value or use an existing secret when using Kustomize. Auto-generated random values are incompatible with Kustomize. When upgrading releases via Kustomize, Helm cannot query the cluster to check if a secret already exists, causing it to regenerate a new random value on each upgrade |
+| platform.seqeraAiBackendClientSecretSecretName | string | `""` | Name of an existing Secret containing the `seqera_ai_backend` client secret, as an alternative to the string field. Note: the Secret must already exist in the same namespace at the time of deployment |
+| platform.seqeraAiBackendClientSecretSecretKey | string | `"TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS"` | Key in the existing Secret containing the `seqera_ai_backend` client secret |
 
 ### Platform: SMTP
 
@@ -688,6 +697,16 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | agent-backend.enabled | bool | `true` | Enable agent backend feature used by seqera cli ai command. Refer to the subchart README for more details and the full list of configuration options |
+| agent-backend.consumption.enabled | bool | `false` | Send Seqera AI usage, metering and budget checks to the consumption service. Requires `consumption-service.enabled` |
+| agent-backend.consumption.apiUrl | string | `"{{ printf \"http://%s\" (include \"common.names.dependency.fullname\" (dict \"chartName\" \"consumption-service\" \"chartValues\" (dict) \"context\" .)) | lower }}"` | URL of the consumption service. Defaults to the consumption-service subchart's Service. Evaluated as a template inside the agent-backend subchart |
+| agent-backend.consumption.existingSecretName | string | `"{{ printf \"%s-backend\" (include \"common.names.dependency.fullname\" (dict \"chartName\" \"platform\" \"chartValues\" .Values \"context\" .)) | lower }}"` | Name of the existing Secret containing the `seqera_ai_backend` client secret to share with the agent backend. Defaults to the Platform backend Secret, where the chart generates it. If the Platform client secret comes from a separate Secret, update it here too. Evaluated as a template |
+| agent-backend.consumption.existingSecretKey | string | `"TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS"` | Key in the existing Secret containing the `seqera_ai_backend` client secret |
+
+### Subcharts: Consumption Service
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| consumption-service.enabled | bool | `false` | Deploy the consumption service, which records usage and enforces budgets, and configure Platform to use it: the `consumption-service` Micronaut environment, its internal URL, RS256 token signing and budgets for every organization. Requires a PostgreSQL database. Refer to the subchart README for more details and the full list of configuration options |
 
 ## Licensing
 
