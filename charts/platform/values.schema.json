@@ -8488,18 +8488,12 @@
         "database": {
           "properties": {
             "connectionOptions": {
-              "description": "Connection options appended to the PostgreSQL JDBC URL, as a list of `key=value` strings. For\nthe full list of supported options see: https://jdbc.postgresql.org/documentation/use/. An\n`sslmode` option set here replaces the `sslmode=require` added by `database.enableTls`. To verify\nthe server certificate, set `sslmode=verify-full` and `sslrootcert=/path/to/ca.pem`, mounting the\nCA bundle with `extraVolumes` and `extraVolumeMounts`",
+              "description": "Connection options appended to the PostgreSQL JDBC URL, as a list of `key=value` strings. For\nthe full list of supported options see: https://jdbc.postgresql.org/documentation/use/. This is\nhow to enable TLS: `sslmode=require` encrypts the traffic without verifying the server\ncertificate, and `sslmode=verify-full` with `sslrootcert=/path/to/ca.pem` also verifies it\n(mount the CA bundle with `extraVolumes` and `extraVolumeMounts`). Without an `sslmode` the\ndriver prefers TLS but falls back to plain text. Evaluated as a template",
               "items": {
                 "required": []
               },
               "title": "connectionOptions",
               "type": "array"
-            },
-            "enableTls": {
-              "default": false,
-              "description": "Enable TLS for the PostgreSQL database connection. It adds `sslmode=require` to the\nconnection, which encrypts the traffic without verifying the server certificate. Use\n`database.connectionOptions` to choose another `sslmode`",
-              "title": "enableTls",
-              "type": "boolean"
             },
             "existingSecretKey": {
               "default": "",

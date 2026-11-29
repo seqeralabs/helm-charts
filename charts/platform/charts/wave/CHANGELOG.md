@@ -80,9 +80,9 @@ requires additional AWS infrastructure: see
 - `build.jvmOpts` to set the Wave server `WAVE_JVM_OPTS` when build is enabled. The image defaults
   to an 850MB heap regardless of the container limit, so the default sets a 3GB maximum heap, to be
   used with the 4Gi memory limit recommended in `values.yaml` for build mode.
-- `database.connectionOptions` to append options to the PostgreSQL JDBC URL, for example to choose
-  the `sslmode` (it replaces the `sslmode=require` added by `database.enableTls`) or to verify the
-  server certificate with `sslmode=verify-full` and `sslrootcert`.
+- `database.connectionOptions` to append options to the PostgreSQL JDBC URL, for example to
+  require TLS with `sslmode=require`, or to verify the server certificate with `sslmode=verify-full`
+  and `sslrootcert`.
 
 ### Changed
 
@@ -93,10 +93,13 @@ requires additional AWS infrastructure: see
 - Documented the build features in the README and the standalone example, and grouped all the `build`
   values under a "Build" section.
 
-### Fixed
+### Removed
 
-- `database.enableTls` had no effect. When true, the database URI now sets `sslmode=require`, so the
-  connection to PostgreSQL is encrypted.
+- **BREAKING**: `database.enableTls` was removed in favor of `database.connectionOptions`. It never
+  had any effect, so a connection configured with it was not encrypted. The values schema does not
+  reject unknown values, so delete it from your values file. To encrypt the connection, set
+  `database.connectionOptions: [sslmode=require]`, or `sslmode=verify-full` with `sslrootcert` to
+  also verify the server certificate.
 
 ## [0.6.2] - 2026-10-30
 
