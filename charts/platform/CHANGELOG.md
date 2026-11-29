@@ -51,7 +51,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The default `wave.micronautEnvironments` keeps `lite`, which is replaced by `k8s` and `rate-limit`
     in build mode.
   - The Wave memory `resources` should be raised in build mode, see the `wave.resources` comment.
-  - The standalone Wave example sets `global.waveDomain` only.
+  - The standalone Wave example sets `global.waveDomain` only, and a new `examples/build` example
+    (Terraform and values) shows a full Wave build installation on AWS.
 - The Studios server `StatefulSet` now evaluates `server.podAnnotations` as templates (via
   `common.tplvalues.render`), consistent with every other component and with the documented
   behavior. Previously they were rendered verbatim, so `{{ ... }}` expressions were emitted as
