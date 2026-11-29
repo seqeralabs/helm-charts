@@ -62,8 +62,8 @@ requires additional AWS infrastructure: see
   the ConfigMap. The registries of `build.repo`
   and `build.cache` (unless it is an S3 path) must have an entry, with `docker.io` for a repository
   without a registry host, otherwise the installation fails with a validation message.
-  Requests can't carry registry credentials: other registries only work with the credentials
-  stored in Seqera Platform for the user of the request.
+  The credentials of other registries must be set there too, or come from Seqera Platform (the
+  credentials stored there for the user of the request).
   For ECR, the role Wave assumes must trust the Wave role for `sts:AssumeRole` (with the external ID)
   and `sts:TagSession` (in a separate statement, without the external ID condition).
 - `blobCache.enabled` now enables the Wave blob cache, which requires `build.enabled`, with its S3
