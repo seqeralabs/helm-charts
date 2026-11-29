@@ -1,0 +1,78 @@
+# Wave - Build Installation Example
+#
+# Values for a standalone Wave with the build features (on-demand container builds and freeze) on
+# AWS. The AWS infrastructure comes from main.tf in this directory: replace the placeholders below
+# with its outputs. See README.md for the full procedure.
+#
+# Prerequisites:
+# - the infrastructure of main.tf (EFS, ECR, S3, IAM, Pod Identity association)
+# - PostgreSQL database and Redis provisioned, with their Secrets in the release namespace
+# - the registry credentials Secret `wave-ecr-registry` (see README.md)
+#
+# Deploy with:
+#   helm upgrade --install wave seqera/wave -f wave-build.yaml -n wave
+
+global:
+  waveDomain: wave.example.com
+
+database:
+  host: postgres.example.com
+  name: wave
+  username: wave
+  existingSecretName: wave-db-credentials
+  existingSecretKey: password
+  # Encrypt the connection, and verify the server certificate with a CA bundle mounted with
+  # extraVolumes and extraVolumeMounts:
+  # connectionOptions:
+  #   - sslmode=require
+
+redis:
+  host: redis.example.com
+  existingSecretName: wave-redis-credentials
+  existingSecretKey: password
+  # enableTls: true
+
+serviceAccount:
+  # The EKS Pod Identity association of main.tf is bound to this name, and needs no annotation.
+  # With IRSA, set the eks.amazonaws.com/role-arn annotation instead.
+  name: wave-sa
+
+build:
+  enabled: true
+  awsEfsId: fs-0123456789abcdef0 # terraform output efs_id
+  awsEfsAccessPointId: fsap-0123456789abcdef0 # terraform output efs_access_point_id
+  repo: 123456789012.dkr.ecr.eu-west-2.amazonaws.com/wave/build # terraform output build_repo
+  cache: 123456789012.dkr.ecr.eu-west-2.amazonaws.com/wave/cache # terraform output cache_repo
+  s3:
+    bucket: wave-123456789012-eu-west-2 # terraform output s3_bucket
+  registries:
+    # Wave exchanges these credentials for an ECR token: the username is the IAM role it assumes and
+    # the password its external ID (terraform outputs ecr_role_arn and ecr_external_id)
+    123456789012.dkr.ecr.eu-west-2.amazonaws.com: # terraform output registry
+      existingSecretName: wave-ecr-registry
+  nodeSelector:
+    # Labels of your build node group. main.tf labels its nodes with service=wave-build, the default
+    # of linux/amd64 and noarch. Wave rejects the builds of a platform without a selector: remove
+    # the arm64 one if you have no arm64 build nodes.
+    linux/arm64: null
+
+# Mirroring needs Seqera Platform paired with this Wave, see README.md:
+# mirror:
+#   enabled: true
+
+# AWS ALB requires NodePort service type:
+# service:
+#   type: NodePort
+
+# ingress:
+#   enabled: true
+#   ingressClassName: <your-ingress-class>
+
+# Build mode needs more resources than Wave Lite, matching the default build.jvmOpts heap
+resources:
+  requests:
+    cpu: "1000m"
+    memory: "4Gi"
+  limits:
+    cpu: "2000m"
+    memory: "4Gi"
