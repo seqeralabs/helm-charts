@@ -175,8 +175,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | database.password | string | `""` | PostgreSQL database password |
 | database.existingSecretName | string | `""` | Name of an existing Secret containing credentials for the PostgreSQL database, as an alternative to the password field. Note: the Secret must already exist in the  same namespace at the time of deployment |
 | database.existingSecretKey | string | `"WAVE_DB_PASSWORD"` | Key in the existing Secret containing the password for the PostgreSQL database |
-| database.enableTls | bool | `false` | Enable TLS for the PostgreSQL database connection. It adds `sslmode=require` to the connection, which encrypts the traffic without verifying the server certificate. Use `database.connectionOptions` to choose another `sslmode` |
-| database.connectionOptions | list | `[]` | Connection options appended to the PostgreSQL JDBC URL, as a list of `key=value` strings. For the full list of supported options see: https://jdbc.postgresql.org/documentation/use/. An `sslmode` option set here replaces the `sslmode=require` added by `database.enableTls`. To verify the server certificate, set `sslmode=verify-full` and `sslrootcert=/path/to/ca.pem`, mounting the CA bundle with `extraVolumes` and `extraVolumeMounts` |
+| database.connectionOptions | list | `[]` | Connection options appended to the PostgreSQL JDBC URL, as a list of `key=value` strings. For the full list of supported options see: https://jdbc.postgresql.org/documentation/use/. This is how to enable TLS: `sslmode=require` encrypts the traffic without verifying the server certificate, and `sslmode=verify-full` with `sslrootcert=/path/to/ca.pem` also verifies it (mount the CA bundle with `extraVolumes` and `extraVolumeMounts`). Without an `sslmode` the driver prefers TLS but falls back to plain text. Evaluated as a template |
 
 ### Redis
 

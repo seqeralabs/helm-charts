@@ -47,12 +47,13 @@ tests:
           path: data.WAVE_DB_URI
           value: "jdbc:postgresql://db.example.com:5432/wavedb"
 
-  - it: should require TLS in the database URI when database.enableTls is true
+  - it: should require TLS in the database URI through the connection options
     set:
       database.host: db.example.com
       database.name: wavedb
       database.username: waveuser
-      database.enableTls: true
+      database.connectionOptions:
+        - sslmode=require
     asserts:
       - equal:
           path: data.WAVE_DB_URI
@@ -71,25 +72,11 @@ tests:
           path: data.WAVE_DB_URI
           value: "jdbc:postgresql://db.example.com:5432/wavedb?ApplicationName=wave&connectTimeout=10"
 
-  - it: should add sslmode=require before the connection options when database.enableTls is true
+  - it: should verify the database certificate through the connection options
     set:
       database.host: db.example.com
       database.name: wavedb
       database.username: waveuser
-      database.enableTls: true
-      database.connectionOptions:
-        - connectTimeout=10
-    asserts:
-      - equal:
-          path: data.WAVE_DB_URI
-          value: "jdbc:postgresql://db.example.com:5432/wavedb?sslmode=require&connectTimeout=10"
-
-  - it: should let the connection options choose the sslmode instead of database.enableTls
-    set:
-      database.host: db.example.com
-      database.name: wavedb
-      database.username: waveuser
-      database.enableTls: true
       database.connectionOptions:
         - sslmode=verify-full
         - sslrootcert=/certs/ca-bundle.pem

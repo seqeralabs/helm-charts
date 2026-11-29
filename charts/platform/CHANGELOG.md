@@ -57,12 +57,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   literal strings. Escape any literal `{{`/`}}` in `studios.server.podAnnotations` if you relied on
   the old raw behavior.
 
-### Fixed
+### Removed
 
-- `wave.database.enableTls` now takes effect: the Wave database URI sets `sslmode=require` when it
-  is `true` (`wave` chart `1.0.0`).
-- Added `wave.database.connectionOptions` to choose the `sslmode` of the Wave database connection
-  or to pass other PostgreSQL JDBC options (`wave` chart `1.0.0`).
+- **BREAKING**: `wave.database.enableTls` was removed in favor of the new
+  `wave.database.connectionOptions`, which sets the options of the Wave PostgreSQL JDBC URL. The old
+  value never had any effect, so a connection configured with it was not encrypted. Delete it from
+  your values: to encrypt the connection, set `wave.database.connectionOptions: [sslmode=require]`,
+  or `sslmode=verify-full` with `sslrootcert` to also verify the server certificate.
 
 ## [1.0.12] - 2026-11-19
 
