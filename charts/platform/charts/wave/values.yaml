@@ -108,8 +108,8 @@ build:
   # @section -- Build
   enabled: false
   # -- AWS EFS id to use for the build workspace. The wave server pod stores build objects in the
-  # EFS mount, which is shared with wave build pods. Installations sharing the same EFS file system
-  # also share the build workspace: use a separate EFS file system for each installation
+  # EFS mount, which is shared with wave build pods. Use a separate EFS file system for each
+  # installation
   # @section -- Build
   awsEfsId: ""
   # -- Id of an EFS access point (`fsap-...`) of `build.awsEfsId` to mount instead of the root of the

@@ -8290,7 +8290,7 @@
             },
             "awsEfsId": {
               "default": "",
-              "description": "AWS EFS id to use for the build workspace. The wave server pod stores build objects in the\nEFS mount, which is shared with wave build pods. Installations sharing the same EFS file system\nalso share the build workspace: use a separate EFS file system for each installation",
+              "description": "AWS EFS id to use for the build workspace. The wave server pod stores build objects in the\nEFS mount, which is shared with wave build pods. Use a separate EFS file system for each\ninstallation",
               "title": "awsEfsId",
               "type": "string"
             },
