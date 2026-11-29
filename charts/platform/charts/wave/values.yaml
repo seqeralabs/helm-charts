@@ -153,24 +153,24 @@ build:
   # type: object
   # @schema
   # -- Credentials Wave uses to push to, and pull from, the container registries of `build.repo`,
-  # `build.cache` and the registries of the images it works with, keyed by registry host. Requests
-  # can't carry registry credentials: for any other registry, Wave only uses the credentials
-  # stored in Seqera Platform for the user of the request, so a registry that must work without
-  # Platform needs an entry here. Wave does not authenticate to Amazon ECR through its cloud
-  # identity: it exchanges these credentials for an ECR token, so the registry of `build.repo`
-  # must have an entry (builds fail with "Missing credentials for container repository"
-  # otherwise). For ECR, `username` and `password` are an IAM access key pair, or an IAM role ARN
-  # that Wave assumes and its external ID: the role's trust policy must allow the Wave role to call
-  # `sts:AssumeRole` (with an `sts:ExternalId` condition) and, in a separate statement without that
-  # condition, `sts:TagSession`, which EKS Pod Identity sessions require. The Wave role needs both
-  # actions on the ECR role in its own policy. Provide either `username` and `password` (stored in a
-  # Secret created by the chart), or `existingSecretName` (evaluated as a template) with
-  # `existingSecretUsernameKey` and `existingSecretPasswordKey`, which default to `username` and
-  # `password`. The credentials are read from the Secrets into environment variables and passed to
-  # Wave in `MICRONAUT_APPLICATION_JSON`, nested by the dot-separated parts of the host
-  # (`wave.registries.<host>`), as environment variable names can't keep the hyphens of hosts such
-  # as `<account>.dkr.ecr.eu-west-2.amazonaws.com`. An `MICRONAUT_APPLICATION_JSON` set in
-  # `extraEnvVars` replaces it
+  # `build.cache` and the registries of the images it works with, keyed by registry host. Wave
+  # needs credentials for every registry it uses: set them here or, for registries other than the
+  # ones of `build.repo` and `build.cache`, let them come from Seqera Platform (the credentials
+  # stored there for the user of the request). Wave does not authenticate to Amazon ECR through
+  # its cloud identity: it exchanges these credentials for an ECR token, so the registry of
+  # `build.repo` must have an entry (builds fail with "Missing credentials for container
+  # repository" otherwise). For ECR, `username` and `password` are an IAM access key pair, or an
+  # IAM role ARN that Wave assumes and its external ID: the role's trust policy must allow the
+  # Wave role to call `sts:AssumeRole` (with an `sts:ExternalId` condition) and, in a separate
+  # statement without that condition, `sts:TagSession`, which EKS Pod Identity sessions require.
+  # The Wave role needs both actions on the ECR role in its own policy. Provide either `username`
+  # and `password` (stored in a Secret created by the chart), or `existingSecretName` (evaluated
+  # as a template) with `existingSecretUsernameKey` and `existingSecretPasswordKey`, which default
+  # to `username` and `password`. The credentials are read from the Secrets into environment
+  # variables and passed to Wave in `MICRONAUT_APPLICATION_JSON`, nested by the dot-separated
+  # parts of the host (`wave.registries.<host>`), as environment variable names can't keep the
+  # hyphens of hosts such as `<account>.dkr.ecr.eu-west-2.amazonaws.com`. An
+  # `MICRONAUT_APPLICATION_JSON` set in `extraEnvVars` replaces it
   # @section -- Build
   registries: {}
   # registries:

@@ -32,8 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `wave.build.registries` must contain the credentials of the registries of `wave.build.repo` and
     `wave.build.cache`. Wave receives them in `MICRONAUT_APPLICATION_JSON`, which also carries the
     node selectors and is no longer set in the ConfigMap.
-    Requests can't carry registry credentials: other registries only work with the credentials
-    stored in Seqera Platform for the user of the request.
+    The credentials of other registries must be set there too, or come from Seqera Platform (the
+    credentials stored there for the user of the request).
     For ECR, the role Wave assumes must trust the Wave role for `sts:AssumeRole` (with the external
     ID) and `sts:TagSession` (in a separate statement, without the external ID condition).
   - `wave.build.awsEfsAccessPointId` mounts an EFS access point (POSIX user `101:101`) instead of
