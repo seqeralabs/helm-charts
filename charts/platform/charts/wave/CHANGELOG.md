@@ -92,6 +92,8 @@ requires additional AWS infrastructure: see
   value and the standalone example.
 - Documented the build features in the README and the standalone example, and grouped all the `build`
   values under a "Build" section.
+- The standalone example now sets `global.waveDomain` only: `global.platformExternalDomain` is needed
+  just to connect Wave to a Seqera Platform.
 
 ### Removed
 
