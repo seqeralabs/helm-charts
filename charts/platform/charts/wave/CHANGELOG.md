@@ -95,6 +95,8 @@ requires additional AWS infrastructure: see
   value and the standalone example.
 - Documented the build features in the README and the standalone example, and grouped all the `build`
   values under a "Build" section.
+- The recommended build mode `resources` (in `values.yaml` and the examples) set a memory limit and no
+  CPU limit, like the rest of the chart, see `docs/resources.md` of the platform chart.
 - The standalone example now sets `global.waveDomain` only: `global.platformExternalDomain` is needed
   just to connect Wave to a Seqera Platform.
 
