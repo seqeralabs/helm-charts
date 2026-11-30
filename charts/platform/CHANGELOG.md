@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `consumption-service` subchart (`1.0.0`, `appVersion` `v1.0.0`), off by default. It deploys the
+- `consumption-service` subchart (`1.0.0`, `appVersion` `v1.0.1`), off by default. It deploys the
   consumption service, which records usage and enforces budgets, against an external PostgreSQL
   database. Enabling it with `consumption-service.enabled` also configures Platform to use it: the
   `consumption-service` Micronaut environment on the backend and cron, `CONSUMPTION_SERVICE_INTERNAL_URL`,

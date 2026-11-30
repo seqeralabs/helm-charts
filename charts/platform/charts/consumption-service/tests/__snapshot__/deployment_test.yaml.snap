@@ -28,7 +28,7 @@ should render the default Deployment:
             envFrom:
               - configMapRef:
                   name: release-name-consumption-service
-            image: enterprise/consumption-service/backend:v9.9.9
+            image: enterprise/consumption-service/server:v9.9.9
             imagePullPolicy: IfNotPresent
             livenessProbe:
               failureThreshold: 10

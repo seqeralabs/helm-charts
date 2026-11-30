@@ -173,7 +173,7 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: enterprise/consumption-service/backend:v9.9.9
+          value: enterprise/consumption-service/server:v9.9.9
       - equal:
           path: spec.template.spec.initContainers[1].image
           value: enterprise/consumption-service/migrate-db:v9.9.9
@@ -187,7 +187,7 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: cr.example.com/enterprise/consumption-service/backend:v1.2.0
+          value: cr.example.com/enterprise/consumption-service/server:v1.2.0
       - equal:
           path: spec.template.spec.initContainers[1].image
           value: cr.example.com/enterprise/consumption-service/migrate-db:v1.2.0

@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Initial release of the `consumption-service` chart, deploying the Seqera consumption service
-  (`appVersion` `v1.0.0`) against an external PostgreSQL database. A `migrate-db` init container
+  (`appVersion` `v1.0.1`) against an external PostgreSQL database. A `migrate-db` init container
   applies the database migrations and creates the schema at `database.schema` before the service
   starts.
 - The service verifies Platform's tokens against Platform's JWKS endpoint (`platform.jwksUrl`)

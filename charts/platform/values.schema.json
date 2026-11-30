@@ -2473,7 +2473,7 @@
               "type": "string"
             },
             "repository": {
-              "default": "enterprise/consumption-service/backend",
+              "default": "enterprise/consumption-service/server",
               "description": "Container image repository",
               "title": "repository",
               "type": "string"

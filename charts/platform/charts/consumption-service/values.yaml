@@ -65,7 +65,7 @@ image:
   registry: ""
   # -- Container image repository
   # @section -- Image
-  repository: enterprise/consumption-service/backend
+  repository: enterprise/consumption-service/server
   # @schema
   # type: [string, number]
   # @schema
