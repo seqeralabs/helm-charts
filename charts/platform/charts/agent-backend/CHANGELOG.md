@@ -17,9 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `CONSUMPTION_ENABLED` is now always set, to `false` unless `consumption.enabled` is true. Newer
-  agent-backend images turn consumption on by default and refuse to start without its URL and
-  client secret, so the explicit `false` keeps existing installs starting when the image is bumped.
+- Updated `appVersion` to `2.11.0`, the first agent backend that can send usage to the
+  consumption service.
+- `CONSUMPTION_ENABLED` is now always set, to `false` unless `consumption.enabled` is true. The
+  agent backend refuses to start with consumption on and no URL or client secret, so the chart
+  states the setting instead of leaving it to the image default.
 
 ## [1.7.0] - 2026-10-30
 

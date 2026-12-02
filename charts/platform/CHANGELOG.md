@@ -26,8 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Bump agent-backend subchart to `1.8.0`, which always sets `CONSUMPTION_ENABLED` (`false` unless
-  `agent-backend.consumption.enabled`).
+- Bump agent-backend subchart to `1.8.0`, which updates its `appVersion` to `2.11.0` and always sets
+  `CONSUMPTION_ENABLED` (`false` unless `agent-backend.consumption.enabled`).
 - The generated OIDC private key (`oidc.pem`) is now kept across upgrades, read from the chart's
   backend Secret, instead of being regenerated on every render. A new key invalidates the tokens
   Platform signed with the old one, which with RS256 token signing includes every session and
