@@ -86,6 +86,12 @@ global:
   # @section -- Global
   agentBackendDomain: '{{ printf "ai-api.%s" .Values.global.platformExternalDomain }}'
 
+  # -- Domain where sched (Seqera Intelligent Compute) listens. Platform, task VMs and the Nextflow
+  # head job in your cloud account call it, so it must be reachable from all of them. Evaluated as a
+  # template
+  # @section -- Global
+  schedDomain: '{{ printf "sched.%s" .Values.global.platformExternalDomain }}'
+
   # Ingress defaults shared across the parent chart and all subcharts. Each subchart's local
   # `ingress.*` value takes precedence when set; otherwise the global is used.
   ingress:
@@ -289,8 +295,8 @@ platform:
   # -- OIDC private key in PEM format, base64-encoded. Define the value as a String or a Secret, not
   # both at the same time. If neither is defined, Helm generates a random private key on install and
   # keeps the one in the chart's Secret on upgrade. Platform signs OIDC tokens with it, and every
-  # session and service token too when `consumption-service.enabled` turns on RS256 token signing:
-  # changing it invalidates those tokens.
+  # session and service token too when `consumption-service.enabled` or `sched.enabled` turns on
+  # RS256 token signing: changing it invalidates those tokens.
   # WARNING: Always explicitly set this value or use an existing secret when the chart is rendered
   # without access to the cluster: Kustomize, Argo CD or `helm template`. Helm then cannot query
   # the cluster to check if a secret already exists, causing it to regenerate a new random value
@@ -1809,4 +1815,21 @@ consumption-service:
   # generates a new key and logs everyone out. Refer to the subchart README for more details and
   # the full list of configuration options
   # @section -- Subcharts: Consumption Service
+  enabled: false
+
+sched:
+  # -- Deploy sched, the scheduler behind Seqera Intelligent Compute, and configure Platform to use
+  # it: the `sched` Micronaut environment, sched's URL, RS256 token signing and Intelligent Compute
+  # for every workspace. Requires a PostgreSQL database and a Redis instance for sched, an Ingress
+  # for `global.schedDomain`, and a Platform release that keeps a token's audience when it
+  # refreshes it (no 26.2.x release does): with an older one, runs lose access to sched after an
+  # hour. RS256 signing uses the OIDC keypair for every session and service token: if the chart is
+  # rendered without access to the cluster (Kustomize, Argo CD, `helm template`), set
+  # `platform.oidcPrivateKeyBase64` or `platform.oidcPrivateKeySecretName`, and `sched.jwt.secret`
+  # or `sched.jwt.existingSecretName`, or every render logs everyone out and disconnects every
+  # running VM. Platform accepts only access-key AWS credentials on Intelligent Compute compute
+  # environments unless `TOWER_SCHED_ALLOW_ROLE_CREDENTIALS` is set to `true` in
+  # `backend.extraEnvVars`. Refer to the subchart README for more details and the full list of
+  # configuration options
+  # @section -- Subcharts: sched
   enabled: false
