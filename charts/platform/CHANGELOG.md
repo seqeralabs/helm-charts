@@ -19,7 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `platform.seqeraAiBackendClientSecret`, `platform.seqeraAiBackendClientSecretSecretName` and
   `platform.seqeraAiBackendClientSecretSecretKey` for the `seqera_ai_backend` OAuth client secret
   (`TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS`). The chart generates it in the backend Secret when the
-  consumption service is enabled and none is provided.
+  consumption service is enabled and none is provided. The string value may hold several
+  comma-separated secrets, for a rotation: Platform accepts all of them, and the chart stores the
+  first under `CONSUMPTION_CLIENT_SECRET` for the agent backend, which presents a single one. With
+  an existing Secret, the chart refuses to install until `agent-backend.consumption.existingSecretName`
+  points elsewhere than the chart's backend Secret.
 - `agent-backend.consumption.*` defaults that point the agent backend at the `consumption-service`
   subchart and the generated client secret. The URL is read from Platform's
   `<release>-platform-shared-backend-cron` ConfigMap (`CONSUMPTION_SERVICE_INTERNAL_URL`), so

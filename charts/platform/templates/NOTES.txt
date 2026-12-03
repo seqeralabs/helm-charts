@@ -90,8 +90,15 @@
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
 {{- end -}}
 {{- with .Values.platform.seqeraAiBackendClientSecret -}}
-{{- if not (regexMatch "^[A-Za-z0-9_-]{32,}$" .) -}}
-{{- $message := "The Seqera AI backend client secret at platform.seqeraAiBackendClientSecret must be at least 32 characters from A-Z, a-z, 0-9, '_' and '-'." -}}
+{{- if not (regexMatch "^[A-Za-z0-9_-]{32,}(,[A-Za-z0-9_-]{32,})*$" .) -}}
+{{- $message := "The Seqera AI backend client secrets at platform.seqeraAiBackendClientSecret must be comma-separated, each at least 32 characters from A-Z, a-z, 0-9, '_' and '-'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+{{- end -}}
+{{- if and (index .Values "agent-backend" "enabled") (index .Values "agent-backend" "consumption" "enabled") (include "platform.seqeraAiBackendClient.existingSecret" .) -}}
+{{- $agentBackendSecret := tpl (index .Values "agent-backend" "consumption" "existingSecretName") . -}}
+{{- if eq $agentBackendSecret (printf "%s-backend" (include "common.names.fullname" .)) -}}
+{{- $message := "platform.seqeraAiBackendClientSecretSecretName is set, so the chart stores no client secret for the agent backend: point agent-backend.consumption.existingSecretName and agent-backend.consumption.existingSecretKey at a Secret key holding the single secret it should present." -}}
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
 {{- end -}}
 {{- end -}}

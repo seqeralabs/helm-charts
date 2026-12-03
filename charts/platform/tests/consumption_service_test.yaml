@@ -236,7 +236,7 @@ tests:
             valueFrom:
               secretKeyRef:
                 name: release-name-platform-backend
-                key: TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS
+                key: CONSUMPTION_CLIENT_SECRET
 
   # common.names.fullname collapses a release name that already contains the chart name, so check
   # the agent backend still finds both the Service and the Secret
@@ -297,4 +297,4 @@ tests:
             valueFrom:
               secretKeyRef:
                 name: seqera-platform-backend
-                key: TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS
+                key: CONSUMPTION_CLIENT_SECRET

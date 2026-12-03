@@ -7521,7 +7521,7 @@
         },
         "seqeraAiBackendClientSecret": {
           "default": "",
-          "description": "Secret of the `seqera_ai_backend` OAuth client, as a string. The Seqera AI backend exchanges\nit with Platform for the tokens it presents to the consumption service. Only used when\n`consumption-service.enabled` is true. If neither this nor\nseqeraAiBackendClientSecretSecretName is set, a random value is generated. Must be at least\n32 characters from `A-Z`, `a-z`, `0-9`, `_` and `-`.\nWARNING: Always explicitly set this value or use an existing secret when using Kustomize.\nAuto-generated random values are incompatible with Kustomize. When upgrading releases via\nKustomize, Helm cannot query the cluster to check if a secret already exists, causing it to\nregenerate a new random value on each upgrade",
+          "description": "Secret of the `seqera_ai_backend` OAuth client, as a string. The Seqera AI backend exchanges\nit with Platform for the tokens it presents to the consumption service. Only used when\n`consumption-service.enabled` is true. If neither this nor\nseqeraAiBackendClientSecretSecretName is set, a random value is generated. Each secret must be\nat least 32 characters from `A-Z`, `a-z`, `0-9`, `_` and `-`. Comma-separate several to rotate:\nPlatform accepts all of them, and the chart gives the agent backend the first. To rotate with\nno downtime, set `old,new`, then `new,old`, then `new`, upgrading after each step.\nWARNING: Always explicitly set this value or use an existing secret when using Kustomize.\nAuto-generated random values are incompatible with Kustomize. When upgrading releases via\nKustomize, Helm cannot query the cluster to check if a secret already exists, causing it to\nregenerate a new random value on each upgrade",
           "title": "seqeraAiBackendClientSecret",
           "type": "string"
         },
@@ -7533,7 +7533,7 @@
         },
         "seqeraAiBackendClientSecretSecretName": {
           "default": "",
-          "description": "Name of an existing Secret containing the `seqera_ai_backend` client secret, as an\nalternative to the string field. Note: the Secret must already exist in the same namespace at\nthe time of deployment",
+          "description": "Name of an existing Secret containing the `seqera_ai_backend` client secret, as an\nalternative to the string field. Platform reads the comma-separated secrets it accepts from it.\nThe agent backend needs a single one: point `agent-backend.consumption.existingSecretName` and\n`agent-backend.consumption.existingSecretKey` at a key that holds it, or the install fails.\nNote: the Secret must already exist in the same namespace at the time of deployment",
           "title": "seqeraAiBackendClientSecretSecretName",
           "type": "string"
         },

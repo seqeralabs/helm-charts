@@ -310,8 +310,10 @@ platform:
   # -- Secret of the `seqera_ai_backend` OAuth client, as a string. The Seqera AI backend exchanges
   # it with Platform for the tokens it presents to the consumption service. Only used when
   # `consumption-service.enabled` is true. If neither this nor
-  # seqeraAiBackendClientSecretSecretName is set, a random value is generated. Must be at least
-  # 32 characters from `A-Z`, `a-z`, `0-9`, `_` and `-`.
+  # seqeraAiBackendClientSecretSecretName is set, a random value is generated. Each secret must be
+  # at least 32 characters from `A-Z`, `a-z`, `0-9`, `_` and `-`. Comma-separate several to rotate:
+  # Platform accepts all of them, and the chart gives the agent backend the first. To rotate with
+  # no downtime, set `old,new`, then `new,old`, then `new`, upgrading after each step.
   # WARNING: Always explicitly set this value or use an existing secret when using Kustomize.
   # Auto-generated random values are incompatible with Kustomize. When upgrading releases via
   # Kustomize, Helm cannot query the cluster to check if a secret already exists, causing it to
@@ -319,8 +321,10 @@ platform:
   # @section -- Platform: Seqera AI Backend Client
   seqeraAiBackendClientSecret: ""
   # -- Name of an existing Secret containing the `seqera_ai_backend` client secret, as an
-  # alternative to the string field. Note: the Secret must already exist in the same namespace at
-  # the time of deployment
+  # alternative to the string field. Platform reads the comma-separated secrets it accepts from it.
+  # The agent backend needs a single one: point `agent-backend.consumption.existingSecretName` and
+  # `agent-backend.consumption.existingSecretKey` at a key that holds it, or the install fails.
+  # Note: the Secret must already exist in the same namespace at the time of deployment
   # @section -- Platform: Seqera AI Backend Client
   seqeraAiBackendClientSecretSecretName: ""
   # -- Key in the existing Secret containing the `seqera_ai_backend` client secret
@@ -1780,15 +1784,16 @@ agent-backend:
     # -- Key in that ConfigMap holding the consumption service URL
     # @section -- Subcharts: Agent Backend
     apiUrlConfigMapKey: "CONSUMPTION_SERVICE_INTERNAL_URL"
-    # -- Name of the existing Secret containing the `seqera_ai_backend` client secret to share
-    # with the agent backend. Defaults to the Platform backend Secret, where the chart generates
-    # it. If the Platform client secret comes from a separate Secret, update it here too.
-    # Evaluated as a template
+    # -- Name of the existing Secret containing the single `seqera_ai_backend` client secret the
+    # agent backend presents. Defaults to the Platform backend Secret, where the chart stores the
+    # first of Platform's secrets. With `platform.seqeraAiBackendClientSecretSecretName`, point it
+    # at your own Secret. Evaluated as a template
     # @section -- Subcharts: Agent Backend
     existingSecretName: '{{ printf "%s-backend" (include "common.names.dependency.fullname" (dict "chartName" "platform" "chartValues" .Values "context" .)) | lower }}'
-    # -- Key in the existing Secret containing the `seqera_ai_backend` client secret
+    # -- Key in the existing Secret containing that single client secret. The agent backend
+    # presents it as is, so it must not be a comma-separated list
     # @section -- Subcharts: Agent Backend
-    existingSecretKey: "TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS"
+    existingSecretKey: "CONSUMPTION_CLIENT_SECRET"
 
 consumption-service:
   # -- Deploy the consumption service, which records usage and enforces budgets, and configure

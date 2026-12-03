@@ -258,4 +258,76 @@ tests:
         seqeraAiBackendClientSecret: "short+secret"
     asserts:
       - failedTemplate:
-          errorPattern: "must be at least 32 characters from A-Z, a-z, 0-9, '_' and '-'."
+          errorPattern: "must be comma-separated, each at least 32 characters from A-Z, a-z, 0-9, '_' and '-'."
+
+  - it: should fail when one of several Seqera AI backend client secrets is too short
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        seqeraAiBackendClientSecret: "0123456789abcdef0123456789abcdef,short"
+    asserts:
+      - failedTemplate:
+          errorPattern: "must be comma-separated, each at least 32 characters"
+
+  - it: should accept several Seqera AI backend client secrets, for a rotation
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        seqeraAiBackendClientSecret: "0123456789abcdef0123456789abcdef,fedcba9876543210fedcba9876543210"
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should fail when the agent backend still expects the chart's client secret next to an existing Secret
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        seqeraAiBackendClientSecretSecretName: my-ai-client-secret
+      consumption-service:
+        enabled: true
+        database:
+          host: postgres
+          password: whatever
+      agent-backend:
+        consumption:
+          enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "platform.seqeraAiBackendClientSecretSecretName is set, so the chart stores no client secret for the agent backend"
+
+  - it: should accept an existing Secret when the agent backend is pointed at it
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        seqeraAiBackendClientSecretSecretName: my-ai-client-secret
+      consumption-service:
+        enabled: true
+        database:
+          host: postgres
+          password: whatever
+      agent-backend:
+        consumption:
+          enabled: true
+          existingSecretName: my-ai-client-secret
+          existingSecretKey: AGENT_BACKEND_SECRET
+    asserts:
+      - notFailedTemplate: {}
