@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   client secret at `consumption.clientSecret` or `consumption.existingSecretName` /
   `consumption.existingSecretKey`. When deployed through the parent `platform` chart, the URL and
   the secret default to the `consumption-service` subchart and the secret Platform generates.
+  The secret goes to the migrations init container too, since the migrations load the same
+  settings, which refuse consumption without it.
 
 ### Changed
 

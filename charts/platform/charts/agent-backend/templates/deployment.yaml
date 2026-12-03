@@ -93,6 +93,14 @@ spec:
                 secretKeyRef:
                   name: {{ include "agent-backend.database.existingSecret.secretName" . }}
                   key: {{ include "agent-backend.database.existingSecret.secretKey" . }}
+{{- if .Values.consumption.enabled }}
+            # The migrations load the app's settings, which refuse consumption without its secret
+            - name: CONSUMPTION_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "agent-backend.consumption.existingSecret.secretName" . }}
+                  key: {{ include "agent-backend.consumption.existingSecret.secretKey" . }}
+{{- end }}
 
           volumeMounts:
             - name: tmp

@@ -744,6 +744,41 @@ tests:
                 name: release-name-agent-backend
                 key: CONSUMPTION_CLIENT_SECRET
 
+  - it: should pass the consumption client secret to the migrations init container too
+    template: deployment.yaml
+    set:
+      global.platformServiceAddress: platform-backend
+      global.platformServicePort: 8080
+      database.password: test-db-password
+      tokenEncryptionKey: test-token-encryption-key
+      consumption.enabled: true
+      consumption.apiUrl: http://consumption-service
+      consumption.existingSecretName: shared-secret
+      consumption.existingSecretKey: SHARED_KEY
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers[?(@.name == "init")].env
+          content:
+            name: CONSUMPTION_CLIENT_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: shared-secret
+                key: SHARED_KEY
+
+  - it: should not pass a consumption client secret to the migrations init container when consumption is disabled
+    template: deployment.yaml
+    set:
+      global.platformServiceAddress: platform-backend
+      global.platformServicePort: 8080
+      database.password: test-db-password
+      tokenEncryptionKey: test-token-encryption-key
+    asserts:
+      - notContains:
+          path: spec.template.spec.initContainers[?(@.name == "init")].env
+          content:
+            name: CONSUMPTION_CLIENT_SECRET
+          any: true
+
   - it: should pass the consumption client secret from an existing Secret
     template: deployment.yaml
     set:
