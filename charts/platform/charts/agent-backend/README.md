@@ -214,6 +214,13 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | consumption.existingSecretName | string | `""` | Name of an existing Secret containing the `seqera_ai_backend` client secret, as an alternative to the string field. Evaluated as a template. Note: the Secret must already exist in the same namespace at the time of deployment |
 | consumption.existingSecretKey | string | `"CONSUMPTION_CLIENT_SECRET"` | Key in the existing Secret containing the `seqera_ai_backend` client secret |
 
+### Platform Service Token
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| platform.jwksUrl | string | `"{{ printf \"http://%s:%s/.well-known/jwks.json\" (tpl .Values.global.platformServiceAddress .) (toString .Values.global.platformServicePort) }}"` | Seqera Platform's JWKS endpoint, used to verify the service token Platform signs for the agent backend. Platform's telemetry sends it to read each organization's AI usage report. Set together with `platform.issuers`, or leave both empty to refuse the token. Evaluated as a template |
+| platform.issuers | string | `"{{ printf \"https://%s/api\" (tpl .Values.global.platformExternalDomain .) }}"` | Seqera Platform's OIDC issuer, as declared in its `/.well-known/openid-configuration`. The agent backend only accepts Platform's service token with this `iss` claim. Comma-separated when Platform has several. Evaluated as a template |
+
 ### Token Encryption Key
 
 | Key | Type | Default | Description |

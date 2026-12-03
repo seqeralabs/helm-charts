@@ -171,3 +171,17 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "Either provide 'consumption.clientSecret' or an existing secret name in 'consumption.existingSecretName', but not both."
+
+  - it: should fail with a Platform JWKS URL but no issuer
+    set:
+      platform.issuers: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Set 'platform.jwksUrl' and 'platform.issuers' together, or leave both empty"
+
+  - it: should fail with a Platform issuer but no JWKS URL
+    set:
+      platform.jwksUrl: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Set 'platform.jwksUrl' and 'platform.issuers' together, or leave both empty"

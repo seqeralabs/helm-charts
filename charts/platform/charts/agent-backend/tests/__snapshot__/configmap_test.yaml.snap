@@ -17,6 +17,8 @@ should render a ConfigMap with default bedrock-only values:
       CONSUMPTION_ENABLED: "false"
       LOG_LEVEL: INFO
       NEXTFLOW_DOCS_TOOL: disabled
+      PLATFORM_JWKS_URL: http://my-platform-backend:8080/.well-known/jwks.json
+      PLATFORM_JWT_ISSUERS: https://test.example.com/api
       SEQERA_MCP_URL: https://mcp.test.example.com/mcp
       SEQERA_PLATFORM_API_URL: http://my-platform-backend:8080
       SEQERA_PLATFORM_URL: https://test.example.com

@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   service's, and the secret from the one Platform generates. The URL and the secret go to the
   migrations init container too, since the migrations load the same settings, which refuse
   consumption without them.
+- `platform.jwksUrl` and `platform.issuers`, rendered as `PLATFORM_JWKS_URL` and
+  `PLATFORM_JWT_ISSUERS`, so the agent backend accepts the service token Platform signs for it.
+  Platform's telemetry uses it to read each organization's AI usage report. They default to
+  Platform's in-cluster JWKS endpoint and public issuer; leave both empty to refuse the token. Needs
+  an agent backend that reads them (seqeralabs/portal#1826) and Platform signing with RS256.
 
 ### Changed
 

@@ -286,6 +286,19 @@ consumption:
   # @section -- Consumption Service
   existingSecretKey: ""
 
+platform:
+  # -- Seqera Platform's JWKS endpoint, used to verify the service token Platform signs for the
+  # agent backend. Platform's telemetry sends it to read each organization's AI usage report. Set
+  # together with `platform.issuers`, or leave both empty to refuse the token. Evaluated as a
+  # template
+  # @section -- Platform Service Token
+  jwksUrl: '{{ printf "http://%s:%s/.well-known/jwks.json" (tpl .Values.global.platformServiceAddress .) (toString .Values.global.platformServicePort) }}'
+  # -- Seqera Platform's OIDC issuer, as declared in its `/.well-known/openid-configuration`.
+  # The agent backend only accepts Platform's service token with this `iss` claim. Comma-separated
+  # when Platform has several. Evaluated as a template
+  # @section -- Platform Service Token
+  issuers: '{{ printf "https://%s/api" (tpl .Values.global.platformExternalDomain .) }}'
+
 # -- Token encryption key (must be a valid Fernet key). Define the value as a String or a Secret,
 # not both at the same time. If not defined, a random Fernet key will be auto-generated at each
 # deployment.

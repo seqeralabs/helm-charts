@@ -1192,6 +1192,25 @@
           "title": "logLevel",
           "type": "string"
         },
+        "platform": {
+          "properties": {
+            "issuers": {
+              "default": "{{ printf \"https://%s/api\" (tpl .Values.global.platformExternalDomain .) }}",
+              "description": "Seqera Platform's OIDC issuer, as declared in its `/.well-known/openid-configuration`.\nThe agent backend only accepts Platform's service token with this `iss` claim. Comma-separated\nwhen Platform has several. Evaluated as a template",
+              "title": "issuers",
+              "type": "string"
+            },
+            "jwksUrl": {
+              "default": "{{ printf \"http://%s:%s/.well-known/jwks.json\" (tpl .Values.global.platformServiceAddress .) (toString .Values.global.platformServicePort) }}",
+              "description": "Seqera Platform's JWKS endpoint, used to verify the service token Platform signs for the\nagent backend. Platform's telemetry sends it to read each organization's AI usage report. Set\ntogether with `platform.issuers`, or leave both empty to refuse the token. Evaluated as a\ntemplate",
+              "title": "jwksUrl",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "platform",
+          "type": "object"
+        },
         "podAnnotations": {
           "description": "Additional annotations for the pod. Evaluated as a template",
           "required": [],
