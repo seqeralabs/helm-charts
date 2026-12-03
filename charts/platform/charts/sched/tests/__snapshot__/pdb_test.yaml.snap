@@ -1,0 +1,21 @@
+should render a PodDisruptionBudget by default:
+  1: |
+    apiVersion: policy/v1
+    kind: PodDisruptionBudget
+    metadata:
+      labels:
+        app.kubernetes.io/component: sched
+        app.kubernetes.io/instance: RELEASE-NAME
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: sched
+        app.kubernetes.io/version: v0.134.0
+        helm.sh/chart: sched-1.2.3
+      name: release-name-sched
+      namespace: NAMESPACE
+    spec:
+      maxUnavailable: 1
+      selector:
+        matchLabels:
+          app.kubernetes.io/component: sched
+          app.kubernetes.io/instance: RELEASE-NAME
+          app.kubernetes.io/name: sched
