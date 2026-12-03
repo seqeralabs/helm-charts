@@ -1767,10 +1767,19 @@ agent-backend:
     # `consumption-service.enabled`
     # @section -- Subcharts: Agent Backend
     enabled: false
-    # -- URL of the consumption service. Defaults to the consumption-service subchart's Service.
-    # Evaluated as a template inside the agent-backend subchart
+    # -- URL of the consumption service. When empty, the agent backend reads it from the Platform
+    # ConfigMap below, where the chart renders it from the consumption-service subchart's
+    # name and port. Evaluated as a template inside the agent-backend subchart
     # @section -- Subcharts: Agent Backend
-    apiUrl: '{{ printf "http://%s" (include "common.names.dependency.fullname" (dict "chartName" "consumption-service" "chartValues" (dict) "context" .)) | lower }}'
+    apiUrl: ""
+    # -- Name of the ConfigMap the agent backend reads the consumption service URL from, when
+    # `agent-backend.consumption.apiUrl` is empty. Defaults to the ConfigMap Platform's backend and
+    # cron share. Evaluated as a template inside the agent-backend subchart
+    # @section -- Subcharts: Agent Backend
+    apiUrlConfigMapName: '{{ printf "%s-shared-backend-cron" (include "common.names.dependency.fullname" (dict "chartName" "platform" "chartValues" .Values "context" .)) | lower }}'
+    # -- Key in that ConfigMap holding the consumption service URL
+    # @section -- Subcharts: Agent Backend
+    apiUrlConfigMapKey: "CONSUMPTION_SERVICE_INTERNAL_URL"
     # -- Name of the existing Secret containing the `seqera_ai_backend` client secret to share
     # with the agent backend. Defaults to the Platform backend Secret, where the chart generates
     # it. If the Platform client secret comes from a separate Secret, update it here too.

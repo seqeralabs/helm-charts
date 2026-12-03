@@ -222,8 +222,20 @@
       "properties": {
         "apiUrl": {
           "default": "",
-          "description": "URL of the consumption service. Evaluated as a template. Set automatically when deploying\nas part of the parent `platform` chart with `consumption-service.enabled`",
+          "description": "URL of the consumption service. Evaluated as a template. Takes precedence over\n`consumption.apiUrlConfigMapName`",
           "title": "apiUrl",
+          "type": "string"
+        },
+        "apiUrlConfigMapKey": {
+          "default": "",
+          "description": "Key in the existing ConfigMap holding the consumption service URL",
+          "title": "apiUrlConfigMapKey",
+          "type": "string"
+        },
+        "apiUrlConfigMapName": {
+          "default": "",
+          "description": "Name of an existing ConfigMap holding the consumption service URL, as an alternative to\n`consumption.apiUrl`. Evaluated as a template. When deployed via the platform parent chart, this\nis the Platform backend ConfigMap, so the URL follows the `consumption-service` subchart's name\nand port. Note: the ConfigMap must already exist in the same namespace at the time of deployment",
+          "title": "apiUrlConfigMapName",
           "type": "string"
         },
         "clientSecret": {
@@ -254,6 +266,8 @@
       "required": [
         "enabled",
         "apiUrl",
+        "apiUrlConfigMapName",
+        "apiUrlConfigMapKey",
         "clientSecret",
         "existingSecretName",
         "existingSecretKey"

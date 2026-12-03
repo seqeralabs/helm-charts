@@ -486,6 +486,18 @@ tests:
       - notExists:
           path: data.CONSUMPTION_API_URL
 
+  - it: should leave the consumption URL to the ConfigMap reference without consumption.apiUrl
+    set:
+      consumption.enabled: true
+      consumption.apiUrlConfigMapName: platform-backend
+      consumption.clientSecret: a-client-secret
+    asserts:
+      - equal:
+          path: data.CONSUMPTION_ENABLED
+          value: "true"
+      - notExists:
+          path: data.CONSUMPTION_API_URL
+
   - it: should turn consumption on with its URL
     set:
       consumption.enabled: true

@@ -137,10 +137,20 @@ tests:
     set:
       consumption.enabled: true
       consumption.apiUrl: ""
+      consumption.apiUrlConfigMapName: ""
       consumption.existingSecretName: shared-secret
     asserts:
       - failedTemplate:
-          errorPattern: "'consumption.enabled' is true: define the consumption service URL at 'consumption.apiUrl'."
+          errorPattern: "'consumption.enabled' is true: define the consumption service URL at 'consumption.apiUrl', or the ConfigMap holding it at 'consumption.apiUrlConfigMapName'."
+
+  - it: should accept the consumption service URL from a ConfigMap
+    set:
+      consumption.enabled: true
+      consumption.apiUrl: ""
+      consumption.apiUrlConfigMapName: platform-backend
+      consumption.existingSecretName: shared-secret
+    asserts:
+      - notFailedTemplate: {}
 
   - it: should fail when consumption is enabled without a client secret
     set:

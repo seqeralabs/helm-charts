@@ -193,18 +193,34 @@ tests:
           path: data.CONSUMPTION_ENABLED
           value: "false"
 
-  - it: should point the agent backend at the consumption service
+  - it: should point the agent backend at the URL Platform renders for the consumption service
+    template: charts/agent-backend/templates/deployment.yaml
+    set:
+      agent-backend:
+        consumption:
+          enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONSUMPTION_API_URL
+            valueFrom:
+              configMapKeyRef:
+                name: release-name-platform-shared-backend-cron
+                key: CONSUMPTION_SERVICE_INTERNAL_URL
+
+  - it: should turn consumption on in the agent backend without a URL of its own
     template: charts/agent-backend/templates/configmap.yaml
     set:
       agent-backend:
         consumption:
           enabled: true
     asserts:
-      - isSubset:
-          path: data
-          content:
-            CONSUMPTION_ENABLED: "true"
-            CONSUMPTION_API_URL: http://release-name-consumption-service
+      - equal:
+          path: data.CONSUMPTION_ENABLED
+          value: "true"
+      - notExists:
+          path: data.CONSUMPTION_API_URL
 
   - it: should give the agent backend the client secret Platform generates
     template: charts/agent-backend/templates/deployment.yaml
@@ -224,18 +240,37 @@ tests:
 
   # common.names.fullname collapses a release name that already contains the chart name, so check
   # the agent backend still finds both the Service and the Secret
-  - it: should point the agent backend at the collapsed Service name when the release contains it
-    template: charts/agent-backend/templates/configmap.yaml
+  - it: should point the agent backend at the collapsed Platform ConfigMap name when the release contains it
+    template: charts/agent-backend/templates/deployment.yaml
     release:
-      name: seqera-consumption-service
+      name: seqera-platform
     set:
       agent-backend:
         consumption:
           enabled: true
     asserts:
-      - equal:
-          path: data.CONSUMPTION_API_URL
-          value: http://seqera-consumption-service
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONSUMPTION_API_URL
+            valueFrom:
+              configMapKeyRef:
+                name: seqera-platform-shared-backend-cron
+                key: CONSUMPTION_SERVICE_INTERNAL_URL
+
+  - it: should name the Platform ConfigMap holding the URL after the collapsed release name
+    template: configmap.yaml
+    documentSelector:
+      path: metadata.name
+      value: seqera-platform-shared-backend-cron
+    release:
+      name: seqera-platform
+    set:
+      consumption-service:
+        enabled: true
+    asserts:
+      - exists:
+          path: data.CONSUMPTION_SERVICE_INTERNAL_URL
 
   - it: should name the consumption service Service after the collapsed release name
     template: charts/consumption-service/templates/service.yaml

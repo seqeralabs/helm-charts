@@ -21,8 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS`). The chart generates it in the backend Secret when the
   consumption service is enabled and none is provided.
 - `agent-backend.consumption.*` defaults that point the agent backend at the `consumption-service`
-  subchart and the generated client secret. Set `agent-backend.consumption.enabled` to use them;
-  the chart refuses it without `consumption-service.enabled`.
+  subchart and the generated client secret. The URL is read from Platform's
+  `<release>-platform-shared-backend-cron` ConfigMap (`CONSUMPTION_SERVICE_INTERNAL_URL`), so
+  Platform and the agent backend follow the same `consumption-service` name and port overrides.
+  Set `agent-backend.consumption.enabled` to use them; the chart refuses it without
+  `consumption-service.enabled`.
 
 ### Changed
 

@@ -65,8 +65,8 @@
 {{- end -}}
 
 {{- if .Values.consumption.enabled -}}
-{{- if not (tpl .Values.consumption.apiUrl .) -}}
-{{- $message := "'consumption.enabled' is true: define the consumption service URL at 'consumption.apiUrl'." -}}
+{{- if and (not (include "agent-backend.consumption.apiUrl" .)) (not (tpl .Values.consumption.apiUrlConfigMapName .)) -}}
+{{- $message := "'consumption.enabled' is true: define the consumption service URL at 'consumption.apiUrl', or the ConfigMap holding it at 'consumption.apiUrlConfigMapName'." -}}
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
 {{- end -}}
 {{- if and (not .Values.consumption.clientSecret) (not .Values.consumption.existingSecretName) -}}

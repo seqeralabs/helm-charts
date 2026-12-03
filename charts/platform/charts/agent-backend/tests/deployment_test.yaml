@@ -744,6 +744,74 @@ tests:
                 name: release-name-agent-backend
                 key: CONSUMPTION_CLIENT_SECRET
 
+  - it: should read the consumption URL from a ConfigMap in the app and migrations containers
+    template: deployment.yaml
+    set:
+      global.platformServiceAddress: platform-backend
+      global.platformServicePort: 8080
+      database.password: test-db-password
+      tokenEncryptionKey: test-token-encryption-key
+      consumption.enabled: true
+      consumption.apiUrlConfigMapName: '{{ .Release.Name }}-platform-backend'
+      consumption.apiUrlConfigMapKey: CONSUMPTION_SERVICE_INTERNAL_URL
+      consumption.existingSecretName: shared-secret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONSUMPTION_API_URL
+            valueFrom:
+              configMapKeyRef:
+                name: RELEASE-NAME-platform-backend
+                key: CONSUMPTION_SERVICE_INTERNAL_URL
+      - contains:
+          path: spec.template.spec.initContainers[?(@.name == "init")].env
+          content:
+            name: CONSUMPTION_API_URL
+            valueFrom:
+              configMapKeyRef:
+                name: RELEASE-NAME-platform-backend
+                key: CONSUMPTION_SERVICE_INTERNAL_URL
+
+  - it: should default the consumption URL ConfigMap key to CONSUMPTION_API_URL
+    template: deployment.yaml
+    set:
+      global.platformServiceAddress: platform-backend
+      global.platformServicePort: 8080
+      database.password: test-db-password
+      tokenEncryptionKey: test-token-encryption-key
+      consumption.enabled: true
+      consumption.apiUrlConfigMapName: urls
+      consumption.apiUrlConfigMapKey: ""
+      consumption.existingSecretName: shared-secret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONSUMPTION_API_URL
+            valueFrom:
+              configMapKeyRef:
+                name: urls
+                key: CONSUMPTION_API_URL
+
+  - it: should prefer consumption.apiUrl over the ConfigMap reference
+    template: deployment.yaml
+    set:
+      global.platformServiceAddress: platform-backend
+      global.platformServicePort: 8080
+      database.password: test-db-password
+      tokenEncryptionKey: test-token-encryption-key
+      consumption.enabled: true
+      consumption.apiUrl: http://consumption-service
+      consumption.apiUrlConfigMapName: urls
+      consumption.existingSecretName: shared-secret
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONSUMPTION_API_URL
+          any: true
+
   - it: should pass the consumption client secret to the migrations init container too
     template: deployment.yaml
     set:

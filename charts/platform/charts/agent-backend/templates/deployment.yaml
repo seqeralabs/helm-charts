@@ -94,7 +94,8 @@ spec:
                   name: {{ include "agent-backend.database.existingSecret.secretName" . }}
                   key: {{ include "agent-backend.database.existingSecret.secretKey" . }}
 {{- if .Values.consumption.enabled }}
-            # The migrations load the app's settings, which refuse consumption without its secret
+            # The migrations load the app's settings, which refuse consumption without its URL and secret
+  {{- include "agent-backend.consumption.apiUrlEnv" . | nindent 12 }}
             - name: CONSUMPTION_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
@@ -142,6 +143,7 @@ spec:
                   name: {{ include "agent-backend.tokenEncryptionKey.existingSecret.secretName" . }}
                   key: {{ include "agent-backend.tokenEncryptionKey.existingSecret.secretKey" . }}
 {{- if .Values.consumption.enabled }}
+  {{- include "agent-backend.consumption.apiUrlEnv" . | nindent 12 }}
             - name: CONSUMPTION_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
