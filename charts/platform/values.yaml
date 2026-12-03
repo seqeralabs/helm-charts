@@ -314,7 +314,9 @@ platform:
   # seqeraAiBackendClientSecretSecretName is set, a random value is generated. Each secret must be
   # at least 32 characters from `A-Z`, `a-z`, `0-9`, `_` and `-`. Comma-separate several to rotate:
   # Platform accepts all of them, and the chart gives the agent backend the first. To rotate with
-  # no downtime, set `old,new`, then `new,old`, then `new`, upgrading after each step.
+  # no downtime, set `old,new`, then `new,old`, then `new`, upgrading after each step. The agent
+  # backend reads its secret only at start and the upgrade doesn't restart it, so after the second
+  # step run `kubectl rollout restart` on its Deployment and let it finish before the third.
   # WARNING: Always explicitly set this value or use an existing secret when using Kustomize.
   # Auto-generated random values are incompatible with Kustomize. When upgrading releases via
   # Kustomize, Helm cannot query the cluster to check if a secret already exists, causing it to

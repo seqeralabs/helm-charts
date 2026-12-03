@@ -125,6 +125,14 @@ To check the status of your release, try:
 {{ if and (index .Values "consumption-service" "enabled") (not .Values.platform.oidcPrivateKeyBase64) (not (include "platform.oidc.existingSecret" .)) -}}
 NOTE: The consumption service turns on RS256 token signing, which signs every session and service token with the OIDC keypair. This release keeps the keypair Helm generated in its Secret, which only works when Helm can read the cluster. If you render this chart without access to the cluster (Kustomize, Argo CD, helm template), set 'platform.oidcPrivateKeyBase64' or 'platform.oidcPrivateKeySecretName', or every render generates a new key and logs everyone out.
 {{ end -}}
+{{ if and (index .Values "agent-backend" "enabled") (index .Values "agent-backend" "consumption" "enabled") (contains "," .Values.platform.seqeraAiBackendClientSecret) -}}
+{{- $agentBackendName := include "common.names.dependency.fullname" (dict "chartName" "agent-backend" "chartValues" (index .Values "agent-backend") "context" $) }}
+NOTE: 'platform.seqeraAiBackendClientSecret' holds several secrets, so a rotation is in progress. The agent backend reads its secret only when it starts, and an upgrade doesn't restart it. After you change the first secret, restart it and wait for the rollout before you remove the old secret:
+
+  $ kubectl --namespace {{ include "common.names.namespace" . }} rollout restart deployment/{{ $agentBackendName }}
+  $ kubectl --namespace {{ include "common.names.namespace" . }} rollout status deployment/{{ $agentBackendName }}
+
+{{ end -}}
 {{ if not .Values.platform.smtp.host -}}
 NOTE: SMTP hostname not configured, email notifications may not be sent. You can set it up by providing the SMTP host and other parameters in the 'platform.smtp' section of the values.
 If you're using AWS SES, refer to the documentation for the required settings: https://docs.seqera.io/platform-enterprise/enterprise/configuration/overview#aws-ses-integration

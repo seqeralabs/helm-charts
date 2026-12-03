@@ -381,3 +381,58 @@ tests:
     asserts:
       - notMatchRegexRaw:
           pattern: "turns on RS256 token signing"
+
+  - it: should print the agent backend restart while a client secret rotation is in progress
+    release:
+      name: my-release
+      namespace: my-ns
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        oidcPrivateKeySecretName: my-oidc
+        seqeraAiBackendClientSecret: "oldoldoldoldoldoldoldoldoldoldold,newnewnewnewnewnewnewnewnewnewnew"
+      consumption-service:
+        enabled: true
+        database:
+          host: postgres
+          password: whatever
+      agent-backend:
+        enabled: true
+        consumption:
+          enabled: true
+    asserts:
+      - matchRegexRaw:
+          pattern: "a rotation is in progress"
+      - matchRegexRaw:
+          pattern: "kubectl --namespace my-ns rollout restart deployment/my-release-agent-backend\n"
+      - matchRegexRaw:
+          pattern: "kubectl --namespace my-ns rollout status deployment/my-release-agent-backend\n"
+
+  - it: should not print the agent backend restart with a single client secret
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        oidcPrivateKeySecretName: my-oidc
+        seqeraAiBackendClientSecret: "newnewnewnewnewnewnewnewnewnewnew"
+      consumption-service:
+        enabled: true
+        database:
+          host: postgres
+          password: whatever
+      agent-backend:
+        enabled: true
+        consumption:
+          enabled: true
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "rotation is in progress"
