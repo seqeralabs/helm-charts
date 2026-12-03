@@ -291,10 +291,10 @@ platform:
   # keeps the one in the chart's Secret on upgrade. Platform signs OIDC tokens with it, and every
   # session and service token too when `consumption-service.enabled` turns on RS256 token signing:
   # changing it invalidates those tokens.
-  # WARNING: Always explicitly set this value or use an existing secret when using Kustomize.
-  # Auto-generated random values are incompatible with Kustomize. When upgrading releases via
-  # Kustomize, Helm cannot query the cluster to check if a secret already exists, causing it to
-  # regenerate a new random value on each upgrade
+  # WARNING: Always explicitly set this value or use an existing secret when the chart is rendered
+  # without access to the cluster: Kustomize, Argo CD or `helm template`. Helm then cannot query
+  # the cluster to check if a secret already exists, causing it to regenerate a new random value
+  # on each render, which logs every user out once RS256 token signing is on
   # @section -- Platform: OIDC
   oidcPrivateKeyBase64: ""
   # -- Name of an existing Secret containing the OIDC private key in PEM format, as an alternative
@@ -302,7 +302,8 @@ platform:
   # the time of deployment
   # @section -- Platform: OIDC
   oidcPrivateKeySecretName: ""
-  # -- Key in the existing Secret containing the OIDC private key in PEM format
+  # -- Key in the existing Secret containing the OIDC private key in PEM format. Platform reads the
+  # key from the file of that name
   # @default -- `"oidc.pem"`
   # @section -- Platform: OIDC
   oidcPrivateKeySecretKey: ""
@@ -1798,7 +1799,11 @@ agent-backend:
 consumption-service:
   # -- Deploy the consumption service, which records usage and enforces budgets, and configure
   # Platform to use it: the `consumption-service` Micronaut environment, its internal URL, RS256
-  # token signing and budgets for every organization. Requires a PostgreSQL database. Refer to the
-  # subchart README for more details and the full list of configuration options
+  # token signing and budgets for every organization. Requires a PostgreSQL database. RS256
+  # signing uses the OIDC keypair for every session and service token: if the chart is rendered
+  # without access to the cluster (Kustomize, Argo CD, `helm template`), set
+  # `platform.oidcPrivateKeyBase64` or `platform.oidcPrivateKeySecretName` first, or every render
+  # generates a new key and logs everyone out. Refer to the subchart README for more details and
+  # the full list of configuration options
   # @section -- Subcharts: Consumption Service
   enabled: false

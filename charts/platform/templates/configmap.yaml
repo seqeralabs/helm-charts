@@ -83,7 +83,8 @@ data:
   TOWER_DB_MAX_POOL_SIZE: {{ .Values.platformDatabase.maxPoolSize | toString | quote }}
   TOWER_DB_MIN_POOL_SIZE: {{ .Values.platformDatabase.minPoolSize | toString | quote }}
 
-  TOWER_OIDC_PEM_PATH: /data/certs/oidc.pem
+  # The key's Secret is mounted at /data/certs, one file per key
+  TOWER_OIDC_PEM_PATH: {{ printf "/data/certs/%s" (include "platform.oidc.secretKey" .) | quote }}
 {{- if (index .Values "consumption-service" "enabled") }}
   CONSUMPTION_SERVICE_INTERNAL_URL: {{ include "platform.consumptionService.url" . | quote }}
   # The consumption service only accepts RS256 tokens, verified against Platform's JWKS

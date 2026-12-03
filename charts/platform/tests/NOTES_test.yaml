@@ -331,3 +331,53 @@ tests:
           existingSecretKey: AGENT_BACKEND_SECRET
     asserts:
       - notFailedTemplate: {}
+
+  - it: should warn that renders without cluster access need a stable OIDC key once consumption turns on RS256
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      consumption-service:
+        enabled: true
+        database:
+          host: postgres
+          password: whatever
+    asserts:
+      - matchRegexRaw:
+          pattern: "NOTE: The consumption service turns on RS256 token signing"
+
+  - it: should not warn about the OIDC key when one is provided
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        oidcPrivateKeySecretName: my-oidc
+      consumption-service:
+        enabled: true
+        database:
+          host: postgres
+          password: whatever
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "turns on RS256 token signing"
+
+  - it: should not warn about the OIDC key without the consumption service
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "turns on RS256 token signing"

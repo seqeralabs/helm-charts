@@ -38,8 +38,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The generated OIDC private key (`oidc.pem`) is now kept across upgrades, read from the chart's
   backend Secret, instead of being regenerated on every render. A new key invalidates the tokens
   Platform signed with the old one, which with RS256 token signing includes every session and
-  service token. As before, Kustomize and other renders that can't read the cluster still generate
-  a new key, so set `platform.oidcPrivateKeyBase64` or `platform.oidcPrivateKeySecretName` there.
+  service token. As before, renders that can't read the cluster (Kustomize, Argo CD, `helm
+  template`) still generate a new key, so set `platform.oidcPrivateKeyBase64` or
+  `platform.oidcPrivateKeySecretName` there; the release notes say so when the consumption service
+  is enabled without either.
+
+### Fixed
+
+- `platform.oidcPrivateKeySecretKey` is now honoured: `TOWER_OIDC_PEM_PATH` names the file of that
+  key in the mounted Secret. It was fixed to `oidc.pem`, so an existing Secret storing the key under
+  another name left Platform without its keypair, which stops backend and cron once RS256 signing
+  is on.
 
 ## [1.0.12] - 2026-11-19
 
