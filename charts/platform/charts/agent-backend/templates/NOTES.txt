@@ -79,7 +79,7 @@
 {{- end -}}
 {{- end -}}
 
-{{- if ne (empty (tpl .Values.platform.jwksUrl .)) (empty (tpl .Values.platform.issuers .)) -}}
+{{- if ne (empty (tpl .Values.platform.jwksUrl . | trim)) (empty (tpl .Values.platform.issuers . | trim)) -}}
 {{- $message := "Set 'platform.jwksUrl' and 'platform.issuers' together, or leave both empty to refuse Platform's service token." -}}
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
 {{- end -}}

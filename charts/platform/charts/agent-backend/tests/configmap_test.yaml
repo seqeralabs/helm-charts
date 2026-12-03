@@ -541,3 +541,15 @@ tests:
           path: data.PLATFORM_JWKS_URL
       - notExists:
           path: data.PLATFORM_JWT_ISSUERS
+
+  - it: should render both Platform service token settings when only the issuer is set, for the install notes to refuse
+    set:
+      platform.jwksUrl: ""
+      platform.issuers: "https://a.example.com/api"
+    asserts:
+      - equal:
+          path: data.PLATFORM_JWKS_URL
+          value: ""
+      - equal:
+          path: data.PLATFORM_JWT_ISSUERS
+          value: "https://a.example.com/api"

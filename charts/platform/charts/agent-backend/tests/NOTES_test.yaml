@@ -185,3 +185,17 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "Set 'platform.jwksUrl' and 'platform.issuers' together, or leave both empty"
+
+  - it: should fail with a Platform JWKS URL and a blank issuer
+    set:
+      platform.issuers: "  "
+    asserts:
+      - failedTemplate:
+          errorPattern: "Set 'platform.jwksUrl' and 'platform.issuers' together, or leave both empty"
+
+  - it: should pass with both Platform service token settings empty, which refuses the token
+    set:
+      platform.jwksUrl: ""
+      platform.issuers: ""
+    asserts:
+      - notFailedTemplate: {}
