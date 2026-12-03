@@ -1,0 +1,911 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+#
+# Copyright (c) 2026 Seqera Labs
+# All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: test sched deployment
+templates:
+  - deployment.yaml
+  - secret.yaml
+  - configmap.yaml
+chart:
+  version: 1.2.3
+  appVersion: "v0.134.0"
+# jwt.secret is fixed so the Secret, and so the checksum annotation, render the same on every run
+set:
+  global.platformServiceAddress: platform-backend
+  global.platformServicePort: 8080
+  database.host: db.example.com
+  database.name: sched
+  database.username: sched_user
+  database.password: test-db-password
+  redis.host: redis.example.com
+  jwt.secret: test-session-key
+tests:
+  - it: should render a Deployment with default values
+    template: deployment.yaml
+    asserts:
+      - isKind:
+          of: Deployment
+      - matchSnapshot: {}
+
+  # Spec options
+  - it: should run two replicas with Kubernetes' default rolling update
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 2
+      - notExists:
+          path: spec.strategy
+
+  - it: should accept a Recreate strategy
+    template: deployment.yaml
+    set:
+      extraOptionsSpec:
+        strategy:
+          type: Recreate
+    asserts:
+      - equal:
+          path: spec.strategy
+          value:
+            type: Recreate
+
+  - it: should render extraOptionsSpec under spec but keep the selector
+    template: deployment.yaml
+    set:
+      extraOptionsSpec:
+        replicas: 3
+        revisionHistoryLimit: 5
+        selector:
+          matchLabels:
+            app: something-else
+    asserts:
+      - isSubset:
+          path: spec
+          content:
+            replicas: 3
+            revisionHistoryLimit: 5
+            selector:
+              matchLabels:
+                app.kubernetes.io/component: sched
+                app.kubernetes.io/instance: RELEASE-NAME
+                app.kubernetes.io/name: sched
+
+  - it: should render extraOptionsTemplateSpec under spec.template.spec
+    template: deployment.yaml
+    set:
+      extraOptionsTemplateSpec:
+        nodeSelector:
+          disktype: ssd
+        affinity:
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - sched
+                topologyKey: kubernetes.io/hostname
+    asserts:
+      - isSubset:
+          path: spec.template.spec
+          content:
+            nodeSelector:
+              disktype: ssd
+            affinity:
+              podAntiAffinity:
+                requiredDuringSchedulingIgnoredDuringExecution:
+                  - labelSelector:
+                      matchExpressions:
+                        - key: app
+                          operator: In
+                          values:
+                            - sched
+                    topologyKey: kubernetes.io/hostname
+
+  - it: should ignore managed fields in extraOptionsTemplateSpec
+    template: deployment.yaml
+    set:
+      extraOptionsTemplateSpec:
+        serviceAccountName: some-other-sa
+        terminationGracePeriodSeconds: 5
+        dnsPolicy: ClusterFirstWithHostNet
+    asserts:
+      - isSubset:
+          path: spec.template.spec
+          content:
+            serviceAccountName: release-name-sched-sa
+            terminationGracePeriodSeconds: 65
+            dnsPolicy: ClusterFirstWithHostNet
+
+  # Shutdown
+  - it: should wait 65 seconds for the pod to stop by default
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 65
+
+  - it: should use a custom termination grace period
+    template: deployment.yaml
+    set:
+      terminationGracePeriodSeconds: 120
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 120
+
+  # The command must stay a list of strings: the API server rejects `sleep 15` with an integer 15
+  - it: should sleep 15 seconds before stopping, with the preStop command as strings
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].lifecycle
+          value:
+            preStop:
+              exec:
+                command: ["sleep", "15"]
+
+  - it: should render custom lifecycle hooks
+    template: deployment.yaml
+    set:
+      lifecycleHooks:
+        preStop:
+          exec:
+            command: ["sh", "-c", "sleep 30"]
+        postStart:
+          exec:
+            command: ["touch", "/tmp/started"]
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].lifecycle
+          value:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 30"]
+            postStart:
+              exec:
+                command: ["touch", "/tmp/started"]
+
+  # Container
+  - it: should listen on the service target port
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].ports
+          value:
+            - name: http
+              containerPort: 7070
+
+  - it: should follow a custom service port name and target port
+    template: deployment.yaml
+    set:
+      service.http.name: web
+      service.http.targetPort: 9090
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].ports
+          value:
+            - name: web
+              containerPort: 9090
+
+  - it: should always run in /work
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].workingDir
+          value: /work
+
+  - it: should use the chart appVersion as the image tag by default
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: enterprise/sched/server:v0.134.0
+
+  - it: should use custom image
+    template: deployment.yaml
+    set:
+      image.registry: custom-registry.io
+      image.repository: custom/sched
+      image.tag: v1.2.3
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: custom-registry.io/custom/sched:v1.2.3
+
+  - it: should render custom command and args
+    template: deployment.yaml
+    set:
+      command:
+        - /bin/sh
+        - -c
+      args:
+        - "echo hello"
+    asserts:
+      - isSubset:
+          path: spec.template.spec.containers[0]
+          content:
+            command:
+              - /bin/sh
+              - -c
+            args:
+              - "echo hello"
+
+  - it: should apply custom resources
+    template: deployment.yaml
+    set:
+      resources:
+        limits:
+          memory: 2Gi
+        requests:
+          cpu: 200m
+          memory: 1536Mi
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources
+          value:
+            limits:
+              memory: 2Gi
+            requests:
+              cpu: 200m
+              memory: 1536Mi
+
+  # Environment
+  - it: should read the pod name and every secret from Secrets by default
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: APP_INSTANCE_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: SCHED_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-sched
+                  key: SCHED_DB_PASSWORD
+            - name: SCHED_SECURITY_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-sched
+                  key: SCHED_SECURITY_JWT_SECRET
+      - equal:
+          path: spec.template.spec.containers[0].envFrom
+          value:
+            - configMapRef:
+                name: release-name-sched
+
+  - it: should read the session key from the chart Secret when it is generated
+    template: deployment.yaml
+    set:
+      jwt.secret: ""
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SCHED_SECURITY_JWT_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: release-name-sched
+                key: SCHED_SECURITY_JWT_SECRET
+
+  - it: should read the session key from an existing Secret with a custom key
+    template: deployment.yaml
+    set:
+      jwt.secret: ""
+      jwt.existingSecretName: '{{ .Release.Name }}-sched-session'
+      jwt.existingSecretKey: session-key
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SCHED_SECURITY_JWT_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-sched-session
+                key: session-key
+
+  - it: should default the session key in an existing Secret to SCHED_SECURITY_JWT_SECRET
+    template: deployment.yaml
+    set:
+      jwt.secret: ""
+      jwt.existingSecretName: my-session-secret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SCHED_SECURITY_JWT_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: my-session-secret
+                key: SCHED_SECURITY_JWT_SECRET
+
+  - it: should use external secret for database password
+    template: deployment.yaml
+    set:
+      database.password: ""
+      database.existingSecretName: my-db-secret
+      database.existingSecretKey: db-password
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SCHED_DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: my-db-secret
+                key: db-password
+
+  - it: should default the database password key in an existing Secret to SCHED_DB_PASSWORD
+    template: deployment.yaml
+    set:
+      database.password: ""
+      database.existingSecretName: my-db-secret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SCHED_DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: my-db-secret
+                key: SCHED_DB_PASSWORD
+
+  - it: should include REDIS_PASSWORD in env when redis.password is set
+    template: deployment.yaml
+    set:
+      redis.password: my-redis-password
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: APP_INSTANCE_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: SCHED_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-sched
+                  key: SCHED_DB_PASSWORD
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-sched
+                  key: REDIS_PASSWORD
+            - name: SCHED_SECURITY_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-sched
+                  key: SCHED_SECURITY_JWT_SECRET
+
+  - it: should use external secret for Redis password
+    template: deployment.yaml
+    set:
+      redis.existingSecretName: my-redis-secret
+      redis.existingSecretKey: redis-password
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: REDIS_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: my-redis-secret
+                key: redis-password
+
+  - it: should default the Redis password key in an existing Secret to REDIS_PASSWORD
+    template: deployment.yaml
+    set:
+      redis.existingSecretName: my-redis-secret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: REDIS_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: my-redis-secret
+                key: REDIS_PASSWORD
+
+  - it: should render extraEnvVars, extraEnvVarsCMs and extraEnvVarsSecrets
+    template: deployment.yaml
+    set:
+      extraEnvVars:
+        - name: JAVA_TOOL_OPTIONS
+          value: "-XX:MaxRAMPercentage=50"
+        - name: SCHED_SOME_PORT
+          value: 15
+      extraEnvVarsCMs:
+        - extra-cm
+      extraEnvVarsSecrets:
+        - '{{ .Release.Name }}-extra'
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: APP_INSTANCE_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: SCHED_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-sched
+                  key: SCHED_DB_PASSWORD
+            - name: SCHED_SECURITY_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-sched
+                  key: SCHED_SECURITY_JWT_SECRET
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=50"
+            - name: SCHED_SOME_PORT
+              value: "15"
+      - equal:
+          path: spec.template.spec.containers[0].envFrom
+          value:
+            - configMapRef:
+                name: release-name-sched
+            - configMapRef:
+                name: extra-cm
+            - secretRef:
+                name: RELEASE-NAME-extra
+
+  # Volumes
+  - it: should mount size-limited tmp and work volumes
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes
+          value:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 500Mi
+            - name: work
+              emptyDir:
+                sizeLimit: 1Gi
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts
+          value:
+            - name: tmp
+              mountPath: /tmp
+            - name: work
+              mountPath: /work
+
+  - it: should mount extra volumes after the built-in ones
+    template: deployment.yaml
+    set:
+      extraVolumes:
+        - name: custom-volume
+          emptyDir: {}
+      extraVolumeMounts:
+        - name: custom-volume
+          mountPath: /custom
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes
+          value:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 500Mi
+            - name: work
+              emptyDir:
+                sizeLimit: 1Gi
+            - name: custom-volume
+              emptyDir: {}
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts
+          value:
+            - name: tmp
+              mountPath: /tmp
+            - name: work
+              mountPath: /work
+            - name: custom-volume
+              mountPath: /custom
+
+  # Init containers
+  - it: should wait for PostgreSQL and Redis before starting by default
+    template: deployment.yaml
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.initContainers
+          count: 2
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: wait-for-db
+      - equal:
+          path: spec.template.spec.initContainers[1].name
+          value: wait-for-redis
+
+  - it: should give the wait-for-db init container the database connection details
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].env
+          value:
+            - name: SLEEP_PERIOD_SECONDS
+              value: "5"
+            - name: DB_HOST
+              value: db.example.com
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: sched
+            - name: DB_USERNAME
+              value: sched_user
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: release-name-sched
+                  key: SCHED_DB_PASSWORD
+
+  - it: should give the wait-for-redis init container the Redis URI and password
+    template: deployment.yaml
+    set:
+      redis.existingSecretName: my-redis-secret
+      redis.enableTls: true
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[1].env
+          value:
+            - name: SLEEP_PERIOD_SECONDS
+              value: "5"
+            - name: REDIS_URI
+              value: rediss://redis.example.com:6379
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: my-redis-secret
+                  key: REDIS_PASSWORD
+            - name: REDISCLI_TLS
+              value: "1"
+
+  - it: should allow disabling postgres waiting init container
+    template: deployment.yaml
+    set:
+      initContainerDependencies.waitForPostgres.enabled: false
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.initContainers
+          count: 1
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: wait-for-redis
+
+  - it: should allow disabling redis waiting init container
+    template: deployment.yaml
+    set:
+      initContainerDependencies.waitForRedis.enabled: false
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.initContainers
+          count: 1
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: wait-for-db
+
+  - it: should not render initContainers when there are none
+    template: deployment.yaml
+    set:
+      initContainerDependencies.enabled: false
+    asserts:
+      - notExists:
+          path: spec.template.spec.initContainers
+
+  - it: should render no init containers when both waits are disabled individually
+    template: deployment.yaml
+    set:
+      initContainerDependencies.waitForPostgres.enabled: false
+      initContainerDependencies.waitForRedis.enabled: false
+    asserts:
+      - notExists:
+          path: spec.template.spec.initContainers
+
+  - it: should run custom init containers before the built-in ones
+    template: deployment.yaml
+    set:
+      initContainers:
+        - name: custom-init
+          image: busybox
+          command: ['sh', '-c', 'echo custom']
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.initContainers
+          count: 3
+      - equal:
+          path: spec.template.spec.initContainers[0]
+          value:
+            name: custom-init
+            image: busybox
+            command: ['sh', '-c', 'echo custom']
+      - equal:
+          path: spec.template.spec.initContainers[1].name
+          value: wait-for-db
+      - equal:
+          path: spec.template.spec.initContainers[2].name
+          value: wait-for-redis
+
+  - it: should render custom init containers alone when the dependencies are disabled
+    template: deployment.yaml
+    set:
+      initContainerDependencies.enabled: false
+      initContainers:
+        - name: custom-init
+          image: busybox
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers
+          value:
+            - name: custom-init
+              image: busybox
+
+  - it: should render extraEnvVars and extraVolumeMounts on the wait-for-db init container
+    template: deployment.yaml
+    set:
+      initContainerDependencies.waitForPostgres.extraEnvVars:
+        - name: PGSSLROOTCERT
+          value: "/certs/ca.pem"
+      initContainerDependencies.waitForPostgres.extraVolumeMounts:
+        - name: ca-certs
+          mountPath: /certs/ca.pem
+          subPath: ca.pem
+          readOnly: true
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: PGSSLROOTCERT
+            value: "/certs/ca.pem"
+      - equal:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          value:
+            - name: ca-certs
+              mountPath: /certs/ca.pem
+              subPath: ca.pem
+              readOnly: true
+
+  - it: should render extraEnvVars and extraVolumeMounts on the wait-for-redis init container
+    template: deployment.yaml
+    set:
+      initContainerDependencies.waitForRedis.extraEnvVars:
+        - name: MY_EXTRA_VAR
+          value: "some-value"
+      initContainerDependencies.waitForRedis.extraVolumeMounts:
+        - name: ca-certs
+          mountPath: /certs
+          readOnly: true
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers[1].env
+          content:
+            name: MY_EXTRA_VAR
+            value: "some-value"
+      - equal:
+          path: spec.template.spec.initContainers[1].volumeMounts
+          value:
+            - name: ca-certs
+              mountPath: /certs
+              readOnly: true
+
+  # Probes
+  - it: should probe liveness on startup and while running, and readiness separately
+    template: deployment.yaml
+    asserts:
+      - isSubset:
+          path: spec.template.spec.containers[0]
+          content:
+            startupProbe:
+              httpGet:
+                path: /health/liveness
+                port: 7070
+              periodSeconds: 5
+              timeoutSeconds: 5
+              failureThreshold: 36
+              successThreshold: 1
+            livenessProbe:
+              httpGet:
+                path: /health/liveness
+                port: 7070
+              periodSeconds: 10
+              timeoutSeconds: 5
+              failureThreshold: 3
+              successThreshold: 1
+            readinessProbe:
+              httpGet:
+                path: /health/readiness
+                port: 7070
+              periodSeconds: 5
+              timeoutSeconds: 5
+              failureThreshold: 3
+              successThreshold: 1
+
+  - it: should point the probes at a custom target port
+    template: deployment.yaml
+    set:
+      service.http.targetPort: 9090
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.httpGet
+          value:
+            path: /health/liveness
+            port: 9090
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet
+          value:
+            path: /health/liveness
+            port: 9090
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet
+          value:
+            path: /health/readiness
+            port: 9090
+
+  - it: should not render liveness probe when disabled
+    template: deployment.yaml
+    set:
+      livenessProbe.enabled: false
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].livenessProbe
+      - exists:
+          path: spec.template.spec.containers[0].readinessProbe
+      - exists:
+          path: spec.template.spec.containers[0].startupProbe
+
+  - it: should not render readiness probe when disabled
+    template: deployment.yaml
+    set:
+      readinessProbe.enabled: false
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].readinessProbe
+      - exists:
+          path: spec.template.spec.containers[0].livenessProbe
+      - exists:
+          path: spec.template.spec.containers[0].startupProbe
+
+  - it: should not render startup probe when disabled
+    template: deployment.yaml
+    set:
+      startupProbe.enabled: false
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].startupProbe
+      - exists:
+          path: spec.template.spec.containers[0].livenessProbe
+      - exists:
+          path: spec.template.spec.containers[0].readinessProbe
+
+  # Security contexts
+  - it: should run as a non-root user with a read-only root filesystem by default
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext
+          value:
+            fsGroup: 101
+      - equal:
+          path: spec.template.spec.containers[0].securityContext
+          value:
+            runAsUser: 101
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+
+  - it: should not render the security contexts when disabled
+    template: deployment.yaml
+    set:
+      podSecurityContext.enabled: false
+      containerSecurityContext.enabled: false
+    asserts:
+      - notExists:
+          path: spec.template.spec.securityContext
+      - notExists:
+          path: spec.template.spec.containers[0].securityContext
+
+  # Metadata
+  - it: should apply common labels and annotations to the Deployment
+    template: deployment.yaml
+    set:
+      commonLabels:
+        custom-label: custom-value
+      commonAnnotations:
+        custom-annotation: '{{ .Release.Name }}'
+    asserts:
+      - equal:
+          path: metadata.labels
+          value:
+            app.kubernetes.io/component: sched
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/managed-by: Helm
+            app.kubernetes.io/name: sched
+            app.kubernetes.io/version: v0.134.0
+            helm.sh/chart: sched-1.2.3
+            custom-label: custom-value
+      - equal:
+          path: metadata.annotations
+          value:
+            custom-annotation: RELEASE-NAME
+
+  - it: should merge pod labels and annotations with the common ones
+    template: deployment.yaml
+    set:
+      podLabels:
+        custom-pod-label: custom-value
+      commonLabels:
+        common: label
+      podAnnotations:
+        custom-annotation: custom-value
+    asserts:
+      - equal:
+          path: spec.template.metadata.labels
+          value:
+            app.kubernetes.io/component: sched
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/managed-by: Helm
+            app.kubernetes.io/name: sched
+            app.kubernetes.io/version: v0.134.0
+            helm.sh/chart: sched-1.2.3
+            common: label
+            custom-pod-label: custom-value
+      - isSubset:
+          path: spec.template.metadata.annotations
+          content:
+            custom-annotation: custom-value
+      - exists:
+          path: spec.template.metadata.annotations["checksum/secret"]
+      - exists:
+          path: spec.template.metadata.annotations["checksum/configmap"]
+
+  - it: should render image pullSecrets
+    template: deployment.yaml
+    set:
+      image.pullSecrets:
+        - myRegistrySecret
+    asserts:
+      - equal:
+          path: spec.template.spec.imagePullSecrets
+          value:
+            - name: myRegistrySecret
+
+  # Service account
+  - it: should use the default ServiceAccount when serviceAccount.create is false and no name is set
+    template: deployment.yaml
+    set:
+      serviceAccount.create: false
+    asserts:
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: default
+
+  - it: should use the provided ServiceAccount name when serviceAccount.create is false
+    template: deployment.yaml
+    set:
+      serviceAccount.create: false
+      serviceAccount.name: my-custom-sa
+    asserts:
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: my-custom-sa
