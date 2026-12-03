@@ -75,12 +75,24 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ include "common.names.fullname" . }}
+{{- range .Values.extraEnvVarsCMs }}
+            - configMapRef:
+                name: {{ include "common.tplvalues.render" (dict "value" . "context" $) }}
+{{- end }}
+{{- range .Values.extraEnvVarsSecrets }}
+            - secretRef:
+                name: {{ include "common.tplvalues.render" (dict "value" . "context" $) }}
+{{- end }}
           env:
             - name: CONSUMPTION_DB_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ include "consumption-service.database.existingSecret.secretName" . }}
                   key: {{ include "consumption-service.database.existingSecret.secretKey" . }}
+{{- /* Same overrides as the service, so a changed CONSUMPTION_DB_URL or schema migrates where it runs */}}
+{{- with .Values.extraEnvVars }}
+            {{- include "seqera.envVars.render" (dict "value" . "context" $) | nindent 12 }}
+{{- end }}
 {{- with .Values.extraVolumeMounts }}
           volumeMounts:
             {{- include "seqera.tplvalues.render" (dict "value" . "context" $) | nindent 12 }}

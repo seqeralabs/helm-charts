@@ -163,7 +163,7 @@
         },
         "schema": {
           "default": "consumption",
-          "description": "PostgreSQL schema where the consumption service keeps its tables. The database migration\ninit container creates it when missing, so the database user needs the CREATE privilege on\nthe database",
+          "description": "PostgreSQL schema where the consumption service keeps its tables. The database migration\ninit container creates it when missing, so the database user needs the CREATE privilege on\nthe database. Can't be `public`",
           "title": "schema",
           "type": "string"
         },
@@ -207,7 +207,7 @@
       "type": "array"
     },
     "extraEnvVars": {
-      "description": "Extra environment variables to set on the consumption service pod",
+      "description": "Extra environment variables to set on the consumption service and its database migration init\ncontainer, so an override such as `CONSUMPTION_DB_URL` applies to both",
       "items": {
         "required": []
       },
@@ -215,7 +215,7 @@
       "type": "array"
     },
     "extraEnvVarsCMs": {
-      "description": "List of ConfigMaps containing extra env vars",
+      "description": "List of ConfigMaps containing extra env vars, for the service and its database migration",
       "items": {
         "required": []
       },
@@ -223,7 +223,7 @@
       "type": "array"
     },
     "extraEnvVarsSecrets": {
-      "description": "List of Secrets containing extra env vars",
+      "description": "List of Secrets containing extra env vars, for the service and its database migration",
       "items": {
         "required": []
       },

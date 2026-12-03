@@ -135,7 +135,7 @@ database:
   name: consumption
   # -- PostgreSQL schema where the consumption service keeps its tables. The database migration
   # init container creates it when missing, so the database user needs the CREATE privilege on
-  # the database
+  # the database. Can't be `public`
   # @section -- Database
   schema: consumption
   # -- PostgreSQL database username. Evaluated as a template
@@ -235,17 +235,18 @@ extraOptionsSpec: {}
 # @section -- Deployment
 extraOptionsTemplateSpec: {}
 
-# -- Extra environment variables to set on the consumption service pod
+# -- Extra environment variables to set on the consumption service and its database migration init
+# container, so an override such as `CONSUMPTION_DB_URL` applies to both
 # @section -- Deployment
 extraEnvVars: []
 # extraEnvVars:
 #   - name: "CUSTOM_ENV_VAR"
 #     value: "set-a-value-here"
 
-# -- List of ConfigMaps containing extra env vars
+# -- List of ConfigMaps containing extra env vars, for the service and its database migration
 # @section -- Deployment
 extraEnvVarsCMs: []
-# -- List of Secrets containing extra env vars
+# -- List of Secrets containing extra env vars, for the service and its database migration
 # @section -- Deployment
 extraEnvVarsSecrets: []
 

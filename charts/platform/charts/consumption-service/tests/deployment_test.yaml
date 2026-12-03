@@ -88,6 +88,37 @@ tests:
                   name: release-name-consumption-service
                   key: CONSUMPTION_DB_PASSWORD
 
+  - it: should give the migration the same extra environment as the service
+    template: deployment.yaml
+    set:
+      extraEnvVars:
+        - name: CONSUMPTION_DB_URL
+          value: jdbc:postgresql://postgres.example.com:5432/consumption?sslmode=verify-full
+      extraEnvVarsCMs:
+        - extra-config
+      extraEnvVarsSecrets:
+        - extra-secret
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[1].envFrom
+          value:
+            - configMapRef:
+                name: release-name-consumption-service
+            - configMapRef:
+                name: extra-config
+            - secretRef:
+                name: extra-secret
+      - contains:
+          path: spec.template.spec.initContainers[1].env
+          content:
+            name: CONSUMPTION_DB_URL
+            value: jdbc:postgresql://postgres.example.com:5432/consumption?sslmode=verify-full
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONSUMPTION_DB_URL
+            value: jdbc:postgresql://postgres.example.com:5432/consumption?sslmode=verify-full
+
   - it: should skip the PostgreSQL wait when it is disabled
     template: deployment.yaml
     set:

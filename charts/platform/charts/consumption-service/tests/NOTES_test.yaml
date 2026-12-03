@@ -90,3 +90,10 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "Define 'database.schema' as a lowercase PostgreSQL identifier"
+
+  - it: should fail with the public schema
+    set:
+      database.schema: public
+    asserts:
+      - failedTemplate:
+          errorPattern: "'database.schema' can't be 'public'"

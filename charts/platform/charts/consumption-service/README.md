@@ -134,7 +134,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | database.host | string | `""` | PostgreSQL database hostname. Evaluated as a template |
 | database.port | int | `5432` | PostgreSQL database port |
 | database.name | string | `"consumption"` | PostgreSQL database name. Evaluated as a template |
-| database.schema | string | `"consumption"` | PostgreSQL schema where the consumption service keeps its tables. The database migration init container creates it when missing, so the database user needs the CREATE privilege on the database |
+| database.schema | string | `"consumption"` | PostgreSQL schema where the consumption service keeps its tables. The database migration init container creates it when missing, so the database user needs the CREATE privilege on the database. Can't be `public` |
 | database.username | string | `""` | PostgreSQL database username. Evaluated as a template |
 | database.password | string | `""` | PostgreSQL database password |
 | database.existingSecretName | string | `""` | Name of an existing Secret containing credentials for the PostgreSQL database, as an alternative to the password field. Note: the Secret must already exist in the same namespace at the time of deployment |
@@ -171,9 +171,9 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | podAnnotations | object | `{}` | Additional annotations for the pod. Evaluated as a template |
 | extraOptionsSpec | object | `{}` | Extra options to place under .spec (e.g. replicas, strategy, revisionHistoryLimit, etc). Evaluated as a template |
 | extraOptionsTemplateSpec | object | `{}` | Extra options to place under .spec.template.spec (e.g. nodeSelector, affinity, restartPolicy, etc). Evaluated as a template |
-| extraEnvVars | list | `[]` | Extra environment variables to set on the consumption service pod |
-| extraEnvVarsCMs | list | `[]` | List of ConfigMaps containing extra env vars |
-| extraEnvVarsSecrets | list | `[]` | List of Secrets containing extra env vars |
+| extraEnvVars | list | `[]` | Extra environment variables to set on the consumption service and its database migration init container, so an override such as `CONSUMPTION_DB_URL` applies to both |
+| extraEnvVarsCMs | list | `[]` | List of ConfigMaps containing extra env vars, for the service and its database migration |
+| extraEnvVarsSecrets | list | `[]` | List of Secrets containing extra env vars, for the service and its database migration |
 | extraVolumes | list | `[]` | List of volumes to add to the deployment (evaluated as template). Requires setting `extraVolumeMounts` |
 | extraVolumeMounts | list | `[]` | List of volume mounts to add to the container (evaluated as template). Normally used with `extraVolumes` |
 | resources | object | `{}` | Container requests and limits for different resources like CPU or memory |
