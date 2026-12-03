@@ -348,7 +348,7 @@ tests:
           password: whatever
     asserts:
       - matchRegexRaw:
-          pattern: "NOTE: The consumption service turns on RS256 token signing"
+          pattern: "NOTE: The consumption service or sched turns on RS256 token signing"
 
   - it: should not warn about the OIDC key when one is provided
     set:
@@ -369,7 +369,67 @@ tests:
       - notMatchRegexRaw:
           pattern: "turns on RS256 token signing"
 
-  - it: should not warn about the OIDC key without the consumption service
+  - it: should warn that renders without cluster access need a stable OIDC key once sched turns on RS256
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      sched:
+        enabled: true
+    asserts:
+      - matchRegexRaw:
+          pattern: "NOTE: The consumption service or sched turns on RS256 token signing"
+
+  - it: should warn that renders without cluster access need a stable sched signing key
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      sched:
+        enabled: true
+    asserts:
+      - matchRegexRaw:
+          pattern: "set 'sched.jwt.secret' or 'sched.jwt.existingSecretName'"
+
+  - it: should not warn about the sched signing key when one is provided
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      sched:
+        enabled: true
+        jwt:
+          existingSecretName: my-sched-jwt
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "sched signing key"
+
+  - it: should not warn about the sched signing key without sched
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "sched signing key"
+
+  - it: should not warn about the OIDC key without the consumption service or sched
     set:
       platformDatabase:
         host: "whatever"

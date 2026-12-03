@@ -2,7 +2,7 @@
 
 A Helm chart to deploy Seqera Platform (also referred to as Tower) on Kubernetes.
 
-![Version: 1.1.0](https://img.shields.io/badge/Version-1.1.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v26.2.3](https://img.shields.io/badge/AppVersion-v26.2.3-informational?style=flat-square)
+![Version: 1.2.0](https://img.shields.io/badge/Version-1.2.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v26.2.3](https://img.shields.io/badge/AppVersion-v26.2.3-informational?style=flat-square)
 
 Some basic familiarity with Helm is assumed. If you are new to Helm, please refer to the [Helm documentation](https://helm.sh/docs/).
 We recommend reading through the `values.yaml` file to understand the configuration options available for the chart. Each entry is documented with `# --` comments describing its purpose and usage. Other annotations are used to automatically generate the README files and can be ignored:
@@ -48,13 +48,13 @@ To install the chart:
 
 1. Download the default values file:
    ```console
-   helm show values oci://public.cr.seqera.io/charts/platform --version 1.1.0 > values.yaml
+   helm show values oci://public.cr.seqera.io/charts/platform --version 1.2.0 > values.yaml
    ```
 2. Edit `values.yaml` to match your environment. We recommend removing entries whose defaults you don't need to override — this keeps your configuration file focused and easier to maintain across upgrades.
 3. Install the chart with the release name `my-release`:
    ```console
    helm install my-release oci://public.cr.seqera.io/charts/platform \
-     --version 1.1.0 \
+     --version 1.2.0 \
      --namespace my-namespace \
      --create-namespace \
      -f values.yaml
@@ -70,7 +70,7 @@ Charts are also published to a traditional Helm repository. This can be useful i
 helm repo add seqeralabs https://seqeralabs.github.io/helm-charts
 helm repo update
 helm install my-release seqeralabs/platform \
-  --version 1.1.0 \
+  --version 1.2.0 \
   --namespace my-namespace \
   --create-namespace \
   -f values.yaml
@@ -95,6 +95,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | file://charts/consumption-service | consumption-service | 1.x.x |
 | file://charts/mcp | mcp | 1.x.x |
 | file://charts/pipeline-optimization | pipeline-optimization | 2.x.x |
+| file://charts/sched | sched | 1.x.x |
 | file://charts/studios | studios | 1.x.x |
 | file://charts/wave | wave | 0.6.x |
 | oci://registry-1.docker.io/bitnamicharts | common | 2.x.x |
@@ -120,6 +121,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | global.waveDomain | string | `"{{ printf \"wave.%s\" .Values.global.platformExternalDomain }}"` | Domain where Wave listens. Evaluated as a template |
 | global.mcpDomain | string | `"{{ printf \"mcp.%s\" .Values.global.platformExternalDomain }}"` | Domain where Seqera MCP listens. Evaluated as a template |
 | global.agentBackendDomain | string | `"{{ printf \"ai-api.%s\" .Values.global.platformExternalDomain }}"` | Domain where the Agent Backend service listens. Evaluated as a template |
+| global.schedDomain | string | `"{{ printf \"sched.%s\" .Values.global.platformExternalDomain }}"` | Domain where sched (Seqera Intelligent Compute) listens. Platform, task VMs and the Nextflow head job in your cloud account call it, so it must be reachable from all of them. Evaluated as a template |
 
 ### Global: Ingress
 
@@ -200,7 +202,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| platform.oidcPrivateKeyBase64 | string | `""` | OIDC private key in PEM format, base64-encoded. Define the value as a String or a Secret, not both at the same time. If neither is defined, Helm generates a random private key on install and keeps the one in the chart's Secret on upgrade. Platform signs OIDC tokens with it, and every session and service token too when `consumption-service.enabled` turns on RS256 token signing: changing it invalidates those tokens. WARNING: Always explicitly set this value or use an existing secret when the chart is rendered without access to the cluster: Kustomize, Argo CD or `helm template`. Helm then cannot query the cluster to check if a secret already exists, causing it to regenerate a new random value on each render, which logs every user out once RS256 token signing is on |
+| platform.oidcPrivateKeyBase64 | string | `""` | OIDC private key in PEM format, base64-encoded. Define the value as a String or a Secret, not both at the same time. If neither is defined, Helm generates a random private key on install and keeps the one in the chart's Secret on upgrade. Platform signs OIDC tokens with it, and every session and service token too when `consumption-service.enabled` or `sched.enabled` turns on RS256 token signing: changing it invalidates those tokens. WARNING: Always explicitly set this value or use an existing secret when the chart is rendered without access to the cluster: Kustomize, Argo CD or `helm template`. Helm then cannot query the cluster to check if a secret already exists, causing it to regenerate a new random value on each render, which logs every user out once RS256 token signing is on |
 | platform.oidcPrivateKeySecretName | string | `""` | Name of an existing Secret containing the OIDC private key in PEM format, as an alternative to the base64-encoded string field. Note: the Secret must already exist in the same namespace at the time of deployment |
 | platform.oidcPrivateKeySecretKey | string | `"oidc.pem"` | Key in the existing Secret containing the OIDC private key in PEM format. Platform reads the key from the file of that name |
 | platform.oidcClientRegistrationToken | string | `""` | OIDC client registration token as a string. Used by Studios and MCP to dynamically register OAuth clients with Seqera Platform's OIDC provider. If neither this nor oidcClientRegistrationTokenSecretName is set, a random value is generated. WARNING: Always explicitly set this value or use an existing secret when using Kustomize. Auto-generated random values are incompatible with Kustomize. When upgrading releases via Kustomize, Helm cannot query the cluster to check if a secret already exists, causing it to regenerate a new random value on each upgrade |
@@ -709,6 +711,12 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | consumption-service.enabled | bool | `false` | Deploy the consumption service, which records usage and enforces budgets, and configure Platform to use it: the `consumption-service` Micronaut environment, its internal URL, RS256 token signing and budgets for every organization. Requires a PostgreSQL database. RS256 signing uses the OIDC keypair for every session and service token: if the chart is rendered without access to the cluster (Kustomize, Argo CD, `helm template`), set `platform.oidcPrivateKeyBase64` or `platform.oidcPrivateKeySecretName` first, or every render generates a new key and logs everyone out. Refer to the subchart README for more details and the full list of configuration options |
+
+### Subcharts: sched
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| sched.enabled | bool | `false` | Deploy sched, the scheduler behind Seqera Intelligent Compute, and configure Platform to use it: the `sched` Micronaut environment, sched's URL, RS256 token signing and Intelligent Compute for every workspace. Requires a PostgreSQL database and a Redis instance for sched, an Ingress for `global.schedDomain`, and a Platform release that keeps a token's audience when it refreshes it (no 26.2.x release does): with an older one, runs lose access to sched after an hour. RS256 signing uses the OIDC keypair for every session and service token: if the chart is rendered without access to the cluster (Kustomize, Argo CD, `helm template`), set `platform.oidcPrivateKeyBase64` or `platform.oidcPrivateKeySecretName`, and `sched.jwt.secret` or `sched.jwt.existingSecretName`, or every render logs everyone out and disconnects every running VM. Platform accepts only access-key AWS credentials on Intelligent Compute compute environments unless `TOWER_SCHED_ALLOW_ROLE_CREDENTIALS` is set to `true` in `backend.extraEnvVars`. Refer to the subchart README for more details and the full list of configuration options |
 
 ## Licensing
 
