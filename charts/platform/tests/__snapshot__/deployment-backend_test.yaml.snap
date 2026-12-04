@@ -225,7 +225,7 @@ should render the backend deployment with the correct checksums, labels and anno
       template:
         metadata:
           annotations:
-            checksum/configmap: 2a50b7af3cb0de2e3f53ff05c8a2921c3a68354e92594c7c0f8f483b2bc79ab2
+            checksum/configmap: f6db01c78081c1e5ba4db8c5a07887360381e9f5082c38ccae92178c1863cc7d
             checksum/secret: d3b5ca20c437b2faa4af1b549c817ee78cc2a992f86741120f01bd93a30d4873
             common-annotation-key: common-annotation-value
             pod-annotation-key: pod-annotation-value

@@ -139,6 +139,13 @@ spec:
                 secretKeyRef:
                   name: {{ include "platform.oidcToken.secretName" . }}
                   key: {{ include "platform.oidcToken.secretKey" . }}
+{{- if (index .Values "consumption-service" "enabled") }}
+            - name: TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "platform.seqeraAiBackendClient.secretName" . }}
+                  key: {{ include "platform.seqeraAiBackendClient.secretKey" . }}
+{{- end }}
             - name: NXF_HOME
               value: "/var/cache/tower/"
             - name: NXF_PLUGINS_DIR

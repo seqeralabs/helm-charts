@@ -2,7 +2,7 @@
 
 Backend service for Seqera CLI AI capabilities
 
-![Version: 1.7.0](https://img.shields.io/badge/Version-1.7.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 2.5.0](https://img.shields.io/badge/AppVersion-2.5.0-informational?style=flat-square)
+![Version: 1.8.0](https://img.shields.io/badge/Version-1.8.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 2.11.0](https://img.shields.io/badge/AppVersion-2.11.0-informational?style=flat-square)
 
 Some basic familiarity with Helm is assumed. If you are new to Helm, please refer to the [Helm documentation](https://helm.sh/docs/).
 We recommend reading through the `values.yaml` file to understand the configuration options available for the chart. Each entry is documented with `# --` comments describing its purpose and usage. Other annotations are used to automatically generate the README files and can be ignored:
@@ -39,7 +39,7 @@ The following capabilities are **optional** and disabled when their provider is 
 
 The Helm chart comes with several requirement checks that will validate the provided configuration before proceeding with the installation.
 
-By default the chart selects the application images defined in the `appVersion` field of the `Chart.yaml` file, currently set as `2.5.0`.
+By default the chart selects the application images defined in the `appVersion` field of the `Chart.yaml` file, currently set as `2.11.0`.
 
 When a sensitive value is required (e.g. the database password, the Seqera license key), you can either provide it directly in the values file or reference an existing Kubernetes Secret containing the value. The key names to use in the provided Secret are specified in the values file comments.
 Sensitive values provided as plain text by the user are always stored in a Kubernetes Secret created by the chart. When an external Secret is used instead, the chart instructs the components to read the sensitive value from the external Secret directly, without further storing copies of the sensitive value in the chart-created Secret.
@@ -51,13 +51,13 @@ To install the chart:
 
 1. Download the default values file:
    ```console
-   helm show values oci://public.cr.seqera.io/charts/agent-backend --version 1.7.0 > values.yaml
+   helm show values oci://public.cr.seqera.io/charts/agent-backend --version 1.8.0 > values.yaml
    ```
 2. Edit `values.yaml` to match your environment. We recommend removing entries whose defaults you don't need to override — this keeps your configuration file focused and easier to maintain across upgrades.
 3. Install the chart with the release name `my-release`:
    ```console
    helm install my-release oci://public.cr.seqera.io/charts/agent-backend \
-     --version 1.7.0 \
+     --version 1.8.0 \
      --namespace my-namespace \
      --create-namespace \
      -f values.yaml
@@ -73,7 +73,7 @@ Charts are also published to a traditional Helm repository. This can be useful i
 helm repo add seqeralabs https://seqeralabs.github.io/helm-charts
 helm repo update
 helm install my-release seqeralabs/agent-backend \
-  --version 1.7.0 \
+  --version 1.8.0 \
   --namespace my-namespace \
   --create-namespace \
   -f values.yaml
@@ -201,6 +201,25 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | redis.password | string | `""` | Redis password |
 | redis.existingSecretName | string | `""` | Name of an existing Secret containing the Redis password, as an alternative to the password field. Note: the Secret must already exist in the same namespace at the time of deployment |
 | redis.existingSecretKey | string | `"AGENT_BACKEND_REDIS_PASSWORD"` | Key in the existing Secret containing the Redis password |
+
+### Consumption Service
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| consumption.enabled | bool | `false` | Send Seqera AI usage records, metering events and budget checks to the consumption service, and read organization credits from it. When false, `CONSUMPTION_ENABLED` is set to `false` and the other values in this section are ignored |
+| consumption.apiUrl | string | `""` | URL of the consumption service. Evaluated as a template. Takes precedence over `consumption.apiUrlConfigMapName` |
+| consumption.apiUrlConfigMapName | string | `""` | Name of an existing ConfigMap holding the consumption service URL, as an alternative to `consumption.apiUrl`. Evaluated as a template. When deployed via the platform parent chart, this is the Platform backend ConfigMap, so the URL follows the `consumption-service` subchart's name and port. Note: the ConfigMap must already exist in the same namespace at the time of deployment |
+| consumption.apiUrlConfigMapKey | string | `"CONSUMPTION_API_URL"` | Key in the existing ConfigMap holding the consumption service URL |
+| consumption.clientSecret | string | `""` | Secret of Platform's `seqera_ai_backend` OAuth client, as a string. The agent backend exchanges it with Platform for the tokens it presents to the consumption service, so it must match one of the secrets in Platform's `TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS`. When deployed via the platform parent chart, this is read automatically from the Platform backend Secret, so it should not be set in that case |
+| consumption.existingSecretName | string | `""` | Name of an existing Secret containing the `seqera_ai_backend` client secret, as an alternative to the string field. Evaluated as a template. Note: the Secret must already exist in the same namespace at the time of deployment |
+| consumption.existingSecretKey | string | `"CONSUMPTION_CLIENT_SECRET"` | Key in the existing Secret containing the `seqera_ai_backend` client secret |
+
+### Platform Service Token
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| platform.jwksUrl | string | `"{{ printf \"http://%s:%s/.well-known/jwks.json\" (tpl .Values.global.platformServiceAddress .) (toString .Values.global.platformServicePort) }}"` | Seqera Platform's JWKS endpoint, used to verify the service token Platform signs for the agent backend. Platform's telemetry sends it to read each organization's AI usage report. Set together with `platform.issuers`, or leave both empty to refuse the token. Evaluated as a template |
+| platform.issuers | string | `"{{ printf \"https://%s/api\" (tpl .Values.global.platformExternalDomain .) }}"` | Seqera Platform's OIDC issuer, as declared in its `/.well-known/openid-configuration`. The agent backend only accepts Platform's service token with this `iss` claim. Comma-separated when Platform has several. Evaluated as a template |
 
 ### Token Encryption Key
 

@@ -1,0 +1,45 @@
+{{/*
+ Copyright (c) 2026 Seqera Labs
+ All rights reserved.
+
+ SPDX-License-Identifier: Apache-2.0
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+*/}}
+
+{{- $commonLabels := include "common.labels.standard" (dict "customLabels" .Values.commonLabels "context" $) | fromYaml -}}
+{{- $mergedLabels := include "common.tplvalues.merge" (dict "values" (list .Values.configMapLabels $commonLabels) "context" .) -}}
+{{- $labels := include "common.tplvalues.render" (dict "value" $mergedLabels "context" $) -}}
+{{- $mergedAnnotations := include "common.tplvalues.merge" (dict "values" (list .Values.configMapAnnotations .Values.commonAnnotations) "context" .) -}}
+{{- $annotations := include "common.tplvalues.render" (dict "value" $mergedAnnotations "context" $) -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "common.names.fullname" . }}
+  namespace: {{ include "common.names.namespace" . | quote }}
+  labels: {{- $labels | nindent 4 }}
+  annotations: {{- $annotations | nindent 4 }}
+data:
+  MICRONAUT_ENVIRONMENTS: {{ include "consumption-service.micronautEnvs" . }}
+  # Pin the Micronaut server port explicitly so it can't be silently overridden by the
+  # property default in a later-applied Micronaut environment (env precedence is order-sensitive).
+  MICRONAUT_SERVER_PORT: {{ tpl (toString .Values.service.http.targetPort) . | quote }}
+
+  CONSUMPTION_DB_URL: {{ include "consumption-service.database.url" . | quote }}
+  CONSUMPTION_DB_USER: {{ tpl .Values.database.username . | quote }}
+  # On MySQL and MariaDB a schema is a database: the service qualifies its SQL with the one it connects to
+  CONSUMPTION_DB_SCHEMA: {{ include "consumption-service.database.name" . | quote }}
+
+  PLATFORM_JWKS_URL: {{ tpl .Values.platform.jwksUrl . | quote }}
+  PLATFORM_JWKS_CACHE_EXPIRATION: {{ .Values.platform.jwksCacheExpiration | toString | quote }}
+  PLATFORM_JWT_ISSUERS: {{ tpl .Values.platform.issuers . | quote }}

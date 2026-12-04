@@ -1,0 +1,127 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+#
+# Copyright (c) 2026 Seqera Labs
+# All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: test consumption-service NOTES
+templates:
+  - NOTES.txt
+chart:
+  version: 1.2.3
+  appVersion: "v9.9.9"
+set:
+  global.platformServiceAddress: platform-backend
+  global.platformServicePort: 8080
+  database.host: mysql.example.com
+  database.username: consumption_user
+  database.password: s3cret
+tests:
+  - it: should render the release notes with valid values
+    asserts:
+      - matchRegexRaw:
+          pattern: "Thank you for installing Consumption-Service!"
+
+  - it: should fail without the Platform Service address
+    set:
+      global.platformServiceAddress: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the Seqera Platform Service address at 'global.platformServiceAddress'"
+
+  - it: should fail without the Platform Service port
+    set:
+      global.platformServicePort: null
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the Seqera Platform Service port at 'global.platformServicePort'"
+
+  - it: should fail without the database host
+    set:
+      database.host: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the consumption service database host at 'database.host'"
+
+  - it: should fail without the database name
+    set:
+      database.name: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the consumption service database name at 'database.name'"
+
+  - it: should fail without the database username
+    set:
+      database.username: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the consumption service database username at 'database.username'"
+
+  - it: should fail without a database password or existing Secret
+    set:
+      database.password: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the consumption service database password at 'database.password'"
+
+  - it: should fail with both a database password and an existing Secret
+    set:
+      database.existingSecretName: my-db-secret
+    asserts:
+      - failedTemplate:
+          errorPattern: "Either provide 'database.password' or an existing secret name in 'database.existingSecretName', but not both."
+
+  - it: should fail with a database name the service can't name in its SQL
+    set:
+      database.name: consumption-db
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define 'database.name' as a plain identifier \\(letters, digits and underscores, not starting with a digit\\): the consumption service names it in its SQL"
+
+  - it: should accept a database name rendered from a template
+    set:
+      database.name: '{{ printf "%s_consumption" "seqera" }}'
+    asserts:
+      - matchRegexRaw:
+          pattern: "Thank you for installing Consumption-Service!"
+
+
+  - it: should fail with another database's Micronaut environment
+    set:
+      micronautEnvironments:
+        - postgres
+    asserts:
+      - failedTemplate:
+          errorPattern: "Remove 'postgres' from 'micronautEnvironments': the consumption service runs on one database, and 'database.dialect' already activates 'mysql'"
+
+  - it: should fail with the mysql environment on MariaDB
+    set:
+      database.dialect: mariadb
+      micronautEnvironments:
+        - prometheus
+        - mysql
+    asserts:
+      - failedTemplate:
+          errorPattern: "Remove 'mysql' from 'micronautEnvironments': the consumption service runs on one database, and 'database.dialect' already activates 'mariadb'"
+
+  - it: should accept the database's own Micronaut environment listed again
+    set:
+      micronautEnvironments:
+        - mysql
+        - prometheus
+    asserts:
+      - matchRegexRaw:
+          pattern: "Thank you for installing Consumption-Service!"

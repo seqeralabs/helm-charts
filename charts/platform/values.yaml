@@ -287,11 +287,14 @@ platform:
   licenseSecretKey: ""
 
   # -- OIDC private key in PEM format, base64-encoded. Define the value as a String or a Secret, not
-  # both at the same time. If neither is defined, Helm generates a random private key.
-  # WARNING: Always explicitly set this value or use an existing secret when using Kustomize.
-  # Auto-generated random values are incompatible with Kustomize. When upgrading releases via
-  # Kustomize, Helm cannot query the cluster to check if a secret already exists, causing it to
-  # regenerate a new random value on each upgrade
+  # both at the same time. If neither is defined, Helm generates a random private key on install and
+  # keeps the one in the chart's Secret on upgrade. Platform signs OIDC tokens with it, and every
+  # session and service token too when `consumption-service.enabled` turns on RS256 token signing:
+  # changing it invalidates those tokens.
+  # WARNING: Always explicitly set this value or use an existing secret when the chart is rendered
+  # without access to the cluster: Kustomize, Argo CD or `helm template`. Helm then cannot query
+  # the cluster to check if a secret already exists, causing it to regenerate a new random value
+  # on each render, which logs every user out once RS256 token signing is on
   # @section -- Platform: OIDC
   oidcPrivateKeyBase64: ""
   # -- Name of an existing Secret containing the OIDC private key in PEM format, as an alternative
@@ -299,10 +302,38 @@ platform:
   # the time of deployment
   # @section -- Platform: OIDC
   oidcPrivateKeySecretName: ""
-  # -- Key in the existing Secret containing the OIDC private key in PEM format
+  # -- Key in the existing Secret containing the OIDC private key in PEM format. Platform reads the
+  # key from the file of that name
   # @default -- `"oidc.pem"`
   # @section -- Platform: OIDC
   oidcPrivateKeySecretKey: ""
+
+  # -- Secret of the `seqera_ai_backend` OAuth client, as a string. The Seqera AI backend exchanges
+  # it with Platform for the tokens it presents to the consumption service. Only used when
+  # `consumption-service.enabled` is true. If neither this nor
+  # seqeraAiBackendClientSecretSecretName is set, a random value is generated. Each secret must be
+  # at least 32 characters from `A-Z`, `a-z`, `0-9`, `_` and `-`. Comma-separate several to rotate:
+  # Platform accepts all of them, and the chart gives the agent backend the first. To rotate with
+  # no downtime, set `old,new`, then `new,old`, then `new`, upgrading after each step. The agent
+  # backend reads its secret only at start and the upgrade doesn't restart it, so after the second
+  # step run `kubectl rollout restart` on its Deployment and let it finish before the third.
+  # WARNING: Always explicitly set this value or use an existing secret when using Kustomize.
+  # Auto-generated random values are incompatible with Kustomize. When upgrading releases via
+  # Kustomize, Helm cannot query the cluster to check if a secret already exists, causing it to
+  # regenerate a new random value on each upgrade
+  # @section -- Platform: Seqera AI Backend Client
+  seqeraAiBackendClientSecret: ""
+  # -- Name of an existing Secret containing the `seqera_ai_backend` client secret, as an
+  # alternative to the string field. Platform reads the comma-separated secrets it accepts from it.
+  # The agent backend needs a single one: point `agent-backend.consumption.existingSecretName` and
+  # `agent-backend.consumption.existingSecretKey` at a key that holds it, or the install fails.
+  # Note: the Secret must already exist in the same namespace at the time of deployment
+  # @section -- Platform: Seqera AI Backend Client
+  seqeraAiBackendClientSecretSecretName: ""
+  # -- Key in the existing Secret containing the `seqera_ai_backend` client secret
+  # @default -- `"TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS"`
+  # @section -- Platform: Seqera AI Backend Client
+  seqeraAiBackendClientSecretSecretKey: ""
 
   # -- OIDC client registration token as a string. Used by Studios and MCP to dynamically register
   # OAuth clients with Seqera Platform's OIDC provider. If neither this nor
@@ -1738,3 +1769,44 @@ agent-backend:
   # more details and the full list of configuration options
   # @section -- Subcharts: Agent Backend
   enabled: true
+  consumption:
+    # -- Send Seqera AI usage, metering and budget checks to the consumption service. Requires
+    # `consumption-service.enabled`
+    # @section -- Subcharts: Agent Backend
+    enabled: false
+    # -- URL of the consumption service. When empty, the agent backend reads it from the Platform
+    # ConfigMap below, where the chart renders it from the consumption-service subchart's
+    # name and port. Evaluated as a template inside the agent-backend subchart
+    # @section -- Subcharts: Agent Backend
+    apiUrl: ""
+    # -- Name of the ConfigMap the agent backend reads the consumption service URL from, when
+    # `agent-backend.consumption.apiUrl` is empty. Defaults to the ConfigMap Platform's backend and
+    # cron share. Evaluated as a template inside the agent-backend subchart
+    # @section -- Subcharts: Agent Backend
+    apiUrlConfigMapName: '{{ printf "%s-shared-backend-cron" (include "common.names.dependency.fullname" (dict "chartName" "platform" "chartValues" .Values "context" .)) | lower }}'
+    # -- Key in that ConfigMap holding the consumption service URL
+    # @section -- Subcharts: Agent Backend
+    apiUrlConfigMapKey: "CONSUMPTION_SERVICE_INTERNAL_URL"
+    # -- Name of the existing Secret containing the single `seqera_ai_backend` client secret the
+    # agent backend presents. Defaults to the Platform backend Secret, where the chart stores the
+    # first of Platform's secrets. With `platform.seqeraAiBackendClientSecretSecretName`, point it
+    # at your own Secret. Evaluated as a template
+    # @section -- Subcharts: Agent Backend
+    existingSecretName: '{{ printf "%s-backend" (include "common.names.dependency.fullname" (dict "chartName" "platform" "chartValues" .Values "context" .)) | lower }}'
+    # -- Key in the existing Secret containing that single client secret. The agent backend
+    # presents it as is, so it must not be a comma-separated list
+    # @section -- Subcharts: Agent Backend
+    existingSecretKey: "CONSUMPTION_CLIENT_SECRET"
+
+consumption-service:
+  # -- Deploy the consumption service, which records usage and enforces budgets, and configure
+  # Platform to use it: the `consumption-service` Micronaut environment, its internal URL, RS256
+  # token signing and budgets for every organization. Requires a MySQL or MariaDB database of its
+  # own, which can be on Platform's database server: see `consumption-service.database`. RS256
+  # signing uses the OIDC keypair for every session and service token: if the chart is rendered
+  # without access to the cluster (Kustomize, Argo CD, `helm template`), set
+  # `platform.oidcPrivateKeyBase64` or `platform.oidcPrivateKeySecretName` first, or every render
+  # generates a new key and logs everyone out. Refer to the subchart README for more details and
+  # the full list of configuration options
+  # @section -- Subcharts: Consumption Service
+  enabled: false

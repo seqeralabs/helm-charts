@@ -218,6 +218,63 @@
       "title": "configMapLabels",
       "type": "object"
     },
+    "consumption": {
+      "properties": {
+        "apiUrl": {
+          "default": "",
+          "description": "URL of the consumption service. Evaluated as a template. Takes precedence over\n`consumption.apiUrlConfigMapName`",
+          "title": "apiUrl",
+          "type": "string"
+        },
+        "apiUrlConfigMapKey": {
+          "default": "",
+          "description": "Key in the existing ConfigMap holding the consumption service URL",
+          "title": "apiUrlConfigMapKey",
+          "type": "string"
+        },
+        "apiUrlConfigMapName": {
+          "default": "",
+          "description": "Name of an existing ConfigMap holding the consumption service URL, as an alternative to\n`consumption.apiUrl`. Evaluated as a template. When deployed via the platform parent chart, this\nis the Platform backend ConfigMap, so the URL follows the `consumption-service` subchart's name\nand port. Note: the ConfigMap must already exist in the same namespace at the time of deployment",
+          "title": "apiUrlConfigMapName",
+          "type": "string"
+        },
+        "clientSecret": {
+          "default": "",
+          "description": "Secret of Platform's `seqera_ai_backend` OAuth client, as a string. The agent backend\nexchanges it with Platform for the tokens it presents to the consumption service, so it must\nmatch one of the secrets in Platform's `TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS`. When\ndeployed via the platform parent chart, this is read automatically from the Platform backend\nSecret, so it should not be set in that case",
+          "title": "clientSecret",
+          "type": "string"
+        },
+        "enabled": {
+          "default": false,
+          "description": "Send Seqera AI usage records, metering events and budget checks to the consumption\nservice, and read organization credits from it. When false, `CONSUMPTION_ENABLED` is set to\n`false` and the other values in this section are ignored",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "existingSecretKey": {
+          "default": "",
+          "description": "Key in the existing Secret containing the `seqera_ai_backend` client secret",
+          "title": "existingSecretKey",
+          "type": "string"
+        },
+        "existingSecretName": {
+          "default": "",
+          "description": "Name of an existing Secret containing the `seqera_ai_backend` client secret, as an\nalternative to the string field. Evaluated as a template. Note: the Secret must already exist\nin the same namespace at the time of deployment",
+          "title": "existingSecretName",
+          "type": "string"
+        }
+      },
+      "required": [
+        "enabled",
+        "apiUrl",
+        "apiUrlConfigMapName",
+        "apiUrlConfigMapKey",
+        "clientSecret",
+        "existingSecretName",
+        "existingSecretKey"
+      ],
+      "title": "consumption",
+      "type": "object"
+    },
     "containerSecurityContext": {
       "description": "Configure Container Security Context.\nRef: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-container",
       "properties": {
@@ -1306,6 +1363,28 @@
       "title": "logLevel",
       "type": "string"
     },
+    "platform": {
+      "properties": {
+        "issuers": {
+          "default": "{{ printf \"https://%s/api\" (tpl .Values.global.platformExternalDomain .) }}",
+          "description": "Seqera Platform's OIDC issuer, as declared in its `/.well-known/openid-configuration`.\nThe agent backend only accepts Platform's service token with this `iss` claim. Comma-separated\nwhen Platform has several. Evaluated as a template",
+          "title": "issuers",
+          "type": "string"
+        },
+        "jwksUrl": {
+          "default": "{{ printf \"http://%s:%s/.well-known/jwks.json\" (tpl .Values.global.platformServiceAddress .) (toString .Values.global.platformServicePort) }}",
+          "description": "Seqera Platform's JWKS endpoint, used to verify the service token Platform signs for the\nagent backend. Platform's telemetry sends it to read each organization's AI usage report. Set\ntogether with `platform.issuers`, or leave both empty to refuse the token. Evaluated as a\ntemplate",
+          "title": "jwksUrl",
+          "type": "string"
+        }
+      },
+      "required": [
+        "jwksUrl",
+        "issuers"
+      ],
+      "title": "platform",
+      "type": "object"
+    },
     "podAnnotations": {
       "description": "Additional annotations for the pod. Evaluated as a template",
       "required": [],
@@ -1731,6 +1810,8 @@
     "anthropic",
     "database",
     "redis",
+    "consumption",
+    "platform",
     "tokenEncryptionKey",
     "tokenEncryptionKeyExistingSecretName",
     "tokenEncryptionKeyExistingSecretKey",

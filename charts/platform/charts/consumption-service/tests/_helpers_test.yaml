@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+#
+# Copyright (c) 2026 Seqera Labs
+# All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: test consumption-service helpers
+templates:
+  - configmap.yaml
+  - deployment.yaml
+  - secret.yaml
+chart:
+  version: 1.2.3
+  appVersion: "v9.9.9"
+set:
+  global.platformServiceAddress: platform-backend
+  global.platformServicePort: 8080
+  database.host: mysql.example.com
+  database.username: consumption_user
+  database.password: s3cret
+tests:
+  - it: should evaluate the Platform service address in the default JWKS URL
+    template: configmap.yaml
+    set:
+      global.platformServiceAddress: '{{ printf "%s-platform-backend" .Release.Name }}'
+      global.platformServicePort: "8081"
+    asserts:
+      - equal:
+          path: data.PLATFORM_JWKS_URL
+          value: "http://RELEASE-NAME-platform-backend:8081/.well-known/jwks.json"
+
+  - it: should evaluate the Platform domain in the default issuers
+    template: configmap.yaml
+    set:
+      global.platformExternalDomain: '{{ printf "seqera.%s" "example.org" }}'
+    asserts:
+      - equal:
+          path: data.PLATFORM_JWT_ISSUERS
+          value: "https://seqera.example.org/api"
+
+  - it: should name the generated service account after the release
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: release-name-consumption-service-sa
+
+  - it: should use a custom service account name
+    template: deployment.yaml
+    set:
+      serviceAccount.name: my-sa
+    asserts:
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: my-sa
+
+  - it: should use the default service account when none is created or named
+    template: deployment.yaml
+    set:
+      serviceAccount.create: false
+    asserts:
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: default

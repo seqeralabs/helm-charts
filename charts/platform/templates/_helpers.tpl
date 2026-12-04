@@ -87,6 +87,10 @@ Build the backend micronaut envs list: add envs if features are requested in oth
   {{- if (index .Values "pipeline-optimization" "enabled") -}}
 {{- $list = append $list "groundswell" -}}
   {{- end -}}
+  {{- /* Add consumption-service to the list of microenvs if the consumption service is enabled. */}}
+  {{- if (index .Values "consumption-service" "enabled") -}}
+{{- $list = append $list "consumption-service" -}}
+  {{- end -}}
 {{- uniq $list | join "," | quote -}}
 {{- end -}}
 
@@ -101,6 +105,10 @@ Build the cron micronaut envs list: add envs if features are requested in other 
   {{/* Add wave to the list of microenvs if waveServerUrl is defined. */}}
   {{- if tpl .Values.platform.waveServerUrl $ -}}
 {{- $list = append $list "wave" -}}
+  {{- end -}}
+  {{- /* Add consumption-service to the list of microenvs if the consumption service is enabled. */}}
+  {{- if (index .Values "consumption-service" "enabled") -}}
+{{- $list = append $list "consumption-service" -}}
   {{- end -}}
 {{- uniq $list | join "," | quote -}}
 {{- end -}}
@@ -319,6 +327,34 @@ Return the name of the secret containing the OIDC client registration token.
 {{- end -}}
 
 {{/*
+Return the name of the secret containing the `seqera_ai_backend` OAuth client secret.
+*/}}
+{{- define "platform.seqeraAiBackendClient.existingSecret" -}}
+  {{- printf "%s" (tpl .Values.platform.seqeraAiBackendClientSecretSecretName $) -}}
+{{- end -}}
+{{- define "platform.seqeraAiBackendClient.secretName" -}}
+  {{- include "platform.seqeraAiBackendClient.existingSecret" . | default (printf "%s-backend" (include "common.names.fullname" .)) -}}
+{{- end -}}
+{{- define "platform.seqeraAiBackendClient.secretKey" -}}
+  {{- if (include "platform.seqeraAiBackendClient.existingSecret" .) -}}
+    {{- printf "%s" (tpl .Values.platform.seqeraAiBackendClientSecretSecretKey $) | default "TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS" -}}
+  {{- else -}}
+    {{- printf "TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS" -}}
+  {{- end -}}
+{{- end -}}
+
+{{/*
+Return the URL Platform reaches the consumption-service subchart at.
+*/}}
+{{- define "platform.consumptionService.url" -}}
+  {{- $consumptionService := index .Values "consumption-service" -}}
+  {{- printf "http://%s:%s"
+  (include "common.names.dependency.fullname" (dict "chartName" "consumption-service" "chartValues" $consumptionService "context" $) | lower)
+  (tpl ($consumptionService.service.http.port | toString) .)
+  -}}
+{{- end -}}
+
+{{/*
 Return the name of the secret containing the OIDC private key.
 */}}
 {{- define "platform.oidc.existingSecret" -}}
@@ -327,6 +363,25 @@ Return the name of the secret containing the OIDC private key.
 {{- define "studios.oidcPrivateKeySecretName" -}}
   {{- include "platform.oidc.existingSecret" $ | default (printf "%s-backend" (include "common.names.fullname" .)) -}}
 {{- end -}}
+{{/*
+Return the base64-encoded OIDC private key for the chart's Secret.
+Priority: 1) user-provided value, 2) the key already in the chart's Secret, 3) a new key.
+Reusing the deployed key keeps tokens valid across upgrades: Platform signs OIDC tokens with it,
+and every session and service token too when RS256 token signing is on.
+*/}}
+{{- define "platform.oidc.privateKey.value" -}}
+  {{- if .Values.platform.oidcPrivateKeyBase64 -}}
+    {{- .Values.platform.oidcPrivateKeyBase64 -}}
+  {{- else -}}
+    {{- $secretData := (lookup "v1" "Secret" (include "common.names.namespace" .) (printf "%s-backend" (include "common.names.fullname" .))).data -}}
+    {{- if and $secretData (hasKey $secretData "oidc.pem") -}}
+      {{- index $secretData "oidc.pem" -}}
+    {{- else -}}
+      {{- genPrivateKey "rsa" | trim | b64enc -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
 {{- define "platform.oidc.secretKey" -}}
   {{- if (include "platform.oidc.existingSecret" .) -}}
     {{- printf "%s" (tpl .Values.platform.oidcPrivateKeySecretKey $) | default "oidc.pem" -}}

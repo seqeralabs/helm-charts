@@ -5,6 +5,33 @@ All notable changes to this chart will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-11-27
+
+### Added
+
+- `consumption` values to send Seqera AI usage records, metering events and budget checks to the
+  consumption service: `consumption.enabled`, its URL at `consumption.apiUrl` or in an existing
+  ConfigMap at `consumption.apiUrlConfigMapName` / `consumption.apiUrlConfigMapKey`, and the
+  `seqera_ai_backend` client secret at `consumption.clientSecret` or
+  `consumption.existingSecretName` / `consumption.existingSecretKey`. When deployed through the
+  parent `platform` chart, the URL is read from the Platform ConfigMap that holds the consumption
+  service's, and the secret from the one Platform generates. The URL and the secret go to the
+  migrations init container too, since the migrations load the same settings, which refuse
+  consumption without them.
+- `platform.jwksUrl` and `platform.issuers`, rendered as `PLATFORM_JWKS_URL` and
+  `PLATFORM_JWT_ISSUERS`, so the agent backend accepts the service token Platform signs for it.
+  Platform's telemetry uses it to read each organization's AI usage report. They default to
+  Platform's in-cluster JWKS endpoint and public issuer; leave both empty to refuse the token. Needs
+  an agent backend that reads them (seqeralabs/portal#1826) and Platform signing with RS256.
+
+### Changed
+
+- Updated `appVersion` to `2.11.0`, the first agent backend that can send usage to the
+  consumption service.
+- `CONSUMPTION_ENABLED` is now always set, to `false` unless `consumption.enabled` is true. The
+  agent backend refuses to start with consumption on and no URL or client secret, so the chart
+  states the setting instead of leaving it to the image default.
+
 ## [1.7.0] - 2026-10-30
 
 ### Changed

@@ -83,7 +83,16 @@ data:
   TOWER_DB_MAX_POOL_SIZE: {{ .Values.platformDatabase.maxPoolSize | toString | quote }}
   TOWER_DB_MIN_POOL_SIZE: {{ .Values.platformDatabase.minPoolSize | toString | quote }}
 
-  TOWER_OIDC_PEM_PATH: /data/certs/oidc.pem
+  # The key's Secret is mounted at /data/certs, one file per key
+  TOWER_OIDC_PEM_PATH: {{ printf "/data/certs/%s" (include "platform.oidc.secretKey" .) | quote }}
+{{- if (index .Values "consumption-service" "enabled") }}
+  CONSUMPTION_SERVICE_INTERNAL_URL: {{ include "platform.consumptionService.url" . | quote }}
+  # The consumption service only accepts RS256 tokens, verified against Platform's JWKS
+  TOWER_AUTH_TOKEN_SIGNING_RS256_ENABLED: "true"
+  # Empty enables budgets for every organization: override it in backend.extraEnvVars and
+  # cron.extraEnvVars with a comma-separated list of organization IDs to restrict them
+  TOWER_BUDGETS_ALLOWED_ORGANIZATIONS: ""
+{{- end }}
 {{- if (index .Values "agent-backend" "enabled") }}
   TOWER_AUTH_COOKIE_DOMAIN: {{ printf ".%s" .Values.global.platformExternalDomain | quote }}
   TOWER_AGENT_BACKEND_URL: {{ printf "https://%s" (tpl .Values.global.agentBackendDomain $) | quote }}

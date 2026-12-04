@@ -19,6 +19,9 @@ dependencies:
   version: 1.2.0
 - name: agent-backend
   repository: file://charts/agent-backend
-  version: 1.7.0
-digest: sha256:54908755655bda2fdac8f0a3b1e48cce3220a34977ed83283e15d3ebcd5725c1
-generated: "2026-10-30T16:01:25.453706765+01:00"
+  version: 1.8.0
+- name: consumption-service
+  repository: file://charts/consumption-service
+  version: 1.0.0
+digest: sha256:b967f53123559055fc2e72e22d499714c4a3877d1cb91a76b9371af452398f42
+generated: "2026-12-03T10:46:15.692485+01:00"
