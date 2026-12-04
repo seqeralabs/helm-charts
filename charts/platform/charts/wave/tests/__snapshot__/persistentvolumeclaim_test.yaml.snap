@@ -1,0 +1,41 @@
+should render one PersistentVolumeClaim per namespace:
+  1: |
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      labels:
+        app.kubernetes.io/instance: RELEASE-NAME
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: wave
+        app.kubernetes.io/version: v1.32.4
+        helm.sh/chart: wave-1.2.3
+      name: release-name-wave-build
+      namespace: NAMESPACE
+    spec:
+      accessModes:
+        - ReadWriteMany
+      resources:
+        requests:
+          storage: 500Gi
+      storageClassName: ""
+      volumeName: NAMESPACE-release-name-wave-build
+  2: |
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      labels:
+        app.kubernetes.io/instance: RELEASE-NAME
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: wave
+        app.kubernetes.io/version: v1.32.4
+        helm.sh/chart: wave-1.2.3
+      name: release-name-wave-build
+      namespace: NAMESPACE-build
+    spec:
+      accessModes:
+        - ReadWriteMany
+      resources:
+        requests:
+          storage: 500Gi
+      storageClassName: ""
+      volumeName: NAMESPACE-release-name-wave-build-1

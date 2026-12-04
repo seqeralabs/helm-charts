@@ -14,6 +14,218 @@
       "title": "args",
       "type": "array"
     },
+    "blobCache": {
+      "description": "Wave blob cache features",
+      "properties": {
+        "accessKey": {
+          "default": "",
+          "description": "Access key of the blob cache bucket. Wave requires static credentials for the blob cache: IAM\nbased authentication (IRSA or EKS Pod Identity) is not supported yet. Stored in a Secret created\nby the chart. Required when the blob cache is enabled, unless `existingSecretName` is set",
+          "title": "accessKey",
+          "type": "string"
+        },
+        "bucket": {
+          "default": "",
+          "description": "Name of the S3 bucket (without `s3://`) where Wave stores the blob cache. Required when the blob\ncache is enabled",
+          "title": "bucket",
+          "type": "string"
+        },
+        "enabled": {
+          "default": false,
+          "description": "Enable blob cache features in Wave (requires `build.enabled`)",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "endpoint": {
+          "default": "",
+          "description": "Custom S3 endpoint, for S3-compatible storage. Optional",
+          "title": "endpoint",
+          "type": "string"
+        },
+        "existingSecretAccessKeyKey": {
+          "default": "",
+          "description": "Key in the existing Secret containing the access key",
+          "title": "existingSecretAccessKeyKey",
+          "type": "string"
+        },
+        "existingSecretName": {
+          "default": "",
+          "description": "Name of an existing Secret containing the blob cache credentials, as an alternative to\n`accessKey` and `secretKey`. Note: the Secret must already exist in the same namespace at the\ntime of deployment. Evaluated as a template",
+          "title": "existingSecretName",
+          "type": "string"
+        },
+        "existingSecretSecretKeyKey": {
+          "default": "",
+          "description": "Key in the existing Secret containing the secret key",
+          "title": "existingSecretSecretKeyKey",
+          "type": "string"
+        },
+        "region": {
+          "default": "",
+          "description": "AWS region of the blob cache bucket. Required when the blob cache is enabled",
+          "title": "region",
+          "type": "string"
+        },
+        "secretKey": {
+          "default": "",
+          "description": "Secret key of the blob cache bucket. Stored in a Secret created by the chart. Required when the\nblob cache is enabled, unless `existingSecretName` is set",
+          "title": "secretKey",
+          "type": "string"
+        }
+      },
+      "required": [
+        "enabled",
+        "bucket",
+        "region",
+        "endpoint",
+        "accessKey",
+        "secretKey",
+        "existingSecretName",
+        "existingSecretAccessKeyKey",
+        "existingSecretSecretKeyKey"
+      ],
+      "title": "blobCache",
+      "type": "object"
+    },
+    "build": {
+      "description": "Wave build features (on-demand container builds), which require additional AWS infrastructure\n(Amazon EKS, Amazon EFS, Amazon ECR, Amazon S3, a dedicated build node group, etc). Disabled by\ndefault. See https://docs.seqera.io/wave/install/aws-build for the infrastructure requirements.",
+      "properties": {
+        "awsEfsAccessPointId": {
+          "default": "",
+          "description": "Id of an EFS access point (`fsap-...`) of `build.awsEfsId` to mount instead of the root of the\nfile system. Recommended: the root of a new EFS file system is owned by root with mode 755, but\nWave runs as UID 101 and can't write to it (builds fail with \"Permission denied\"). Create the\naccess point with POSIX user `101:101` and a root directory (e.g. `/wave`) created with owner\n`101:101` and permissions `755`: EFS then makes every client of the volume, including the build\npods, act as that user. Without an access point, change the permissions of the root of the file\nsystem yourself, for example with a one-off pod running as root. A PersistentVolume can't change\nits volume source: to add or change the access point of an existing installation, scale Wave\ndown, delete the chart's PersistentVolumeClaims and PersistentVolumes (the data is kept, as their\nreclaim policy is `Retain`), then upgrade",
+          "title": "awsEfsAccessPointId",
+          "type": "string"
+        },
+        "awsEfsId": {
+          "default": "",
+          "description": "AWS EFS id to use for the build workspace. The wave server pod stores build objects in the\nEFS mount, which is shared with wave build pods. Use a separate EFS file system for each\ninstallation",
+          "title": "awsEfsId",
+          "type": "string"
+        },
+        "cache": {
+          "default": "",
+          "description": "Container repository used as the BuildKit layer cache, e.g.\n`\u003caccount\u003e.dkr.ecr.\u003cregion\u003e.amazonaws.com/wave/cache`. Optional, but it must already exist and\nneeds registry credentials as well when set",
+          "title": "cache",
+          "type": "string"
+        },
+        "createNamespace": {
+          "default": true,
+          "description": "Create the build namespace. Disable it if the namespace already exists or is managed outside\nof this chart",
+          "title": "createNamespace",
+          "type": "boolean"
+        },
+        "enabled": {
+          "default": false,
+          "description": "Enable build features in Wave",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "jvmOpts": {
+          "default": "-XX:+UseG1GC -Xms1g -Xmx3g -XX:MaxDirectMemorySize=100m -Dio.netty.maxDirectMemory=0 -Dio.netty.allocator.type=pooled",
+          "description": "JVM options of the Wave server when build is enabled. The Wave image defaults to an 850MB\nheap regardless of the container memory limit, and setting this variable replaces the whole\ndefault option set, so keep these flags alongside your own. Size the heap together with\n`resources` (see the build recommendation there)",
+          "title": "jvmOpts",
+          "type": "string"
+        },
+        "locksPath": {
+          "default": "",
+          "description": "Override the location of the build lock files (an S3 URI or a local path). Defaults to\n`s3://\u003cbuild.s3.bucket\u003e/\u003cbuild.s3.prefix\u003e/build-locks`. Evaluated as a template",
+          "title": "locksPath",
+          "type": "string"
+        },
+        "logsPath": {
+          "default": "",
+          "description": "registries:\n  123456789012.dkr.ecr.us-east-1.amazonaws.com:\n    username: AKIAXXXXXXXXXXXXXXXX\n    password: xxxxxxxxxxxxxxxxxxxx\n  docker.io:\n    existingSecretName: wave-dockerhub-credentials\n    existingSecretUsernameKey: username\n    existingSecretPasswordKey: password\nOverride the location of the build logs (an S3 URI or a local path). Defaults to\n`s3://\u003cbuild.s3.bucket\u003e/\u003cbuild.s3.prefix\u003e/build-logs`. Evaluated as a template",
+          "title": "logsPath",
+          "type": "string"
+        },
+        "namespace": {
+          "default": "{{ include \"common.names.namespace\" . }}-build",
+          "description": "Namespace where build, scan and mirror pods run. Evaluated as a template. It defaults to the\nnamespace of the release (`namespaceOverride` when set) with a `-build` suffix (e.g. `wave-build`\nfor a release in `wave`), so the same release name can be installed in several namespaces of one\ncluster. When it equals the namespace of the release, no Namespace is created",
+          "title": "namespace",
+          "type": "string"
+        },
+        "nodeSelector": {
+          "description": "Node selectors of the build, scan and mirror pods, keyed by container platform. Values are\n`label=value` pairs applied to your build node groups. `noarch` is required: mirror and blob\ncache pods are architecture independent, and get no node selector at all without it. The\nplatform keys are optional, but Wave rejects the requests for a platform that has no key\n(\"Unsupported container platform\"), so set the key of an architecture you have no build nodes\nfor to `null` to disable it. Set the whole value to `null` to not select nodes at all (an empty\nmap is merged with the defaults)",
+          "properties": {
+            "linux/amd64": {
+              "default": "service=wave-build",
+              "required": [],
+              "title": "linux/amd64"
+            },
+            "linux/arm64": {
+              "default": "service=wave-build-arm64",
+              "required": [],
+              "title": "linux/arm64"
+            },
+            "noarch": {
+              "default": "service=wave-build",
+              "title": "noarch",
+              "type": "string"
+            }
+          },
+          "required": [
+            "noarch"
+          ],
+          "title": "nodeSelector",
+          "type": "object"
+        },
+        "registries": {
+          "description": "Credentials Wave uses to push to, and pull from, the container registries of `build.repo`,\n`build.cache` and the registries of the images it works with, keyed by registry host. Wave\nneeds credentials for every registry it uses: set them here or, for registries other than the\nones of `build.repo` and `build.cache`, let them come from Seqera Platform (the credentials\nstored there for the user of the request). Wave does not authenticate to Amazon ECR through\nits cloud identity: it exchanges these credentials for an ECR token, so the registry of\n`build.repo` must have an entry (builds fail with \"Missing credentials for container\nrepository\" otherwise). For ECR, `username` and `password` are an IAM access key pair, or an\nIAM role ARN that Wave assumes and its external ID: the role's trust policy must allow the\nWave role to call `sts:AssumeRole` (with an `sts:ExternalId` condition) and, in a separate\nstatement without that condition, `sts:TagSession`, which EKS Pod Identity sessions require.\nThe Wave role needs both actions on the ECR role in its own policy. Provide either `username`\nand `password` (stored in a Secret created by the chart), or `existingSecretName` (evaluated\nas a template) with `existingSecretUsernameKey` and `existingSecretPasswordKey`, which default\nto `username` and `password`. The credentials are read from the Secrets into environment\nvariables and passed to Wave in `MICRONAUT_APPLICATION_JSON`, nested by the dot-separated\nparts of the host (`wave.registries.\u003chost\u003e`), as environment variable names can't keep the\nhyphens of hosts such as `\u003caccount\u003e.dkr.ecr.eu-west-2.amazonaws.com`. An\n`MICRONAUT_APPLICATION_JSON` set in `extraEnvVars` replaces it",
+          "required": [],
+          "title": "registries",
+          "type": "object"
+        },
+        "repo": {
+          "default": "",
+          "description": "Default container repository where Wave pushes the images it builds, e.g.\n`\u003caccount\u003e.dkr.ecr.\u003cregion\u003e.amazonaws.com/wave/build`. Required when build is enabled. Requests\nthat don't name their own repository use it, with or without Seqera Platform. The repository\nmust already exist (Amazon ECR does not create it on push), and its registry needs credentials\nin `build.registries`. Requests can name another repository (`buildRepository`), whose\ncredentials Wave only takes from the Platform access token of the request, unless the registry\nhost is the same as the one of `build.repo` or `build.cache`: then Wave uses `build.registries`\ncredentials for it, whoever the user is",
+          "title": "repo",
+          "type": "string"
+        },
+        "s3": {
+          "properties": {
+            "bucket": {
+              "default": "",
+              "description": "Name of the S3 bucket (without `s3://`) where Wave stores the build logs and lock files, and\nthe scan reports when scan is enabled. Required when build is enabled, unless every path is\noverridden with `build.logsPath`, `build.locksPath` and `scan.reportsPath`",
+              "title": "bucket",
+              "type": "string"
+            },
+            "prefix": {
+              "default": "wave",
+              "description": "Prefix of the Wave objects in the bucket: logs are stored under `\u003cprefix\u003e/build-logs`, locks\nunder `\u003cprefix\u003e/build-locks` and scan reports under `\u003cprefix\u003e/scan-reports`",
+              "title": "prefix",
+              "type": "string"
+            }
+          },
+          "required": [
+            "bucket",
+            "prefix"
+          ],
+          "title": "s3",
+          "type": "object"
+        },
+        "serviceAccountName": {
+          "default": "",
+          "description": "Name of the ServiceAccount used by build, scan and mirror pods (created in the build\nnamespace; it needs no API permissions nor AWS identity). Defaults to `\u003cfullname\u003e-build-sa`.\nEvaluated as a template",
+          "title": "serviceAccountName",
+          "type": "string"
+        }
+      },
+      "required": [
+        "enabled",
+        "awsEfsId",
+        "awsEfsAccessPointId",
+        "repo",
+        "cache",
+        "s3",
+        "logsPath",
+        "locksPath",
+        "jvmOpts",
+        "namespace",
+        "createNamespace",
+        "serviceAccountName"
+      ],
+      "title": "build",
+      "type": "object"
+    },
     "command": {
       "description": "Override default container command (useful when using custom images)",
       "items": {
@@ -108,11 +320,13 @@
     },
     "database": {
       "properties": {
-        "enableTls": {
-          "default": false,
-          "description": "Enable TLS for the PostgreSQL database connection",
-          "title": "enableTls",
-          "type": "boolean"
+        "connectionOptions": {
+          "description": "Connection options appended to the PostgreSQL JDBC URL, as a list of `key=value` strings. For\nthe full list of supported options see: https://jdbc.postgresql.org/documentation/use/. This is\nhow to enable TLS: `sslmode=require` encrypts the traffic without verifying the server\ncertificate, and `sslmode=verify-full` with `sslrootcert=/path/to/ca.pem` also verifies it\n(mount the CA bundle with `extraVolumes` and `extraVolumeMounts`). Without an `sslmode` the\ndriver prefers TLS but falls back to plain text. Evaluated as a template",
+          "items": {
+            "required": []
+          },
+          "title": "connectionOptions",
+          "type": "array"
         },
         "existingSecretKey": {
           "default": "",
@@ -165,7 +379,7 @@
         "password",
         "existingSecretName",
         "existingSecretKey",
-        "enableTls"
+        "connectionOptions"
       ],
       "title": "database",
       "type": "object"
@@ -952,7 +1166,7 @@
       "type": "object"
     },
     "micronautEnvironments": {
-      "description": "List of Micronaut environments to enable",
+      "description": "List of Micronaut environments to enable. The default list includes `lite`, which selects the\nWave Lite mode, but the chart may rework the list when other features are enabled: `postgres` and\n`redis` are always added, and when `build.enabled` is true `lite` is removed and `k8s` and\n`rate-limit` are added",
       "items": {
         "anyOf": [
           {
@@ -969,6 +1183,22 @@
       },
       "title": "micronautEnvironments",
       "type": "array"
+    },
+    "mirror": {
+      "description": "Wave mirror features",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Enable mirror features in Wave (requires `build.enabled`)",
+          "title": "enabled",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled"
+      ],
+      "title": "mirror",
+      "type": "object"
     },
     "podAnnotations": {
       "description": "Additional annotations for the pod. Evaluated as a template",
@@ -1142,6 +1372,29 @@
       "title": "resources",
       "type": "object"
     },
+    "scan": {
+      "description": "Wave container security scanning features",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Enable scan features in Wave (requires `build.enabled`)",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "reportsPath": {
+          "default": "",
+          "description": "Override the location where Wave stores the scan reports (an S3 URI). Defaults to\n`s3://\u003cbuild.s3.bucket\u003e/\u003cbuild.s3.prefix\u003e/scan-reports`. Evaluated as a template",
+          "title": "reportsPath",
+          "type": "string"
+        }
+      },
+      "required": [
+        "enabled",
+        "reportsPath"
+      ],
+      "title": "scan",
+      "type": "object"
+    },
     "secretAnnotations": {
       "description": "Additional annotations for the Secret objects. Evaluated as a template",
       "required": [],
@@ -1233,7 +1486,7 @@
       "description": "Service account configuration",
       "properties": {
         "annotations": {
-          "description": "Service account annotations",
+          "description": "Service account annotations. In build mode, the Wave pod needs an AWS identity to use S3 and to\nexchange the registry credentials for Amazon ECR tokens: with IRSA, annotate the ServiceAccount\nwith the role (see the example below). EKS Pod Identity needs no annotation, associate the role\nwith this ServiceAccount instead",
           "required": [],
           "title": "annotations",
           "type": "object"
@@ -1255,7 +1508,7 @@
           "type": "boolean"
         },
         "imagePullSecretNames": {
-          "description": "Names of Secrets containing credentials to pull images from registries",
+          "description": "annotations:\n  eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/wave\nNames of Secrets containing credentials to pull images from registries",
           "items": {
             "required": []
           },
@@ -1361,6 +1614,10 @@
   },
   "required": [
     "global",
+    "build",
+    "mirror",
+    "scan",
+    "blobCache",
     "micronautEnvironments",
     "database",
     "redis",

@@ -108,6 +108,39 @@ spec:
                   name: {{ include "wave.redis.existingSecret.secretName" . }}
                   key: {{ include "wave.redis.existingSecret.secretKey" . }}
 {{- end }}
+{{- if .Values.build.enabled }}
+  {{- range $index, $host := keys .Values.build.registries | sortAlpha }}
+    {{- $registry := get $.Values.build.registries $host }}
+    {{- $prefix := include "wave.build.registryEnvPrefix" $index }}
+    {{- $secretName := include "wave.build.registrySecretName" (dict "config" $registry "context" $) }}
+            - name: {{ $prefix }}_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ ternary (default "username" $registry.existingSecretUsernameKey) (printf "%s_USERNAME" $prefix) (not (empty $registry.existingSecretName)) }}
+            - name: {{ $prefix }}_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ ternary (default "password" $registry.existingSecretPasswordKey) (printf "%s_PASSWORD" $prefix) (not (empty $registry.existingSecretName)) }}
+  {{- end }}
+  {{- with include "wave.build.applicationJson" . }}
+            - name: MICRONAUT_APPLICATION_JSON
+              value: {{ . | quote }}
+  {{- end }}
+{{- end }}
+{{- if and .Values.build.enabled .Values.blobCache.enabled }}
+            - name: WAVE_BLOB_CACHE_STORAGE_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "wave.blobCache.secretName" . }}
+                  key: {{ include "wave.blobCache.accessKeyKey" . }}
+            - name: WAVE_BLOB_CACHE_STORAGE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "wave.blobCache.secretName" . }}
+                  key: {{ include "wave.blobCache.secretKeyKey" . }}
+{{- end }}
 {{- with .Values.extraEnvVars }}
             {{- include "seqera.envVars.render" (dict "value" . "context" $) | nindent 12 }}
 {{- end }}
@@ -125,6 +158,10 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /work
+{{- if .Values.build.enabled }}
+            - name: build-storage
+              mountPath: {{ include "wave.build.workspacePath" . }}
+{{- end }}
 {{- with .Values.extraVolumeMounts }}
             {{- include "seqera.tplvalues.render" (dict "value" . "context" $) | nindent 12 }}
 {{- end }}
@@ -147,6 +184,11 @@ spec:
       volumes:
         - name: tmp
           emptyDir: {}
+{{- if .Values.build.enabled }}
+        - name: build-storage
+          persistentVolumeClaim:
+            claimName: {{ include "wave.build.pvcName" . }}
+{{- end }}
 {{- with .Values.extraVolumes }}
         {{- include "seqera.tplvalues.render" (dict "value" . "context" $) | nindent 8 }}
 {{- end }}

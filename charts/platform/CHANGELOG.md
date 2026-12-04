@@ -16,16 +16,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   collision. `global.podLabels` is applied to pod templates only, never to the immutable
   Deployment/StatefulSet selector, so it can be changed without breaking `helm upgrade`. Both values
   are evaluated as templates.
-- Bumped subcharts to propagate the new globals: `mcp` to `1.3.0`, `wave` to `0.7.0`,
+- Bumped subcharts to propagate the new globals: `mcp` to `1.3.0`, `wave` to `1.0.0`,
   `agent-backend` to `1.8.0`, `pipeline-optimization` to `2.3.0`, `studios` to `1.8.0`.
+- Documented the Wave build ServiceAccount and the AWS identity of the Wave Deployment in build mode
+  (IRSA or EKS Pod Identity, including the `sts:TagSession` statement the ECR role needs with Pod
+  Identity) in `docs/service-accounts.md`.
 
 ### Changed
 
+- The `wave` dependency constraint is now `1.x.x`, and the Wave image is updated to `v1.45.1`
+  (`wave` chart `1.0.0`). It adds the opt-in
+  [Wave build features](https://docs.seqera.io/wave/install/aws-build), configured under
+  `wave.build`, `wave.mirror`, `wave.scan` and `wave.blobCache`:
+  - `wave.build.awsEfsId`, `wave.build.repo` and `wave.build.s3.bucket` are required when
+    `wave.build.enabled` is `true`. Use a separate EFS file system for each installation.
+  - `wave.build.registries` must contain the credentials of the registries of `wave.build.repo` and
+    `wave.build.cache`. Wave receives them in `MICRONAUT_APPLICATION_JSON`, which also carries the
+    node selectors and is no longer set in the ConfigMap.
+    The credentials of other registries must be set there too, or come from Seqera Platform (the
+    credentials stored there for the user of the request).
+    For ECR, the role Wave assumes must trust the Wave role for `sts:AssumeRole` (with the external
+    ID) and `sts:TagSession` (in a separate statement, without the external ID condition).
+  - `wave.build.awsEfsAccessPointId` mounts an EFS access point (POSIX user `101:101`) instead of
+    the root of the file system, which is owned by root and not writable by Wave.
+  - Only the `noarch` key of `wave.build.nodeSelector` is required: set `linux/amd64` or
+    `linux/arm64` to `null` for an architecture without build nodes.
+  - `wave.build.s3.bucket` and `wave.blobCache.bucket` accept a bucket name or an `s3://` URI.
+  - The build `Role` only allows managing pods and jobs in the build namespace.
+  - The build workspace is a static `PersistentVolume` and `PersistentVolumeClaim` per namespace, with
+    no `StorageClass`.
+  - The build namespace defaults to `<release namespace>-build`, and is not created when it is the
+    release namespace.
+  - `wave.mirror.enabled`, `wave.scan.enabled` and `wave.blobCache.enabled` require
+    `wave.build.enabled`. The blob cache also needs its S3 bucket, region and static credentials.
+  - The default `wave.micronautEnvironments` keeps `lite`, which is replaced by `k8s` and `rate-limit`
+    in build mode.
+  - The Wave memory `resources` should be raised in build mode, see the `wave.resources` comment
+    (a memory limit, no CPU limit).
+  - The standalone Wave example sets `global.waveDomain` only, and a new `examples/build` example
+    (Terraform and values) shows a full Wave build installation on AWS.
 - The Studios server `StatefulSet` now evaluates `server.podAnnotations` as templates (via
   `common.tplvalues.render`), consistent with every other component and with the documented
   behavior. Previously they were rendered verbatim, so `{{ ... }}` expressions were emitted as
   literal strings. Escape any literal `{{`/`}}` in `studios.server.podAnnotations` if you relied on
   the old raw behavior.
+
+### Removed
+
+- **BREAKING**: `wave.database.enableTls` was removed in favor of the new
+  `wave.database.connectionOptions`, which sets the options of the Wave PostgreSQL JDBC URL. The old
+  value never had any effect, so a connection configured with it was not encrypted. Delete it from
+  your values: to encrypt the connection, set `wave.database.connectionOptions: [sslmode=require]`,
+  or `sslmode=verify-full` with `sslrootcert` to also verify the server certificate.
 
 ## [1.0.12] - 2026-11-19
 

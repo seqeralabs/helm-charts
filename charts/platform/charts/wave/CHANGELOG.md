@@ -5,7 +5,12 @@ All notable changes to this chart will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.7.0] - 2026-11-23
+## [1.0.0] - 2026-11-25
+
+First stable release, adding the Wave build features (on-demand container builds, mirroring and
+scanning). All of them are disabled by default, so existing installs are not affected. Enabling them
+requires additional AWS infrastructure: see
+[Enable Wave builds](https://docs.seqera.io/wave/install/aws-build) in the Seqera documentation.
 
 ### Added
 
@@ -14,6 +19,94 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   template. The chart's local `podLabels`/`commonLabels` and `podAnnotations`/`commonAnnotations`
   win on key collision. `global.podLabels` is applied to the pod template only, never to the
   immutable Deployment selector, so it can be changed without breaking `helm upgrade`.
+- `build.enabled` (plus `mirror.enabled`, `scan.enabled` and `blobCache.enabled` toggles) to enable the Wave build
+  features. Build mode is AWS-only: it requires an Amazon EKS cluster and an Amazon EFS file system
+  (`build.awsEfsId`) for the shared build workspace.
+- An example of a Wave build installation on AWS (`examples/build`): a Terraform file for the
+  infrastructure (EFS with an access point, ECR, S3, IAM and the EKS Pod Identity association), the
+  matching Helm values and a step-by-step README.
+- `build.awsEfsAccessPointId` to mount an EFS access point instead of the root of the file system.
+  The root of a new EFS file system is owned by root with mode 755, so Wave (UID 101) can't write
+  to it: an access point with POSIX user `101:101` fixes it without a root container.
+- A build namespace (`build.namespace`, default `<release namespace>-build`, created by the chart unless
+  `build.createNamespace` is `false` or it is the release namespace, and derived from
+  `namespaceOverride` when set) and a ServiceAccount in it
+  (`build.serviceAccountName`, default `<fullname>-build-sa`) for build, scan and mirror
+  pods.
+- A namespaced `Role` and `RoleBinding` in the build namespace, allowing the Wave ServiceAccount to
+  manage build pods and jobs there (and nothing else: unlike the Seqera documentation, the `Role` does
+  not grant read access to ConfigMaps and Secrets).
+- A `PersistentVolume` and `PersistentVolumeClaim` in both the Wave and
+  the build namespaces, for the shared ReadWriteMany build workspace. The claim must exist in both
+  namespaces, otherwise build, scan and mirror pods stay `Pending`. `build.awsEfsId` is required
+  when `build.enabled` is `true`. The cluster-scoped `PersistentVolume` names
+  include the release namespace, so the same release name can be installed in several namespaces
+  of one cluster (use a separate EFS file system for each installation).
+- When `build.enabled` is `true`, the build workspace claim is mounted in the Wave pod at
+  `/efs/wave/build`, and the Micronaut environments become `postgres,redis,k8s,rate-limit`: `lite`
+  is dropped, `k8s` enables the in-cluster build client and `rate-limit` is enabled as in the Seqera
+  documentation.
+- Build settings, passed to Wave as environment variables: `build.repo` (required) and `build.cache`,
+  the S3 location of the build logs and locks (`build.s3.bucket`, required, and `build.s3.prefix`,
+  overridable with `build.logsPath` and `build.locksPath`) and `build.nodeSelector`, with the
+  `service=wave-build` defaults of the Seqera documentation. The build namespace, ServiceAccount and
+  workspace claim are passed to Wave automatically. Missing required values fail the installation
+  with a validation message. Only the `noarch` key of `build.nodeSelector` is required: set the
+  `linux/amd64` or `linux/arm64` key to `null` for an architecture without build nodes (Wave then
+  rejects the requests for that platform).
+- The S3 buckets (`build.s3.bucket`, `blobCache.bucket`) can be given as a name or as an `s3://` URI.
+- `build.registries`, the credentials Wave uses for the container registries of `build.repo`,
+  `build.cache` and the images it works with, keyed by registry host. Provide `username` and
+  `password`, stored in the chart Secret, or reference an existing Secret with `existingSecretName`
+  (and optionally `existingSecretUsernameKey` and `existingSecretPasswordKey`): the credentials
+  are read from a Secret into environment variables and passed to Wave in
+  `MICRONAUT_APPLICATION_JSON`, nested by the dot-separated parts of the host as Wave expects, so
+  hosts with a hyphen such as an ECR host of the `eu-west-2` region work. They are never stored in
+  the ConfigMap. The registries of `build.repo`
+  and `build.cache` (unless it is an S3 path) must have an entry, with `docker.io` for a repository
+  without a registry host, otherwise the installation fails with a validation message.
+  The credentials of other registries must be set there too, or come from Seqera Platform (the
+  credentials stored there for the user of the request).
+  For ECR, the role Wave assumes must trust the Wave role for `sts:AssumeRole` (with the external ID)
+  and `sts:TagSession` (in a separate statement, without the external ID condition).
+- `blobCache.enabled` now enables the Wave blob cache, which requires `build.enabled`, with its S3
+  storage in `blobCache.bucket`, `blobCache.region` and the optional `blobCache.endpoint`. Wave needs
+  static credentials for it: provide `blobCache.accessKey` and `blobCache.secretKey`, stored in the
+  chart Secret, or an existing Secret with `blobCache.existingSecretName` (and optionally
+  `existingSecretAccessKeyKey` and `existingSecretSecretKeyKey`). The credentials reach Wave as
+  environment variables read from a Secret, and are never stored in the ConfigMap.
+- `mirror.enabled` and `scan.enabled` now enable mirroring and security scanning, both of which
+  require `build.enabled`. The chart always sets both flags explicitly in build mode, because Wave
+  enables mirroring by default. The scan reports are stored under `<build.s3.prefix>/scan-reports` in
+  `build.s3.bucket`, overridable with `scan.reportsPath`. Invalid combinations fail the installation
+  with a validation message.
+- `build.jvmOpts` to set the Wave server `WAVE_JVM_OPTS` when build is enabled. The image defaults
+  to an 850MB heap regardless of the container limit, so the default sets a 3GB maximum heap, to be
+  used with the 4Gi memory limit recommended in `values.yaml` for build mode.
+- `database.connectionOptions` to append options to the PostgreSQL JDBC URL, for example to
+  require TLS with `sslmode=require`, or to verify the server certificate with `sslmode=verify-full`
+  and `sslrootcert`.
+
+### Changed
+
+- Updated `appVersion` to `v1.45.1`.
+- Documented the AWS identity the Wave pod needs in build mode, with IRSA (through
+  `serviceAccount.annotations`) or EKS Pod Identity, in the README, the `serviceAccount.annotations`
+  value and the standalone example.
+- Documented the build features in the README and the standalone example, and grouped all the `build`
+  values under a "Build" section.
+- The recommended build mode `resources` (in `values.yaml` and the examples) set a memory limit and no
+  CPU limit, like the rest of the chart, see `docs/resources.md` of the platform chart.
+- The standalone example now sets `global.waveDomain` only: `global.platformExternalDomain` is needed
+  just to connect Wave to a Seqera Platform.
+
+### Removed
+
+- **BREAKING**: `database.enableTls` was removed in favor of `database.connectionOptions`. It never
+  had any effect, so a connection configured with it was not encrypted. The values schema does not
+  reject unknown values, so delete it from your values file. To encrypt the connection, set
+  `database.connectionOptions: [sslmode=require]`, or `sslmode=verify-full` with `sslrootcert` to
+  also verify the server certificate.
 
 ## [0.6.2] - 2026-10-30
 

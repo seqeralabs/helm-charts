@@ -47,6 +47,58 @@ tests:
           path: data.WAVE_DB_URI
           value: "jdbc:postgresql://db.example.com:5432/wavedb"
 
+  - it: should require TLS in the database URI through the connection options
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.connectionOptions:
+        - sslmode=require
+    asserts:
+      - equal:
+          path: data.WAVE_DB_URI
+          value: "jdbc:postgresql://db.example.com:5432/wavedb?sslmode=require"
+
+  - it: should append the database connection options to the database URI
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.connectionOptions:
+        - ApplicationName=wave
+        - connectTimeout=10
+    asserts:
+      - equal:
+          path: data.WAVE_DB_URI
+          value: "jdbc:postgresql://db.example.com:5432/wavedb?ApplicationName=wave&connectTimeout=10"
+
+  - it: should verify the database certificate through the connection options
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.connectionOptions:
+        - sslmode=verify-full
+        - sslrootcert=/certs/ca-bundle.pem
+    asserts:
+      - equal:
+          path: data.WAVE_DB_URI
+          value: "jdbc:postgresql://db.example.com:5432/wavedb?sslmode=verify-full&sslrootcert=/certs/ca-bundle.pem"
+
+  - it: should render the connection options as templates
+    release:
+      name: myrelease
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      database.connectionOptions:
+        - "ApplicationName={{ .Release.Name }}"
+    asserts:
+      - equal:
+          path: data.WAVE_DB_URI
+          value: "jdbc:postgresql://db.example.com:5432/wavedb?ApplicationName=myrelease"
+
   - it: should use custom database port
     set:
       database.host: db.example.com
@@ -189,6 +241,379 @@ tests:
       - equal:
           path: data.MICRONAUT_ENVIRONMENTS
           value: "lite,custom-env,postgres,redis"
+
+  - it: should replace the lite micronaut environment with k8s and rate-limit when build is enabled
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+    asserts:
+      - equal:
+          path: data.MICRONAUT_ENVIRONMENTS
+          value: "postgres,redis,k8s,rate-limit"
+
+  - it: should keep custom micronaut environments when build is enabled
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      micronautEnvironments:
+        - postgres
+        - redis
+        - lite
+        - custom-env
+    asserts:
+      - equal:
+          path: data.MICRONAUT_ENVIRONMENTS
+          value: "postgres,redis,custom-env,k8s,rate-limit"
+
+  - it: should NOT set WAVE_JVM_OPTS when build is disabled
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+    asserts:
+      - notExists:
+          path: data.WAVE_JVM_OPTS
+
+  - it: should set WAVE_JVM_OPTS when build is enabled
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+    asserts:
+      - equal:
+          path: data.WAVE_JVM_OPTS
+          value: "-XX:+UseG1GC -Xms1g -Xmx3g -XX:MaxDirectMemorySize=100m -Dio.netty.maxDirectMemory=0 -Dio.netty.allocator.type=pooled"
+
+  - it: should render custom build.jvmOpts
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.jvmOpts: "-Xmx2g"
+    asserts:
+      - equal:
+          path: data.WAVE_JVM_OPTS
+          value: "-Xmx2g"
+
+  - it: should NOT set WAVE_JVM_OPTS when build.jvmOpts is empty
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.jvmOpts: ""
+    asserts:
+      - notExists:
+          path: data.WAVE_JVM_OPTS
+
+  - it: should render the build settings
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+    asserts:
+      - matchSnapshot: {}
+
+  - it: should NOT render any build setting when build is disabled
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+    asserts:
+      - matchSnapshot: {}
+
+  - it: should derive the logs and locks paths from the bucket and prefix
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: other-bucket
+      build.s3.prefix: /team/wave/
+    asserts:
+      - isSubset:
+          path: data
+          content:
+            WAVE_BUILD_LOGS_PATH: s3://other-bucket/team/wave/build-logs
+            WAVE_BUILD_LOCKS_PATH: s3://other-bucket/team/wave/build-locks
+
+  - it: should accept the S3 bucket as an S3 URI
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: s3://my-wave-bucket/
+    asserts:
+      - equal:
+          path: data.WAVE_BUILD_LOGS_PATH
+          value: s3://my-wave-bucket/wave/build-logs
+
+  - it: should accept the blob cache bucket as an S3 URI
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      blobCache.enabled: true
+      blobCache.bucket: s3://wave-blob-cache
+      blobCache.region: eu-west-1
+    asserts:
+      - equal:
+          path: data.WAVE_BLOB_CACHE_STORAGE_BUCKET
+          value: s3://wave-blob-cache
+
+  - it: should omit the prefix when it is empty
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.s3.prefix: ""
+    asserts:
+      - equal:
+          path: data.WAVE_BUILD_LOGS_PATH
+          value: s3://my-wave-bucket/build-logs
+
+  - it: should allow overriding the logs and locks paths
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.logsPath: s3://logs-bucket/logs
+      build.locksPath: /efs/wave/build/locks
+    asserts:
+      - isSubset:
+          path: data
+          content:
+            WAVE_BUILD_LOGS_PATH: s3://logs-bucket/logs
+            WAVE_BUILD_LOCKS_PATH: /efs/wave/build/locks
+
+  - it: should set the build cache repository only when defined
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.cache: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/cache
+    asserts:
+      - equal:
+          path: data.WAVE_BUILD_CACHE
+          value: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/cache
+
+  - it: should NOT set the build cache repository by default
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+    asserts:
+      - notExists:
+          path: data.WAVE_BUILD_CACHE
+
+  - it: should point the build pods to the build namespace, service account and workspace claim
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.namespace: "{{ .Release.Namespace }}-jobs"
+      build.serviceAccountName: custom-build-sa
+    asserts:
+      - isSubset:
+          path: data
+          content:
+            WAVE_BUILD_K8S_NAMESPACE: NAMESPACE-jobs
+            WAVE_BUILD_K8S_SERVICE_ACCOUNT: custom-build-sa
+            WAVE_BUILD_K8S_STORAGE_CLAIM_NAME: release-name-wave-build
+            WAVE_BUILD_K8S_STORAGE_MOUNT_PATH: /efs/wave/build
+
+  - it: should NOT set MICRONAUT_APPLICATION_JSON in the ConfigMap, the Deployment sets it
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+    asserts:
+      - notExists:
+          path: data.MICRONAUT_APPLICATION_JSON
+
+  - it: should explicitly disable mirror and scan by default in build mode
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+    asserts:
+      - matchSnapshot: {}
+
+  - it: should enable mirror
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      mirror.enabled: true
+    asserts:
+      - equal:
+          path: data.WAVE_MIRROR_ENABLED
+          value: "true"
+
+  - it: should enable scan and derive the reports path from the bucket and prefix
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      scan.enabled: true
+      build.s3.prefix: team/wave
+    asserts:
+      - isSubset:
+          path: data
+          content:
+            WAVE_SCAN_ENABLED: "true"
+            WAVE_SCAN_REPORTS_PATH: s3://my-wave-bucket/team/wave/scan-reports
+
+  - it: should allow overriding the scan reports path
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      scan.enabled: true
+      scan.reportsPath: s3://reports-bucket/sboms
+    asserts:
+      - equal:
+          path: data.WAVE_SCAN_REPORTS_PATH
+          value: s3://reports-bucket/sboms
+
+  - it: should NOT set the mirror and scan flags when build is disabled
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+    asserts:
+      - matchSnapshot: {}
+
+  - it: should explicitly disable the blob cache by default in build mode
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+    asserts:
+      - matchSnapshot: {}
+
+  - it: should configure the blob cache storage, without its credentials
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+      blobCache.enabled: true
+      blobCache.bucket: wave-blob-cache
+      blobCache.region: eu-west-1
+      blobCache.accessKey: AKIAEXAMPLE
+      blobCache.secretKey: secret
+    asserts:
+      - matchSnapshot: {}
+
+  - it: should set the blob cache endpoint when defined
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+      blobCache.enabled: true
+      blobCache.bucket: wave-blob-cache
+      blobCache.region: eu-west-1
+      blobCache.existingSecretName: wave-blob-cache
+      blobCache.endpoint: https://s3.example.com
+    asserts:
+      - equal:
+          path: data.WAVE_BLOB_CACHE_STORAGE_ENDPOINT
+          value: https://s3.example.com
+
+  - it: should NOT set any blob cache variable when build is disabled
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      blobCache.enabled: true
+      blobCache.bucket: wave-blob-cache
+    asserts:
+      - matchSnapshot: {}
 
   - it: should apply commonLabels to configmap
     set:
