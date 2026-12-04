@@ -300,7 +300,7 @@ tests:
       consumption-service:
         enabled: true
         database:
-          host: postgres
+          host: mysql
           password: whatever
       agent-backend:
         consumption:
@@ -322,7 +322,7 @@ tests:
       consumption-service:
         enabled: true
         database:
-          host: postgres
+          host: mysql
           password: whatever
       agent-backend:
         consumption:
@@ -344,7 +344,7 @@ tests:
       consumption-service:
         enabled: true
         database:
-          host: postgres
+          host: mysql
           password: whatever
     asserts:
       - matchRegexRaw:
@@ -363,7 +363,7 @@ tests:
       consumption-service:
         enabled: true
         database:
-          host: postgres
+          host: mysql
           password: whatever
     asserts:
       - notMatchRegexRaw:
@@ -399,7 +399,7 @@ tests:
       consumption-service:
         enabled: true
         database:
-          host: postgres
+          host: mysql
           password: whatever
       agent-backend:
         enabled: true
@@ -427,7 +427,7 @@ tests:
       consumption-service:
         enabled: true
         database:
-          host: postgres
+          host: mysql
           password: whatever
       agent-backend:
         enabled: true
@@ -467,7 +467,7 @@ tests:
       consumption-service:
         enabled: true
         database:
-          host: postgres
+          host: mysql
           password: whatever
     asserts:
       - notMatchRegexRaw:
@@ -487,3 +487,44 @@ tests:
     asserts:
       - notMatchRegexRaw:
           pattern: "doesn't report Seqera AI usage"
+
+  - it: should fail when the consumption service is given Platform's own database
+    set:
+      platformDatabase:
+        host: db.example.com
+        name: tower
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      consumption-service:
+        enabled: true
+        database:
+          host: db.example.com
+          name: tower
+          username: consumption
+          password: whatever
+    asserts:
+      - failedTemplate:
+          errorPattern: "'consumption-service.database' names Platform's own database: the consumption service needs a database of its own, which can be on the same server"
+
+  - it: should accept a consumption database of its own on Platform's database server
+    set:
+      platformDatabase:
+        host: db.example.com
+        name: tower
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      consumption-service:
+        enabled: true
+        database:
+          host: db.example.com
+          name: consumption
+          username: consumption
+          password: whatever
+    asserts:
+      - notFailedTemplate: {}

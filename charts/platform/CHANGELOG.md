@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `consumption-service` subchart (`1.0.0`, `appVersion` `v1.1.0`), off by default. It deploys the
   consumption service, which records usage and enforces budgets, against a MySQL or MariaDB
-  database of its own, which can be on Platform's database server. Enabling it with `consumption-service.enabled` also configures Platform to use it: the
+  database of its own, which can be on Platform's database server. The install refuses a
+  `consumption-service.database` that names Platform's own database. Enabling it with `consumption-service.enabled` also configures Platform to use it: the
   `consumption-service` Micronaut environment on the backend and cron, `CONSUMPTION_SERVICE_INTERNAL_URL`,
   RS256 token signing (`TOWER_AUTH_TOKEN_SIGNING_RS256_ENABLED`) and budgets for every
   organization (`TOWER_BUDGETS_ALLOWED_ORGANIZATIONS`). Requires a Platform release that supports

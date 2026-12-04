@@ -108,6 +108,19 @@
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
 {{- end -}}
 
+{{- /* Both migrate with MigTool, which records its migrations in a MIGTOOL_HISTORY table: in one
+database each would read the other's history */ -}}
+{{- if index .Values "consumption-service" "enabled" -}}
+{{- $consumptionDatabase := index .Values "consumption-service" "database" -}}
+{{- $sameHost := eq (tpl (toString $consumptionDatabase.host) .) (toString .Values.platformDatabase.host) -}}
+{{- $samePort := eq (toString $consumptionDatabase.port) (toString .Values.platformDatabase.port) -}}
+{{- $sameName := eq (tpl (toString $consumptionDatabase.name) .) (toString .Values.platformDatabase.name) -}}
+{{- if and $sameHost $samePort $sameName -}}
+{{- $message := "'consumption-service.database' names Platform's own database: the consumption service needs a database of its own, which can be on the same server. Create one, such as 'consumption', and set it at 'consumption-service.database.name'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+{{- end -}}
+
 {{- if not .Values.platform.executionBackends -}}
 {{- $message := "At least one execution backend must be defined in 'platform.executionBackends'." -}}
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
