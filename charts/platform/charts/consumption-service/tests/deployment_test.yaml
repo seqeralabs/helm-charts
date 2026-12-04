@@ -28,7 +28,7 @@ chart:
 set:
   global.platformServiceAddress: platform-backend
   global.platformServicePort: 8080
-  database.host: postgres.example.com
+  database.host: mysql.example.com
   database.username: consumption_user
   database.password: s3cret
 tests:
@@ -40,7 +40,7 @@ tests:
       - matchSnapshot:
           path: spec
 
-  - it: should wait for PostgreSQL, then migrate the database, before starting
+  - it: should wait for the database, then migrate it, before starting
     template: deployment.yaml
     asserts:
       - lengthEqual:
@@ -58,9 +58,9 @@ tests:
             - name: SLEEP_PERIOD_SECONDS
               value: "5"
             - name: DB_HOST
-              value: postgres.example.com
+              value: mysql.example.com
             - name: DB_PORT
-              value: "5432"
+              value: "3306"
             - name: DB_NAME
               value: consumption
             - name: DB_USERNAME
@@ -93,7 +93,7 @@ tests:
     set:
       extraEnvVars:
         - name: CONSUMPTION_DB_URL
-          value: jdbc:postgresql://postgres.example.com:5432/consumption?sslmode=verify-full
+          value: jdbc:mysql://mysql.example.com:3306/consumption?permitMysqlScheme=true&sslMode=verify-full
       extraEnvVarsCMs:
         - extra-config
       extraEnvVarsSecrets:
@@ -112,17 +112,17 @@ tests:
           path: spec.template.spec.initContainers[1].env
           content:
             name: CONSUMPTION_DB_URL
-            value: jdbc:postgresql://postgres.example.com:5432/consumption?sslmode=verify-full
+            value: jdbc:mysql://mysql.example.com:3306/consumption?permitMysqlScheme=true&sslMode=verify-full
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: CONSUMPTION_DB_URL
-            value: jdbc:postgresql://postgres.example.com:5432/consumption?sslmode=verify-full
+            value: jdbc:mysql://mysql.example.com:3306/consumption?permitMysqlScheme=true&sslMode=verify-full
 
-  - it: should skip the PostgreSQL wait when it is disabled
+  - it: should skip the database wait when it is disabled
     template: deployment.yaml
     set:
-      initContainerDependencies.waitForPostgres.enabled: false
+      initContainerDependencies.waitForMySQL.enabled: false
     asserts:
       - lengthEqual:
           path: spec.template.spec.initContainers
@@ -131,7 +131,7 @@ tests:
           path: spec.template.spec.initContainers[0].name
           value: migrate-db
 
-  - it: should skip the PostgreSQL wait when init container dependencies are disabled
+  - it: should skip the database wait when init container dependencies are disabled
     template: deployment.yaml
     set:
       initContainerDependencies.enabled: false

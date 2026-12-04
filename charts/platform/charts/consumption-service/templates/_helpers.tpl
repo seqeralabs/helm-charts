@@ -47,21 +47,65 @@ Return the name of the secret containing the database password.
 {{- end -}}
 
 {{/*
-Return the JDBC URL of the PostgreSQL database.
+Return the database server kind, `mysql` or `mariadb`: it names both the JDBC URL scheme and the
+Micronaut environment the consumption service runs its SQL for. The values schema already allows
+only these two; the check here keeps a render with --skip-schema-validation from deploying another.
 */}}
-{{- define "consumption-service.database.url" -}}
-  {{- printf "jdbc:postgresql://%s:%s/%s%s"
-  (tpl .Values.database.host .)
-  (toString .Values.database.port)
-  (tpl .Values.database.name .)
-  (ternary "?sslmode=require" "" (.Values.database.enableTls | toString | eq "true"))
-  -}}
+{{- define "consumption-service.database.dialect" -}}
+  {{- if has .Values.database.dialect (list "mysql" "mariadb") -}}
+    {{- .Values.database.dialect -}}
+  {{- else -}}
+    {{- fail (printf "Unsupported database dialect: '%s'. Supported dialects are: 'mysql', 'mariadb'." (toString .Values.database.dialect)) -}}
+  {{- end -}}
 {{- end -}}
 
 {{/*
-Build the Micronaut environments list: `postgres` is always active.
+Return the database name, which the consumption service also uses as its schema.
+*/}}
+{{- define "consumption-service.database.name" -}}
+  {{- tpl (toString .Values.database.name) . -}}
+{{- end -}}
+
+{{/*
+Return the JDBC URL of the database, in the format
+jdbc:<dialect>://host:port/database?option1=value1&option2=value2. For MySQL the chart adds two
+options. permitMysqlScheme=true, without which the MariaDB driver doesn't read a jdbc:mysql: URL.
+And sslMode=trust, unless the connection options set an sslMode: over an unencrypted connection
+MySQL 8 refuses the driver's login of a caching_sha2_password user whenever the server hasn't
+cached that password, as after every server restart.
+*/}}
+{{- define "consumption-service.database.url" -}}
+  {{- $dialect := include "consumption-service.database.dialect" . -}}
+  {{- $baseUrl := printf "jdbc:%s://%s:%s/%s"
+  $dialect
+  (tpl .Values.database.host .)
+  (toString .Values.database.port)
+  (include "consumption-service.database.name" .) -}}
+  {{- $options := list -}}
+  {{- if eq $dialect "mysql" -}}
+    {{- $options = append $options "permitMysqlScheme=true" -}}
+    {{- $sslModeSet := false -}}
+    {{- range .Values.database.connectionOptions -}}
+      {{- if hasPrefix "sslMode=" (toString .) -}}
+        {{- $sslModeSet = true -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if not $sslModeSet -}}
+      {{- $options = append $options "sslMode=trust" -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $options = concat $options .Values.database.connectionOptions | uniq -}}
+  {{- if $options -}}
+    {{- printf "%s?%s" $baseUrl (join "&" $options) -}}
+  {{- else -}}
+    {{- $baseUrl -}}
+  {{- end -}}
+{{- end -}}
+
+{{/*
+Build the Micronaut environments list: the database's, `mysql` or `mariadb`, is always active.
 */}}
 {{- define "consumption-service.micronautEnvs" -}}
-  {{- $list := concat (list "postgres") .Values.micronautEnvironments -}}
+  {{- $list := concat (list (include "consumption-service.database.dialect" .)) .Values.micronautEnvironments -}}
 {{- uniq $list | join "," | quote -}}
 {{- end -}}

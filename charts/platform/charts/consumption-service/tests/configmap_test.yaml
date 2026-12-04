@@ -27,7 +27,7 @@ set:
   global.platformExternalDomain: example.com
   global.platformServiceAddress: platform-backend
   global.platformServicePort: 8080
-  database.host: postgres.example.com
+  database.host: mysql.example.com
   database.username: consumption_user
   database.password: s3cret
 tests:
@@ -38,58 +38,117 @@ tests:
       - equal:
           path: data
           value:
-            MICRONAUT_ENVIRONMENTS: "postgres"
+            MICRONAUT_ENVIRONMENTS: "mysql"
             MICRONAUT_SERVER_PORT: "8085"
-            CONSUMPTION_DB_URL: "jdbc:postgresql://postgres.example.com:5432/consumption"
+            CONSUMPTION_DB_URL: "jdbc:mysql://mysql.example.com:3306/consumption?permitMysqlScheme=true&sslMode=trust"
             CONSUMPTION_DB_USER: "consumption_user"
             CONSUMPTION_DB_SCHEMA: "consumption"
             PLATFORM_JWKS_URL: "http://platform-backend:8080/.well-known/jwks.json"
             PLATFORM_JWKS_CACHE_EXPIRATION: "300"
             PLATFORM_JWT_ISSUERS: "https://example.com/api"
 
-  - it: should require TLS in the JDBC URL when database.enableTls is true
+  - it: should connect to MariaDB with a jdbc:mariadb URL and the mariadb environment
     set:
-      database.enableTls: true
+      database.dialect: mariadb
+      database.host: mariadb.example.com
     asserts:
       - equal:
-          path: data.CONSUMPTION_DB_URL
-          value: "jdbc:postgresql://postgres.example.com:5432/consumption?sslmode=require"
+          path: data
+          value:
+            MICRONAUT_ENVIRONMENTS: "mariadb"
+            MICRONAUT_SERVER_PORT: "8085"
+            CONSUMPTION_DB_URL: "jdbc:mariadb://mariadb.example.com:3306/consumption"
+            CONSUMPTION_DB_USER: "consumption_user"
+            CONSUMPTION_DB_SCHEMA: "consumption"
+            PLATFORM_JWKS_URL: "http://platform-backend:8080/.well-known/jwks.json"
+            PLATFORM_JWKS_CACHE_EXPIRATION: "300"
+            PLATFORM_JWT_ISSUERS: "https://example.com/api"
 
-  - it: should use custom database port, name and schema
+  - it: should add the connection options to the MySQL URL after permitMysqlScheme, once each
     set:
-      database.port: 6432
-      database.name: billing
-      database.schema: consumption_v2
+      database.connectionOptions:
+        - sslMode=verify-full
+        - permitMysqlScheme=true
+        - serverSslCert=/certs/ca.pem
     asserts:
       - equal:
           path: data.CONSUMPTION_DB_URL
-          value: "jdbc:postgresql://postgres.example.com:6432/billing"
+          value: "jdbc:mysql://mysql.example.com:3306/consumption?permitMysqlScheme=true&sslMode=verify-full&serverSslCert=/certs/ca.pem"
+
+  - it: should keep TLS on MySQL when the connection options set no sslMode
+    set:
+      database.connectionOptions:
+        - connectTimeout=5000
+    asserts:
       - equal:
-          path: data.CONSUMPTION_DB_SCHEMA
-          value: "consumption_v2"
+          path: data.CONSUMPTION_DB_URL
+          value: "jdbc:mysql://mysql.example.com:3306/consumption?permitMysqlScheme=true&sslMode=trust&connectTimeout=5000"
+
+  - it: should connect to a MySQL server without TLS with the options it needs
+    set:
+      database.connectionOptions:
+        - sslMode=disable
+        - allowPublicKeyRetrieval=true
+    asserts:
+      - equal:
+          path: data.CONSUMPTION_DB_URL
+          value: "jdbc:mysql://mysql.example.com:3306/consumption?permitMysqlScheme=true&sslMode=disable&allowPublicKeyRetrieval=true"
+
+  - it: should add the connection options to the MariaDB URL
+    set:
+      database.dialect: mariadb
+      database.connectionOptions:
+        - sslMode=verify-full
+    asserts:
+      - equal:
+          path: data.CONSUMPTION_DB_URL
+          value: "jdbc:mariadb://mysql.example.com:3306/consumption?sslMode=verify-full"
+
+  - it: should use a custom database port, and the database name as the schema
+    set:
+      database.port: 3307
+      database.name: billing
+    asserts:
+      - equal:
+          path: data
+          value:
+            MICRONAUT_ENVIRONMENTS: "mysql"
+            MICRONAUT_SERVER_PORT: "8085"
+            CONSUMPTION_DB_URL: "jdbc:mysql://mysql.example.com:3307/billing?permitMysqlScheme=true&sslMode=trust"
+            CONSUMPTION_DB_USER: "consumption_user"
+            CONSUMPTION_DB_SCHEMA: "billing"
+            PLATFORM_JWKS_URL: "http://platform-backend:8080/.well-known/jwks.json"
+            PLATFORM_JWKS_CACHE_EXPIRATION: "300"
+            PLATFORM_JWT_ISSUERS: "https://example.com/api"
 
   - it: should evaluate database host, name and username as templates
     set:
-      database.host: '{{ printf "%s-postgres" .Release.Name }}'
+      database.host: '{{ printf "%s-mysql" .Release.Name }}'
       database.name: '{{ printf "%s_db" .Release.Name | replace "-" "_" }}'
       database.username: '{{ printf "%s-user" .Release.Name }}'
     asserts:
       - equal:
-          path: data.CONSUMPTION_DB_URL
-          value: "jdbc:postgresql://RELEASE-NAME-postgres:5432/RELEASE_NAME_db"
-      - equal:
-          path: data.CONSUMPTION_DB_USER
-          value: "RELEASE-NAME-user"
+          path: data
+          value:
+            MICRONAUT_ENVIRONMENTS: "mysql"
+            MICRONAUT_SERVER_PORT: "8085"
+            CONSUMPTION_DB_URL: "jdbc:mysql://RELEASE-NAME-mysql:3306/RELEASE_NAME_db?permitMysqlScheme=true&sslMode=trust"
+            CONSUMPTION_DB_USER: "RELEASE-NAME-user"
+            CONSUMPTION_DB_SCHEMA: "RELEASE_NAME_db"
+            PLATFORM_JWKS_URL: "http://platform-backend:8080/.well-known/jwks.json"
+            PLATFORM_JWKS_CACHE_EXPIRATION: "300"
+            PLATFORM_JWT_ISSUERS: "https://example.com/api"
 
-  - it: should keep postgres first and add extra Micronaut environments once
+  - it: should keep the database environment first and add extra Micronaut environments once
     set:
       micronautEnvironments:
         - prometheus
-        - postgres
+        - mysql
     asserts:
       - equal:
           path: data.MICRONAUT_ENVIRONMENTS
-          value: "postgres,prometheus"
+          value: "mysql,prometheus"
+
 
   - it: should use custom Platform JWKS URL, cache expiration and issuers
     set:

@@ -37,7 +37,7 @@ set:
   consumption-service:
     enabled: true
     database:
-      host: postgres.example.com
+      host: mysql.example.com
       username: consumption
       password: s3cret
   agent-backend:

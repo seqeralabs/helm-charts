@@ -28,7 +28,7 @@ chart:
 set:
   global.platformServiceAddress: platform-backend
   global.platformServicePort: 8080
-  database.host: postgres.example.com
+  database.host: mysql.example.com
   database.username: consumption_user
   database.password: s3cret
 tests:

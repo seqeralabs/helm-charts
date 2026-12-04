@@ -66,8 +66,8 @@ spec:
 {{- with .Values.initContainers }}
         {{- include "seqera.tplvalues.render" (dict "value" . "context" $) | nindent 8 }}
 {{- end }}
-{{- if and .Values.initContainerDependencies.enabled .Values.initContainerDependencies.waitForPostgres.enabled }}
-        {{- include "seqera.initContainers.waitForPostgres" (dict "name" "db" "waitValues" .Values.initContainerDependencies.waitForPostgres "connDetails" (dict "host" (tpl .Values.database.host .) "port" .Values.database.port "name" (tpl .Values.database.name .) "username" (tpl .Values.database.username .)) "secretNameTemplate" "consumption-service.database.existingSecret.secretName" "secretKeyTemplate" "consumption-service.database.existingSecret.secretKey" "context" $) | nindent 8 }}
+{{- if and .Values.initContainerDependencies.enabled .Values.initContainerDependencies.waitForMySQL.enabled }}
+        {{- include "seqera.initContainers.waitForMySQL" (dict "name" "db" "waitValues" .Values.initContainerDependencies.waitForMySQL "connDetails" (dict "host" (tpl .Values.database.host .) "port" .Values.database.port "name" (include "consumption-service.database.name" .) "username" (tpl .Values.database.username .)) "secretNameTemplate" "consumption-service.database.existingSecret.secretName" "secretKeyTemplate" "consumption-service.database.existingSecret.secretKey" "context" $) | nindent 8 }}
 {{- end }}
         - name: migrate-db
           image: {{ include "common.images.image" (dict "imageRoot" .Values.migrateDb.image "global" .Values.global "chart" .Chart) }}

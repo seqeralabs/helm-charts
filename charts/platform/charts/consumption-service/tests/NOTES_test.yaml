@@ -26,7 +26,7 @@ chart:
 set:
   global.platformServiceAddress: platform-backend
   global.platformServicePort: 8080
-  database.host: postgres.example.com
+  database.host: mysql.example.com
   database.username: consumption_user
   database.password: s3cret
 tests:
@@ -84,16 +84,44 @@ tests:
       - failedTemplate:
           errorPattern: "Either provide 'database.password' or an existing secret name in 'database.existingSecretName', but not both."
 
-  - it: should fail with a schema that isn't a plain PostgreSQL identifier
+  - it: should fail with a database name the service can't name in its SQL
     set:
-      database.schema: "consumption; DROP"
+      database.name: consumption-db
     asserts:
       - failedTemplate:
-          errorPattern: "Define 'database.schema' as a lowercase PostgreSQL identifier"
+          errorPattern: "Define 'database.name' as a plain identifier \\(letters, digits and underscores, not starting with a digit\\): the consumption service names it in its SQL"
 
-  - it: should fail with the public schema
+  - it: should accept a database name rendered from a template
     set:
-      database.schema: public
+      database.name: '{{ printf "%s_consumption" "seqera" }}'
+    asserts:
+      - matchRegexRaw:
+          pattern: "Thank you for installing Consumption-Service!"
+
+
+  - it: should fail with another database's Micronaut environment
+    set:
+      micronautEnvironments:
+        - postgres
     asserts:
       - failedTemplate:
-          errorPattern: "'database.schema' can't be 'public'"
+          errorPattern: "Remove 'postgres' from 'micronautEnvironments': the consumption service runs on one database, and 'database.dialect' already activates 'mysql'"
+
+  - it: should fail with the mysql environment on MariaDB
+    set:
+      database.dialect: mariadb
+      micronautEnvironments:
+        - prometheus
+        - mysql
+    asserts:
+      - failedTemplate:
+          errorPattern: "Remove 'mysql' from 'micronautEnvironments': the consumption service runs on one database, and 'database.dialect' already activates 'mariadb'"
+
+  - it: should accept the database's own Micronaut environment listed again
+    set:
+      micronautEnvironments:
+        - mysql
+        - prometheus
+    asserts:
+      - matchRegexRaw:
+          pattern: "Thank you for installing Consumption-Service!"

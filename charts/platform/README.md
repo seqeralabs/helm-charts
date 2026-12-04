@@ -708,7 +708,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| consumption-service.enabled | bool | `false` | Deploy the consumption service, which records usage and enforces budgets, and configure Platform to use it: the `consumption-service` Micronaut environment, its internal URL, RS256 token signing and budgets for every organization. Requires a PostgreSQL database. RS256 signing uses the OIDC keypair for every session and service token: if the chart is rendered without access to the cluster (Kustomize, Argo CD, `helm template`), set `platform.oidcPrivateKeyBase64` or `platform.oidcPrivateKeySecretName` first, or every render generates a new key and logs everyone out. Refer to the subchart README for more details and the full list of configuration options |
+| consumption-service.enabled | bool | `false` | Deploy the consumption service, which records usage and enforces budgets, and configure Platform to use it: the `consumption-service` Micronaut environment, its internal URL, RS256 token signing and budgets for every organization. Requires a MySQL or MariaDB database of its own, which can be on Platform's database server: see `consumption-service.database`. RS256 signing uses the OIDC keypair for every session and service token: if the chart is rendered without access to the cluster (Kustomize, Argo CD, `helm template`), set `platform.oidcPrivateKeyBase64` or `platform.oidcPrivateKeySecretName` first, or every render generates a new key and logs everyone out. Refer to the subchart README for more details and the full list of configuration options |
 
 ## Licensing
 

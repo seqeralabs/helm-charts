@@ -6,7 +6,11 @@
 # Prerequisites:
 # - Seqera Platform already running, with RS256 token signing enabled
 #   (TOWER_AUTH_TOKEN_SIGNING_RS256_ENABLED=true)
-# - PostgreSQL database provisioned, with a user that can create a schema in it
+# - A MySQL 8.0.24+ or MariaDB 10.11+ database for the consumption service, separate from
+#   Platform's (it can be on the same server), and a user with all privileges on it:
+#     CREATE DATABASE consumption;
+#     CREATE USER 'consumption'@'%' IDENTIFIED BY '<password>';
+#     GRANT ALL PRIVILEGES ON consumption.* TO 'consumption'@'%';
 #
 # Deploy with:
 #   helm repo add seqera https://seqeralabs.github.io/helm-charts
@@ -26,11 +30,12 @@ global:
   platformServicePort: 8080
 
 database:
-  host: postgres.example.com
-  # port: 5432  # default
-  # name: consumption  # default
-  # schema: consumption  # default, created by the migration if missing
+  # dialect: mysql  # default; mariadb for MariaDB
+  host: mysql.example.com
+  # port: 3306  # default
+  # name: consumption  # default, created beforehand
   username: consumption
   existingSecretName: consumption-service-db-credentials
   existingSecretKey: password
-  # enableTls: true  # adds sslmode=require to the JDBC URL
+  # connectionOptions:  # added to the JDBC URL
+  #   - sslMode=verify-full

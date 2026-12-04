@@ -8,7 +8,7 @@ should render the default Deployment:
     template:
       metadata:
         annotations:
-          checksum/configmap: b77dbe2a0effd744b6a70cd9c90c8abaacfe041b6032c9910dbb4cb80626b1fd
+          checksum/configmap: 948647dd23ab4de9fd3803e0512a5c252771994334422d0ca30b7f20b7fd1e24
           checksum/secret: b122a90065d1ecc93961a1ce6b24dd1ecf67fce63d7275cd774da7706e8559ed
         labels:
           app.kubernetes.io/component: consumption-service
@@ -66,7 +66,7 @@ should render the default Deployment:
               - -c
               - |
                 echo "$(date): starting check for db $DB_HOST:$DB_PORT"
-                until PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -p "$DB_PORT" -d "$DB_NAME" -U "$DB_USERNAME" $PSQL_EXTRA_ARGS -c "SELECT VERSION()"; do
+                until mysql -h "$DB_HOST" -P "$DB_PORT" -D "$DB_NAME" -u"$DB_USERNAME" -p"$DB_PASSWORD" $MYSQL_EXTRA_ARGS -e "SELECT VERSION()"; do
                   echo "$(date): see you in $SLEEP_PERIOD_SECONDS seconds"
                   sleep $SLEEP_PERIOD_SECONDS
                 done
@@ -75,9 +75,9 @@ should render the default Deployment:
               - name: SLEEP_PERIOD_SECONDS
                 value: "5"
               - name: DB_HOST
-                value: postgres.example.com
+                value: mysql.example.com
               - name: DB_PORT
-                value: "5432"
+                value: "3306"
               - name: DB_NAME
                 value: consumption
               - name: DB_USERNAME
@@ -87,7 +87,7 @@ should render the default Deployment:
                   secretKeyRef:
                     key: CONSUMPTION_DB_PASSWORD
                     name: release-name-consumption-service
-            image: postgres:16-alpine
+            image: mysql:8.4
             imagePullPolicy: IfNotPresent
             name: wait-for-db
             resources:

@@ -2,7 +2,7 @@
 
 Consumption service for Seqera Platform budgets and Seqera AI usage
 
-![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v1.0.1](https://img.shields.io/badge/AppVersion-v1.0.1-informational?style=flat-square)
+![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v1.1.0](https://img.shields.io/badge/AppVersion-v1.1.0-informational?style=flat-square)
 
 Some basic familiarity with Helm is assumed. If you are new to Helm, please refer to the [Helm documentation](https://helm.sh/docs/).
 We recommend reading through the `values.yaml` file to understand the configuration options available for the chart. Each entry is documented with `# --` comments describing its purpose and usage. Other annotations are used to automatically generate the README files and can be ignored:
@@ -16,7 +16,7 @@ The consumption service records usage and enforces budgets for Seqera Platform a
 Note that the Seqera charts do not automatically set `cr.seqera.io` as the registry where to pull images from, as we want to encourage users to use their own registries to improve reliability: instructions are available to [vendor the Seqera container images to your private registry](https://docs.seqera.io/platform-enterprise/enterprise/configuration/mirroring). We also recommend [vendoring the Seqera charts](https://github.com/seqeralabs/helm-charts/blob/master/VENDORING.md).
 
 The required values to set in order to have a working installation are:
-- A PostgreSQL database under `.database`: `.database.host`, `.database.username`, and the password at `.database.password` (or reference an existing Secret with `.database.existingSecretName`). The database migration init container creates the schema set at `.database.schema` (default `consumption`) when it is missing, so the database user needs the `CREATE` privilege on the database.
+- A MySQL 8.0.24+ or MariaDB 10.11+ database under `.database`, as Seqera Platform supports: `.database.dialect` (`mysql`, the default, or `mariadb`), `.database.host`, `.database.username`, and the password at `.database.password` (or reference an existing Secret with `.database.existingSecretName`). Create the database set at `.database.name` (default `consumption`) before installing, and grant the user all privileges on it. It can be on the server Seqera Platform uses, but it must be its own database, not Platform's. The database migration init container then creates the tables in it.
 - The Seqera Platform Service connection details under `.global.platformServiceAddress` and `.global.platformServicePort`, used to fetch the keys Platform signs its tokens with. When deploying this subchart as part of the parent `platform` umbrella chart, these values are inherited automatically from the parent chart's `global` section.
 - The domain where Seqera Platform is accessible, set at `.global.platformExternalDomain`. The service only accepts tokens issued by `https://<platformExternalDomain>/api`; override `.platform.issuers` if Platform's OIDC issuer differs.
 - Container registry credentials under the `.global.imageCredentials` section (can be the credentials for `cr.seqera.io` or your private registry where you vendored the images to).
@@ -25,7 +25,7 @@ The required values to set in order to have a working installation are:
 
 The Helm chart comes with several requirement checks that will validate the provided configuration before proceeding with the installation.
 
-By default the chart selects the application images defined in the `appVersion` field of the `Chart.yaml` file, currently set as `v1.0.1`.
+By default the chart selects the application images defined in the `appVersion` field of the `Chart.yaml` file, currently set as `v1.1.0`.
 
 When a sensitive value is required (e.g. the database password, the Seqera license key), you can either provide it directly in the values file or reference an existing Kubernetes Secret containing the value. The key names to use in the provided Secret are specified in the values file comments.
 Sensitive values provided as plain text by the user are always stored in a Kubernetes Secret created by the chart. When an external Secret is used instead, the chart instructs the components to read the sensitive value from the external Secret directly, without further storing copies of the sensitive value in the chart-created Secret.
@@ -125,21 +125,21 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| micronautEnvironments | list | `[]` | Additional Micronaut environments to activate. `postgres` is always active. Add `prometheus` to expose metrics at `/prometheus` on the container port |
+| micronautEnvironments | list | `[]` | Additional Micronaut environments to activate. The database's, `mysql` or `mariadb` after `database.dialect`, is always active. Add `prometheus` to expose metrics at `/prometheus` on the container port |
 
 ### Database
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| database.host | string | `""` | PostgreSQL database hostname. Evaluated as a template |
-| database.port | int | `5432` | PostgreSQL database port |
-| database.name | string | `"consumption"` | PostgreSQL database name. Evaluated as a template |
-| database.schema | string | `"consumption"` | PostgreSQL schema where the consumption service keeps its tables. The database migration init container creates it when missing, so the database user needs the CREATE privilege on the database. Can't be `public` |
-| database.username | string | `""` | PostgreSQL database username. Evaluated as a template |
-| database.password | string | `""` | PostgreSQL database password |
-| database.existingSecretName | string | `""` | Name of an existing Secret containing credentials for the PostgreSQL database, as an alternative to the password field. Note: the Secret must already exist in the same namespace at the time of deployment |
-| database.existingSecretKey | string | `"CONSUMPTION_DB_PASSWORD"` | Key in the existing Secret containing the password for the PostgreSQL database |
-| database.enableTls | bool | `false` | Require TLS for the PostgreSQL connection (`sslmode=require`) |
+| database.dialect | string | `"mysql"` | Database server: `mysql` (MySQL 8.0.24 or later, Aurora MySQL 3 included) or `mariadb` (MariaDB 10.11 or later), as Seqera Platform supports. It picks the JDBC URL scheme and the Micronaut environment, and must match the server: the database migration init container and the service refuse to run against the other kind |
+| database.host | string | `""` | Database hostname. Can be the server Seqera Platform uses. Evaluated as a template |
+| database.port | int | `3306` | Database port |
+| database.name | string | `"consumption"` | Database the consumption service keeps its tables in. Create it before installing, and grant the user all privileges on it. It must be its own database, not Seqera Platform's: both record their migrations in a `MIGTOOL_HISTORY` table. Letters, digits and underscores only, as the service names it in its SQL. Evaluated as a template |
+| database.username | string | `""` | Database username. Evaluated as a template |
+| database.password | string | `""` | Database password |
+| database.existingSecretName | string | `""` | Name of an existing Secret containing credentials for the database, as an alternative to the password field. Note: the Secret must already exist in the same namespace at the time of deployment |
+| database.existingSecretKey | string | `"CONSUMPTION_DB_PASSWORD"` | Key in the existing Secret containing the password for the database |
+| database.connectionOptions | list | `[]` | Connection options to add to the JDBC URL, which the MariaDB driver (MariaDB Connector/J 3.x) reads for both servers. With `dialect: mysql` the chart adds `permitMysqlScheme=true`, and `sslMode=trust` unless you set an `sslMode`: TLS that encrypts without verifying the server's certificate. MySQL 8 servers, RDS and Aurora offer TLS by default, and without it MySQL refuses the driver's login of a `caching_sha2_password` user after every server restart. To verify the certificate, set `sslMode=verify-full` (with `serverSslCert` when the server's CA isn't in the JVM's trust store). On a MySQL server without TLS, set `sslMode=disable` and `allowPublicKeyRetrieval=true`. On MariaDB, add `sslMode` to use TLS. For the full list of options see: https://mariadb.com/docs/connectors/mariadb-connector-j/about-mariadb-connector-j |
 
 ### Platform
 
@@ -202,23 +202,23 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 |-----|------|---------|-------------|
 | initContainerDependencies.enabled | bool | `true` | Enable init containers that coordinate startup dependencies |
 
-### Init Container Dependencies: Wait for PostgreSQL
+### Init Container Dependencies: Wait for MySQL
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| initContainerDependencies.waitForPostgres.enabled | bool | `true` | Enable wait for PostgreSQL init container before starting the main container |
-| initContainerDependencies.waitForPostgres.image.registry | string | `""` | Override default wait for PostgreSQL init container image |
-| initContainerDependencies.waitForPostgres.image.repository | string | `"postgres"` | Init container image repository |
-| initContainerDependencies.waitForPostgres.image.tag | string | `"16-alpine"` | Init container image tag |
-| initContainerDependencies.waitForPostgres.image.digest | string | `""` | Init container image digest in the format `sha256:1234abcdef` |
-| initContainerDependencies.waitForPostgres.image.pullPolicy | string | `"IfNotPresent"` | imagePullPolicy for the init container |
-| initContainerDependencies.waitForPostgres.securityContext.runAsUser | int | `101` | UID the container processes run as (overrides container image default) |
-| initContainerDependencies.waitForPostgres.securityContext.runAsNonRoot | bool | `true` | Require the container to run as a non-root UID (prevents starting if UID is 0) |
-| initContainerDependencies.waitForPostgres.securityContext.readOnlyRootFilesystem | bool | `true` | Mount the container root filesystem read-only to prevent in-place writes or tampering |
-| initContainerDependencies.waitForPostgres.securityContext.capabilities | object | `{"drop":["ALL"]}` | Fine-grained Linux kernel privileges to add or drop for the container |
-| initContainerDependencies.waitForPostgres.resources | object | `{"limits":{"memory":"100Mi"},"requests":{"cpu":"0.5","memory":"50Mi"}}` | Container requests and limits for different resources like CPU or memory |
-| initContainerDependencies.waitForPostgres.extraEnvVars | list | `[]` | Additional environment variables for the init container. The special variable `PSQL_EXTRA_ARGS` is appended verbatim to the `psql` readiness check command, and can be used to pass extra connection flags |
-| initContainerDependencies.waitForPostgres.extraVolumeMounts | list | `[]` | Additional volume mounts for the init container. Use this to mount CA certificates (e.g. from a Secret or ConfigMap populated by an extraInitContainer) so that `PSQL_EXTRA_ARGS` can reference them. |
+| initContainerDependencies.waitForMySQL.enabled | bool | `true` | Enable wait for the MySQL or MariaDB database before migrating it and starting the main container |
+| initContainerDependencies.waitForMySQL.image.registry | string | `""` | Override default wait for MySQL init container image |
+| initContainerDependencies.waitForMySQL.image.repository | string | `"mysql"` | Init container image repository |
+| initContainerDependencies.waitForMySQL.image.tag | string | `"8.4"` | Init container image tag |
+| initContainerDependencies.waitForMySQL.image.digest | string | `""` | Init container image digest in the format `sha256:1234abcdef` |
+| initContainerDependencies.waitForMySQL.image.pullPolicy | string | `"IfNotPresent"` | imagePullPolicy for the init container |
+| initContainerDependencies.waitForMySQL.securityContext.runAsUser | int | `101` | UID the container processes run as (overrides container image default) |
+| initContainerDependencies.waitForMySQL.securityContext.runAsNonRoot | bool | `true` | Require the container to run as a non-root UID (prevents starting if UID is 0) |
+| initContainerDependencies.waitForMySQL.securityContext.readOnlyRootFilesystem | bool | `true` | Mount the container root filesystem read-only to prevent in-place writes or tampering |
+| initContainerDependencies.waitForMySQL.securityContext.capabilities | object | `{"drop":["ALL"]}` | Fine-grained Linux kernel privileges to add or drop for the container |
+| initContainerDependencies.waitForMySQL.resources | object | `{"limits":{"memory":"100Mi"},"requests":{"cpu":"0.5","memory":"50Mi"}}` | Container requests and limits for different resources like CPU or memory |
+| initContainerDependencies.waitForMySQL.extraEnvVars | list | `[]` | Additional environment variables for the init container. The special variable `MYSQL_EXTRA_ARGS` is appended verbatim to the `mysql` readiness check command, and can be used to pass TLS flags when connecting to managed MySQL services such as AWS RDS or Azure Database for MySQL that require certificate verification. Pair with `extraVolumeMounts` to mount the CA certificate into the container. Example (TLS with CA certificate mounted from a volume): extraEnvVars:   - name: MYSQL_EXTRA_ARGS     value: "--ssl-ca=/certs/ca.pem --ssl-mode=VERIFY_IDENTITY" |
+| initContainerDependencies.waitForMySQL.extraVolumeMounts | list | `[]` | Additional volume mounts for the init container. Use this to mount CA certificates (e.g. from a Secret or ConfigMap populated by an extraInitContainer) so that `MYSQL_EXTRA_ARGS` can reference them. |
 
 ### Startup Probe
 

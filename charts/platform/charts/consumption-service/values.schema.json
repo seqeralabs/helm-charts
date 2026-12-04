@@ -115,45 +115,57 @@
     },
     "database": {
       "properties": {
-        "enableTls": {
-          "default": false,
-          "description": "Require TLS for the PostgreSQL connection (`sslmode=require`)",
-          "title": "enableTls",
-          "type": "boolean"
+        "connectionOptions": {
+          "description": "Connection options to add to the JDBC URL, which the MariaDB driver (MariaDB Connector/J\n3.x) reads for both servers. With `dialect: mysql` the chart adds `permitMysqlScheme=true`,\nand `sslMode=trust` unless you set an `sslMode`: TLS that encrypts without verifying the\nserver's certificate. MySQL 8 servers, RDS and Aurora offer TLS by default, and without it\nMySQL refuses the driver's login of a `caching_sha2_password` user after every server restart.\nTo verify the certificate, set `sslMode=verify-full` (with `serverSslCert` when the server's CA\nisn't in the JVM's trust store). On a MySQL server without TLS, set `sslMode=disable` and\n`allowPublicKeyRetrieval=true`. On MariaDB, add `sslMode` to use TLS. For the full list of\noptions see: https://mariadb.com/docs/connectors/mariadb-connector-j/about-mariadb-connector-j",
+          "items": {
+            "required": []
+          },
+          "title": "connectionOptions",
+          "type": "array"
+        },
+        "dialect": {
+          "default": "mysql",
+          "description": "Database server: `mysql` (MySQL 8.0.24 or later, Aurora MySQL 3 included) or `mariadb`\n(MariaDB 10.11 or later), as Seqera Platform supports. It picks the JDBC URL scheme and the\nMicronaut environment, and must match the server: the database migration init container and\nthe service refuse to run against the other kind",
+          "enum": [
+            "mysql",
+            "mariadb"
+          ],
+          "required": [],
+          "title": "dialect"
         },
         "existingSecretKey": {
           "default": "",
-          "description": "Key in the existing Secret containing the password for the PostgreSQL database",
+          "description": "Key in the existing Secret containing the password for the database",
           "title": "existingSecretKey",
           "type": "string"
         },
         "existingSecretName": {
           "default": "",
-          "description": "Name of an existing Secret containing credentials for the PostgreSQL database, as an\nalternative to the password field. Note: the Secret must already exist in the same namespace\nat the time of deployment",
+          "description": "Name of an existing Secret containing credentials for the database, as an alternative to\nthe password field. Note: the Secret must already exist in the same namespace at the time of\ndeployment",
           "title": "existingSecretName",
           "type": "string"
         },
         "host": {
           "default": "",
-          "description": "PostgreSQL database hostname. Evaluated as a template",
+          "description": "Database hostname. Can be the server Seqera Platform uses. Evaluated as a template",
           "title": "host",
           "type": "string"
         },
         "name": {
           "default": "consumption",
-          "description": "PostgreSQL database name. Evaluated as a template",
+          "description": "Database the consumption service keeps its tables in. Create it before installing, and\ngrant the user all privileges on it. It must be its own database, not Seqera Platform's: both\nrecord their migrations in a `MIGTOOL_HISTORY` table. Letters, digits and underscores only, as\nthe service names it in its SQL. Evaluated as a template",
           "title": "name",
           "type": "string"
         },
         "password": {
           "default": "",
-          "description": "PostgreSQL database password",
+          "description": "Database password",
           "title": "password",
           "type": "string"
         },
         "port": {
-          "default": 5432,
-          "description": "PostgreSQL database port",
+          "default": 3306,
+          "description": "Database port",
           "required": [],
           "title": "port",
           "type": [
@@ -161,15 +173,9 @@
             "string"
           ]
         },
-        "schema": {
-          "default": "consumption",
-          "description": "PostgreSQL schema where the consumption service keeps its tables. The database migration\ninit container creates it when missing, so the database user needs the CREATE privilege on\nthe database. Can't be `public`",
-          "title": "schema",
-          "type": "string"
-        },
         "username": {
           "default": "",
-          "description": "PostgreSQL database username. Evaluated as a template",
+          "description": "Database username. Evaluated as a template",
           "title": "username",
           "type": "string"
         }
@@ -177,12 +183,11 @@
       "required": [
         "host",
         "name",
-        "schema",
         "username",
         "password",
         "existingSecretName",
         "existingSecretKey",
-        "enableTls"
+        "connectionOptions"
       ],
       "title": "database",
       "type": "object"
@@ -380,16 +385,16 @@
           "title": "enabled",
           "type": "boolean"
         },
-        "waitForPostgres": {
+        "waitForMySQL": {
           "properties": {
             "enabled": {
               "default": true,
-              "description": "Enable wait for PostgreSQL init container before starting the main container",
+              "description": "Enable wait for the MySQL or MariaDB database before migrating it and starting the main\ncontainer",
               "title": "enabled",
               "type": "boolean"
             },
             "extraEnvVars": {
-              "description": "Additional environment variables for the init container.\nThe special variable `PSQL_EXTRA_ARGS` is appended verbatim to the `psql` readiness check\ncommand, and can be used to pass extra connection flags",
+              "description": "Additional environment variables for the init container.\nThe special variable `MYSQL_EXTRA_ARGS` is appended verbatim to the `mysql` readiness check\ncommand, and can be used to pass TLS flags when connecting to managed MySQL services such as\nAWS RDS or Azure Database for MySQL that require certificate verification.\nPair with `extraVolumeMounts` to mount the CA certificate into the container.\nExample (TLS with CA certificate mounted from a volume):\nextraEnvVars:\n  - name: MYSQL_EXTRA_ARGS\n    value: \"--ssl-ca=/certs/ca.pem --ssl-mode=VERIFY_IDENTITY\"",
               "items": {
                 "required": []
               },
@@ -397,7 +402,7 @@
               "type": "array"
             },
             "extraVolumeMounts": {
-              "description": "Additional volume mounts for the init container. Use this to mount CA certificates\n(e.g. from a Secret or ConfigMap populated by an extraInitContainer) so that\n`PSQL_EXTRA_ARGS` can reference them.",
+              "description": "Additional volume mounts for the init container. Use this to mount CA certificates\n(e.g. from a Secret or ConfigMap populated by an extraInitContainer) so that\n`MYSQL_EXTRA_ARGS` can reference them.",
               "items": {
                 "required": []
               },
@@ -420,18 +425,18 @@
                 },
                 "registry": {
                   "default": "",
-                  "description": "Override default wait for PostgreSQL init container image",
+                  "description": "Override default wait for MySQL init container image",
                   "title": "registry",
                   "type": "string"
                 },
                 "repository": {
-                  "default": "postgres",
+                  "default": "mysql",
                   "description": "Init container image repository",
                   "title": "repository",
                   "type": "string"
                 },
                 "tag": {
-                  "default": "16-alpine",
+                  "default": 8.4,
                   "description": "Init container image tag",
                   "required": [],
                   "title": "tag",
@@ -556,13 +561,13 @@
             "extraEnvVars",
             "extraVolumeMounts"
           ],
-          "title": "waitForPostgres",
+          "title": "waitForMySQL",
           "type": "object"
         }
       },
       "required": [
         "enabled",
-        "waitForPostgres"
+        "waitForMySQL"
       ],
       "title": "initContainerDependencies",
       "type": "object"
@@ -650,7 +655,7 @@
       "type": "object"
     },
     "micronautEnvironments": {
-      "description": "Additional Micronaut environments to activate. `postgres` is always active. Add\n`prometheus` to expose metrics at `/prometheus` on the container port",
+      "description": "Additional Micronaut environments to activate. The database's, `mysql` or `mariadb` after\n`database.dialect`, is always active. Add `prometheus` to expose metrics at `/prometheus` on the\ncontainer port",
       "items": {
         "required": []
       },

@@ -10,11 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Initial release of the `consumption-service` chart, deploying the Seqera consumption service
-  (`appVersion` `v1.0.1`) against an external PostgreSQL database. A `migrate-db` init container
-  applies the database migrations and creates the schema at `database.schema` before the service
-  starts. It gets the same `extraEnvVars`, `extraEnvVarsCMs` and `extraEnvVarsSecrets` as the
-  service, so a database override migrates where the service runs. `database.schema` can't be
-  `public`, where the service refuses to start.
+  (`appVersion` `v1.1.0`) against an external MySQL 8.0.24+ or MariaDB 10.11+ database, as Seqera
+  Platform supports. `database.dialect` (`mysql` or `mariadb`) picks the JDBC URL scheme and the
+  Micronaut environment. The database at `database.name` must exist beforehand, separate from
+  Platform's; it is also the schema the service qualifies its SQL with. A wait-for-MySQL init
+  container, then a `migrate-db` init container, which applies the database migrations, run
+  before the service starts. `migrate-db` gets the same `extraEnvVars`, `extraEnvVarsCMs` and
+  `extraEnvVarsSecrets` as the service, so a database override migrates where the service runs.
+  `database.connectionOptions` adds options to the JDBC URL, such as TLS settings.
 - The service verifies Platform's tokens against Platform's JWKS endpoint (`platform.jwksUrl`)
   and accepts only Platform's issuer (`platform.issuers`), both derived from the `global` values
   by default.

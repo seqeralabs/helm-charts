@@ -20,7 +20,7 @@ name: consumption-service
 description: Consumption service for Seqera Platform budgets and Seqera AI usage
 type: application
 version: 1.0.0
-appVersion: "v1.0.1"
+appVersion: "v1.1.0"
 icon: https://raw.githubusercontent.com/seqeralabs/helm-charts/master/media/seqera-icon-light.svg
 maintainers:
   - name: Seqera Labs

@@ -37,7 +37,8 @@ data:
 
   CONSUMPTION_DB_URL: {{ include "consumption-service.database.url" . | quote }}
   CONSUMPTION_DB_USER: {{ tpl .Values.database.username . | quote }}
-  CONSUMPTION_DB_SCHEMA: {{ .Values.database.schema | quote }}
+  # On MySQL and MariaDB a schema is a database: the service qualifies its SQL with the one it connects to
+  CONSUMPTION_DB_SCHEMA: {{ include "consumption-service.database.name" . | quote }}
 
   PLATFORM_JWKS_URL: {{ tpl .Values.platform.jwksUrl . | quote }}
   PLATFORM_JWKS_CACHE_EXPIRATION: {{ .Values.platform.jwksCacheExpiration | toString | quote }}
