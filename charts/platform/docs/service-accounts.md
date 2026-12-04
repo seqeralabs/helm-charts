@@ -151,8 +151,12 @@ the ECR push and pull actions on the build and cache repositories (the guide's p
 - **EKS Pod Identity**: create a role that trusts the `pods.eks.amazonaws.com` service principal
   (`sts:AssumeRole` and `sts:TagSession`), and create a Pod Identity association between the role and
   the Wave ServiceAccount, in the Wave namespace. No annotation is needed, and the chart is not
-  changed. The Wave documentation describes IRSA only, and mentions Pod Identity as unsupported for the
-  blob cache, so verify it for your installation.
+  changed. It works for the S3 access and for assuming the role of the ECR credentials. When
+  `wave.build.registries` uses a role ARN, the trust policy of that role also needs `sts:TagSession` in
+  a statement without the external ID condition, because Pod Identity sessions carry tags, and the
+  Wave role needs both `sts:AssumeRole` and `sts:TagSession` on it (see `build.registries` in the
+  values, and the [example](../charts/wave/examples/build/main.tf)). The blob cache is the exception, see
+  below.
 
 The build, scan and mirror pods run as the [build ServiceAccount](#wave-build-serviceaccount), which
 needs no AWS identity. The blob cache does not use either option: Wave needs static credentials for it
