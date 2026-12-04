@@ -3931,11 +3931,6 @@
       "title": "cron",
       "type": "object"
     },
-    "enabled": {
-      "description": "Conditional property used in parent chart",
-      "title": "enabled",
-      "type": "boolean"
-    },
     "exampleValue": {
       "default": "common-chart",
       "description": "# bitnami/common\n# It is required by CI/CD tools and processes.\n#\n#",
@@ -4642,6 +4637,12 @@
             "null"
           ]
         },
+        "schedDomain": {
+          "default": "{{ printf \"sched.%s\" .Values.global.platformExternalDomain }}",
+          "description": "Domain where sched (Seqera Intelligent Compute) listens. Platform, task VMs and the Nextflow\nhead job in your cloud account call it, so it must be reachable from all of them. Evaluated as a\ntemplate",
+          "title": "schedDomain",
+          "type": "string"
+        },
         "studiosConnectionUrl": {
           "default": "{{ printf \"https://connect.%s\" (tpl .Values.global.studiosDomain $) }}",
           "description": "Base URL for Studios connections: can be any value, since each session will use a unique\nsubdomain under `.global.studiosDomain` anyway to connect. Evaluated as a template",
@@ -4671,6 +4672,7 @@
         "waveDomain",
         "mcpDomain",
         "agentBackendDomain",
+        "schedDomain",
         "ingress",
         "imageCredentials",
         "imageCredentialsSecrets"
@@ -7510,7 +7512,7 @@
         },
         "oidcPrivateKeyBase64": {
           "default": "",
-          "description": "OIDC private key in PEM format, base64-encoded. Define the value as a String or a Secret, not\nboth at the same time. If neither is defined, Helm generates a random private key on install and\nkeeps the one in the chart's Secret on upgrade. Platform signs OIDC tokens with it, and every\nsession and service token too when `consumption-service.enabled` turns on RS256 token signing:\nchanging it invalidates those tokens.\nWARNING: Always explicitly set this value or use an existing secret when the chart is rendered\nwithout access to the cluster: Kustomize, Argo CD or `helm template`. Helm then cannot query\nthe cluster to check if a secret already exists, causing it to regenerate a new random value\non each render, which logs every user out once RS256 token signing is on",
+          "description": "OIDC private key in PEM format, base64-encoded. Define the value as a String or a Secret, not\nboth at the same time. If neither is defined, Helm generates a random private key on install and\nkeeps the one in the chart's Secret on upgrade. Platform signs OIDC tokens with it, and every\nsession and service token too when `consumption-service.enabled` or `sched.enabled` turns on\nRS256 token signing: changing it invalidates those tokens.\nWARNING: Always explicitly set this value or use an existing secret when the chart is rendered\nwithout access to the cluster: Kustomize, Argo CD or `helm template`. Helm then cannot query\nthe cluster to check if a secret already exists, causing it to regenerate a new random value\non each render, which logs every user out once RS256 token signing is on",
           "title": "oidcPrivateKeyBase64",
           "type": "string"
         },
@@ -7956,6 +7958,1331 @@
         "enableTls"
       ],
       "title": "redis",
+      "type": "object"
+    },
+    "sched": {
+      "description": "Seqera Intelligent Compute scheduler (sched), which places Nextflow tasks on cloud VMs it manages",
+      "properties": {
+        "_empty": {
+          "default": "value",
+          "title": "_empty",
+          "type": "string"
+        },
+        "args": {
+          "description": "Override default container args (useful when using custom images)",
+          "items": {
+            "required": []
+          },
+          "title": "args",
+          "type": "array"
+        },
+        "cloudinfoEndpoint": {
+          "default": "",
+          "description": "URL of the CloudInfo service, which sched reads cloud instance types and prices from. When\nempty, sched uses `https://cloudinfo.seqera.io`. Evaluated as a template",
+          "title": "cloudinfoEndpoint",
+          "type": "string"
+        },
+        "command": {
+          "description": "Override default container command (useful when using custom images)",
+          "items": {
+            "required": []
+          },
+          "title": "command",
+          "type": "array"
+        },
+        "commonAnnotations": {
+          "description": "Annotations to add to all deployed objects",
+          "required": [],
+          "title": "commonAnnotations",
+          "type": "object"
+        },
+        "commonLabels": {
+          "description": "Labels to add to all deployed objects",
+          "required": [],
+          "title": "commonLabels",
+          "type": "object"
+        },
+        "configMapAnnotations": {
+          "description": "Additional annotations for the ConfigMap objects. Evaluated as a template",
+          "required": [],
+          "title": "configMapAnnotations",
+          "type": "object"
+        },
+        "configMapLabels": {
+          "description": "Additional labels for the ConfigMap objects. Evaluated as a template",
+          "required": [],
+          "title": "configMapLabels",
+          "type": "object"
+        },
+        "containerSecurityContext": {
+          "description": "Configure Container Security Context.\nRef: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-container",
+          "properties": {
+            "capabilities": {
+              "description": "Fine-grained Linux kernel privileges to add or drop for the container",
+              "properties": {
+                "drop": {
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "required": []
+                  },
+                  "title": "drop",
+                  "type": "array"
+                }
+              },
+              "required": [],
+              "title": "capabilities",
+              "type": "object"
+            },
+            "enabled": {
+              "default": true,
+              "description": "Enable container Security Context",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "readOnlyRootFilesystem": {
+              "default": true,
+              "description": "Mounts the container root filesystem read-only to prevent in-place writes or tampering",
+              "title": "readOnlyRootFilesystem",
+              "type": "boolean"
+            },
+            "runAsNonRoot": {
+              "default": true,
+              "description": "Boolean that requires the container to run as a non-root UID (prevents starting if UID 0)",
+              "title": "runAsNonRoot",
+              "type": "boolean"
+            },
+            "runAsUser": {
+              "default": 101,
+              "description": "UID the container processes run as (overrides container image default)",
+              "title": "runAsUser",
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "title": "containerSecurityContext",
+          "type": "object"
+        },
+        "database": {
+          "properties": {
+            "enableTls": {
+              "default": false,
+              "description": "Require TLS for the PostgreSQL database connection",
+              "title": "enableTls",
+              "type": "boolean"
+            },
+            "existingSecretKey": {
+              "default": "",
+              "description": "Key in the existing Secret containing the password for the PostgreSQL database",
+              "title": "existingSecretKey",
+              "type": "string"
+            },
+            "existingSecretName": {
+              "default": "",
+              "description": "Name of an existing Secret containing credentials for the PostgreSQL database, as an\nalternative to the password field. Note: the Secret must already exist in the  same namespace at\nthe time of\ndeployment",
+              "title": "existingSecretName",
+              "type": "string"
+            },
+            "host": {
+              "default": "",
+              "description": "PostgreSQL database hostname",
+              "title": "host",
+              "type": "string"
+            },
+            "name": {
+              "default": "",
+              "description": "PostgreSQL database name",
+              "title": "name",
+              "type": "string"
+            },
+            "password": {
+              "default": "",
+              "description": "PostgreSQL database password",
+              "title": "password",
+              "type": "string"
+            },
+            "port": {
+              "default": 5432,
+              "description": "PostgreSQL database port",
+              "title": "port",
+              "type": "integer"
+            },
+            "schema": {
+              "default": "sched",
+              "description": "PostgreSQL schema sched creates its tables in",
+              "title": "schema",
+              "type": "string"
+            },
+            "username": {
+              "default": "",
+              "description": "PostgreSQL database username",
+              "title": "username",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "database",
+          "type": "object"
+        },
+        "enabled": {
+          "description": "Conditional property used in parent chart",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "exampleValue": {
+          "default": "common-chart",
+          "description": "# bitnami/common\n# It is required by CI/CD tools and processes.\n#\n#",
+          "title": "exampleValue",
+          "type": "string"
+        },
+        "extraDeploy": {
+          "description": "Array of extra objects to deploy with the release",
+          "items": {
+            "required": []
+          },
+          "title": "extraDeploy",
+          "type": "array"
+        },
+        "extraEnvVars": {
+          "description": "Extra environment variables",
+          "items": {
+            "required": []
+          },
+          "title": "extraEnvVars",
+          "type": "array"
+        },
+        "extraEnvVarsCMs": {
+          "description": "List of ConfigMaps containing extra env vars",
+          "items": {
+            "required": []
+          },
+          "title": "extraEnvVarsCMs",
+          "type": "array"
+        },
+        "extraEnvVarsSecrets": {
+          "description": "List of Secrets containing extra env vars",
+          "items": {
+            "required": []
+          },
+          "title": "extraEnvVarsSecrets",
+          "type": "array"
+        },
+        "extraOptionsSpec": {
+          "description": "Extra options to place under .spec (e.g. replicas, strategy, revisionHistoryLimit, etc).\nEvaluated as a template",
+          "properties": {
+            "replicas": {
+              "default": 2,
+              "title": "replicas",
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "title": "extraOptionsSpec",
+          "type": "object"
+        },
+        "extraOptionsTemplateSpec": {
+          "description": "Extra options to place under .spec.template.spec (e.g. nodeSelector, affinity, restartPolicy,\netc). Evaluated as a template",
+          "required": [],
+          "title": "extraOptionsTemplateSpec",
+          "type": "object"
+        },
+        "extraVolumeMounts": {
+          "description": "List of volume mounts to add to the container (evaluated as template). Normally used with\n`extraVolumes`",
+          "items": {
+            "required": []
+          },
+          "title": "extraVolumeMounts",
+          "type": "array"
+        },
+        "extraVolumes": {
+          "description": "List of volumes to add to the deployment (evaluated as template). Requires setting\n`extraVolumeMounts`",
+          "items": {
+            "required": []
+          },
+          "title": "extraVolumes",
+          "type": "array"
+        },
+        "global": {
+          "description": "Values in the .global section can be accessed by both parent and child subcharts as\n.Values.global.*: https://helm.sh/docs/chart_template_guide/subcharts_and_globals/",
+          "properties": {
+            "imageCredentials": {
+              "description": "Optional credentials to log in and fetch images from a private registry. These credentials\nare shared with all the subcharts automatically",
+              "items": {
+                "required": []
+              },
+              "title": "imageCredentials",
+              "type": "array"
+            },
+            "imageCredentialsSecrets": {
+              "description": "Optional list of existing Secrets containing image pull credentials to use for pulling\nimages from private registries. These Secrets are shared with all the subcharts automatically",
+              "items": {
+                "required": []
+              },
+              "title": "imageCredentialsSecrets",
+              "type": "array"
+            },
+            "imageRegistry": {
+              "default": "",
+              "description": "Container image registry applied to Platform and all subcharts. When set, this overrides\ncomponent-level `image.registry` values",
+              "title": "imageRegistry",
+              "type": "string"
+            },
+            "ingress": {
+              "description": "Ingress defaults shared across the parent chart and all subcharts. Each subchart's local\n`ingress.*` value takes precedence when set; otherwise the global is used.",
+              "properties": {
+                "annotations": {
+                  "description": "Annotations merged into the Ingress. Local `ingress.annotations` wins on key collision.\nEvaluated as a template",
+                  "required": [],
+                  "title": "annotations",
+                  "type": "object"
+                },
+                "defaultPathType": {
+                  "default": "Prefix",
+                  "description": "Default path type applied to ingress rules when `ingress.defaultPathType` is not set.\n`Prefix` works for nginx, traefik, AWS ALB, and most modern controllers.",
+                  "title": "defaultPathType",
+                  "type": "string"
+                },
+                "enabled": {
+                  "default": false,
+                  "description": "Enable Ingress for this chart. OR'd with the chart's local `ingress.enabled` so\nsetting this once at the parent enables all subchart Ingresses.",
+                  "title": "enabled",
+                  "type": "boolean"
+                },
+                "extraLabels": {
+                  "description": "Extra labels merged into the Ingress. Local `ingress.extraLabels` wins on key collision.\nEvaluated as a template",
+                  "required": [],
+                  "title": "extraLabels",
+                  "type": "object"
+                },
+                "ingressClassName": {
+                  "default": "",
+                  "description": "Default ingress class name applied when `ingress.ingressClassName` is not set",
+                  "title": "ingressClassName",
+                  "type": "string"
+                },
+                "path": {
+                  "default": "/",
+                  "description": "Default path applied to ingress rules when `ingress.path` is not set.\nAWS ALB users should override to `/*`.",
+                  "title": "path",
+                  "type": "string"
+                },
+                "tls": {
+                  "description": "TLS entries concatenated with the local `ingress.tls`. Evaluated as a template",
+                  "items": {
+                    "required": []
+                  },
+                  "title": "tls",
+                  "type": "array"
+                }
+              },
+              "required": [],
+              "title": "ingress",
+              "type": "object"
+            },
+            "platformExternalDomain": {
+              "default": "example.com",
+              "description": "Domain where Seqera Platform listens",
+              "title": "platformExternalDomain",
+              "type": "string"
+            },
+            "platformServiceAddress": {
+              "default": "",
+              "description": "Seqera Platform Service address, used to fetch Platform's token signing keys inside the\ncluster. Evaluated as a template",
+              "title": "platformServiceAddress",
+              "type": "string"
+            },
+            "platformServicePort": {
+              "default": "",
+              "description": "(int) Seqera Platform Service port",
+              "required": [],
+              "title": "platformServicePort",
+              "type": [
+                "integer",
+                "string",
+                "null"
+              ]
+            },
+            "schedDomain": {
+              "default": "{{ printf \"sched.%s\" .Values.global.platformExternalDomain }}",
+              "description": "Domain where sched listens. Platform, task VMs and the Nextflow head job in your cloud\naccount call sched at `https://\u003cschedDomain\u003e`, so it must resolve and be reachable from all of\nthem. Evaluated as a template",
+              "title": "schedDomain",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "global",
+          "type": "object"
+        },
+        "image": {
+          "properties": {
+            "digest": {
+              "default": "",
+              "description": "Container image digest in the format `sha256:1234abcdef`",
+              "title": "digest",
+              "type": "string"
+            },
+            "pullPolicy": {
+              "default": "IfNotPresent",
+              "description": "imagePullPolicy for the container\nRef: https://kubernetes.io/docs/concepts/containers/images/#pre-pulled-images",
+              "title": "pullPolicy",
+              "type": "string"
+            },
+            "pullSecrets": {
+              "description": "List of imagePullSecrets\nSecrets must be created in the same namespace, for example using the .extraDeploy array\nRef: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/",
+              "items": {
+                "required": []
+              },
+              "title": "pullSecrets",
+              "type": "array"
+            },
+            "registry": {
+              "default": "",
+              "description": "Container image registry",
+              "title": "registry",
+              "type": "string"
+            },
+            "repository": {
+              "default": "enterprise/sched/server",
+              "description": "Container image repository",
+              "title": "repository",
+              "type": "string"
+            },
+            "tag": {
+              "default": "",
+              "description": "Container image tag. Defaults to the chart's appVersion (the `appVersion` field in\nChart.yaml)",
+              "required": [],
+              "title": "tag",
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          },
+          "required": [],
+          "title": "image",
+          "type": "object"
+        },
+        "ingress": {
+          "properties": {
+            "annotations": {
+              "description": "Ingress annotations specific to your load balancer. Evaluated as a template",
+              "required": [],
+              "title": "annotations",
+              "type": "object"
+            },
+            "defaultBackend": {
+              "description": "Configure the default service for the ingress (evaluated as template)\nImportant: make sure only one defaultBackend is defined across the k8s cluster: if the\ningress doesn't reconcile successfully, 'describe ingress \u003cname\u003e' will report problems",
+              "required": [],
+              "title": "defaultBackend",
+              "type": "object"
+            },
+            "defaultPathType": {
+              "default": "",
+              "description": "Default path type for the Ingress. When empty, falls back to `global.ingress.defaultPathType`",
+              "title": "defaultPathType",
+              "type": "string"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Enable ingress for sched",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "extraHosts": {
+              "description": "Additional hosts you want to include. Evaluated as a template.\nEach path's backend takes either `portNumber` or `portName` (e.g. `use-annotation`\nto reference an ALB action defined via `ingress.annotations`).",
+              "items": {
+                "required": []
+              },
+              "title": "extraHosts",
+              "type": "array"
+            },
+            "extraLabels": {
+              "description": "Additional labels for the ingress object. Evaluated as a template",
+              "required": [],
+              "title": "extraLabels",
+              "type": "object"
+            },
+            "ingressClassName": {
+              "default": "",
+              "description": "Name of the ingress class (replaces the deprecated annotation `kubernetes.io/ingress.class`).\nWhen empty, falls back to `global.ingress.ingressClassName`",
+              "title": "ingressClassName",
+              "type": "string"
+            },
+            "path": {
+              "default": "",
+              "description": "Path for the main ingress rule. When empty, falls back to `global.ingress.path`",
+              "title": "path",
+              "type": "string"
+            },
+            "tls": {
+              "description": "TLS configuration. Evaluated as a template",
+              "items": {
+                "required": []
+              },
+              "title": "tls",
+              "type": "array"
+            }
+          },
+          "required": [],
+          "title": "ingress",
+          "type": "object"
+        },
+        "initContainerDependencies": {
+          "properties": {
+            "enabled": {
+              "default": true,
+              "description": "Enable init containers that coordinate startup dependencies",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "waitForPostgres": {
+              "properties": {
+                "enabled": {
+                  "default": true,
+                  "description": "Enable wait for PostgreSQL init container before starting the main container",
+                  "title": "enabled",
+                  "type": "boolean"
+                },
+                "extraEnvVars": {
+                  "description": "Additional environment variables for the init container. `PSQL_EXTRA_ARGS` is appended\nverbatim to the `psql` readiness check command",
+                  "items": {
+                    "required": []
+                  },
+                  "title": "extraEnvVars",
+                  "type": "array"
+                },
+                "extraVolumeMounts": {
+                  "description": "Additional volume mounts for the init container (e.g. to mount a CA certificate)",
+                  "items": {
+                    "required": []
+                  },
+                  "title": "extraVolumeMounts",
+                  "type": "array"
+                },
+                "image": {
+                  "properties": {
+                    "digest": {
+                      "default": "",
+                      "description": "Init container image digest in the format `sha256:1234abcdef`",
+                      "title": "digest",
+                      "type": "string"
+                    },
+                    "pullPolicy": {
+                      "default": "IfNotPresent",
+                      "description": "imagePullPolicy for the init container",
+                      "title": "pullPolicy",
+                      "type": "string"
+                    },
+                    "registry": {
+                      "default": "",
+                      "description": "Override default wait for PostgreSQL init container image",
+                      "title": "registry",
+                      "type": "string"
+                    },
+                    "repository": {
+                      "default": "postgres",
+                      "description": "Init container image repository",
+                      "title": "repository",
+                      "type": "string"
+                    },
+                    "tag": {
+                      "default": "16-alpine",
+                      "description": "Init container image tag",
+                      "required": [],
+                      "title": "tag",
+                      "type": [
+                        "string",
+                        "number"
+                      ]
+                    }
+                  },
+                  "required": [],
+                  "title": "image",
+                  "type": "object"
+                },
+                "resources": {
+                  "description": "Container requests and limits for different resources like CPU or memory",
+                  "properties": {
+                    "limits": {
+                      "properties": {
+                        "memory": {
+                          "default": "100Mi",
+                          "title": "memory",
+                          "type": "string"
+                        }
+                      },
+                      "required": [],
+                      "title": "limits",
+                      "type": "object"
+                    },
+                    "requests": {
+                      "properties": {
+                        "cpu": {
+                          "default": "0.5",
+                          "title": "cpu",
+                          "type": "string"
+                        },
+                        "memory": {
+                          "default": "50Mi",
+                          "title": "memory",
+                          "type": "string"
+                        }
+                      },
+                      "required": [],
+                      "title": "requests",
+                      "type": "object"
+                    }
+                  },
+                  "required": [],
+                  "title": "resources",
+                  "type": "object"
+                },
+                "securityContext": {
+                  "properties": {
+                    "capabilities": {
+                      "description": "Fine-grained Linux kernel privileges to add or drop for the container",
+                      "properties": {
+                        "drop": {
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              }
+                            ],
+                            "required": []
+                          },
+                          "title": "drop",
+                          "type": "array"
+                        }
+                      },
+                      "required": [],
+                      "title": "capabilities",
+                      "type": "object"
+                    },
+                    "readOnlyRootFilesystem": {
+                      "default": true,
+                      "description": "Mount the container root filesystem read-only to prevent in-place writes or tampering",
+                      "title": "readOnlyRootFilesystem",
+                      "type": "boolean"
+                    },
+                    "runAsNonRoot": {
+                      "default": true,
+                      "description": "Require the container to run as a non-root UID (prevents starting if UID is 0)",
+                      "title": "runAsNonRoot",
+                      "type": "boolean"
+                    },
+                    "runAsUser": {
+                      "default": 101,
+                      "description": "UID the container processes run as (overrides container image default)",
+                      "title": "runAsUser",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [],
+                  "title": "securityContext",
+                  "type": "object"
+                }
+              },
+              "required": [],
+              "title": "waitForPostgres",
+              "type": "object"
+            },
+            "waitForRedis": {
+              "properties": {
+                "enabled": {
+                  "default": true,
+                  "description": "Enable wait for Redis init container before starting the main container",
+                  "title": "enabled",
+                  "type": "boolean"
+                },
+                "extraEnvVars": {
+                  "description": "Additional environment variables for the init container",
+                  "items": {
+                    "required": []
+                  },
+                  "title": "extraEnvVars",
+                  "type": "array"
+                },
+                "extraVolumeMounts": {
+                  "description": "Additional volume mounts for the init container (e.g. to mount a CA certificate)",
+                  "items": {
+                    "required": []
+                  },
+                  "title": "extraVolumeMounts",
+                  "type": "array"
+                },
+                "image": {
+                  "properties": {
+                    "digest": {
+                      "default": "",
+                      "description": "Init container image digest in the format `sha256:1234abcdef`",
+                      "title": "digest",
+                      "type": "string"
+                    },
+                    "pullPolicy": {
+                      "default": "IfNotPresent",
+                      "description": "imagePullPolicy for the init container",
+                      "title": "pullPolicy",
+                      "type": "string"
+                    },
+                    "registry": {
+                      "default": "",
+                      "description": "Override default wait for Redis init container image",
+                      "title": "registry",
+                      "type": "string"
+                    },
+                    "repository": {
+                      "default": "redis",
+                      "description": "Init container image repository",
+                      "title": "repository",
+                      "type": "string"
+                    },
+                    "tag": {
+                      "default": "7-alpine",
+                      "description": "Init container image tag",
+                      "required": [],
+                      "title": "tag",
+                      "type": [
+                        "string",
+                        "number"
+                      ]
+                    }
+                  },
+                  "required": [],
+                  "title": "image",
+                  "type": "object"
+                },
+                "resources": {
+                  "description": "Container requests and limits for different resources like CPU or memory",
+                  "properties": {
+                    "limits": {
+                      "properties": {
+                        "memory": {
+                          "default": "100Mi",
+                          "title": "memory",
+                          "type": "string"
+                        }
+                      },
+                      "required": [],
+                      "title": "limits",
+                      "type": "object"
+                    },
+                    "requests": {
+                      "properties": {
+                        "cpu": {
+                          "default": "0.5",
+                          "title": "cpu",
+                          "type": "string"
+                        },
+                        "memory": {
+                          "default": "50Mi",
+                          "title": "memory",
+                          "type": "string"
+                        }
+                      },
+                      "required": [],
+                      "title": "requests",
+                      "type": "object"
+                    }
+                  },
+                  "required": [],
+                  "title": "resources",
+                  "type": "object"
+                },
+                "securityContext": {
+                  "properties": {
+                    "capabilities": {
+                      "description": "Fine-grained Linux kernel privileges to add or drop for the container",
+                      "properties": {
+                        "drop": {
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              }
+                            ],
+                            "required": []
+                          },
+                          "title": "drop",
+                          "type": "array"
+                        }
+                      },
+                      "required": [],
+                      "title": "capabilities",
+                      "type": "object"
+                    },
+                    "readOnlyRootFilesystem": {
+                      "default": true,
+                      "description": "Mount the container root filesystem read-only to prevent in-place writes or tampering",
+                      "title": "readOnlyRootFilesystem",
+                      "type": "boolean"
+                    },
+                    "runAsNonRoot": {
+                      "default": true,
+                      "description": "Require the container to run as a non-root UID (prevents starting if UID is 0)",
+                      "title": "runAsNonRoot",
+                      "type": "boolean"
+                    },
+                    "runAsUser": {
+                      "default": 101,
+                      "description": "UID the container processes run as (overrides container image default)",
+                      "title": "runAsUser",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [],
+                  "title": "securityContext",
+                  "type": "object"
+                }
+              },
+              "required": [],
+              "title": "waitForRedis",
+              "type": "object"
+            }
+          },
+          "required": [],
+          "title": "initContainerDependencies",
+          "type": "object"
+        },
+        "initContainers": {
+          "description": "Additional init containers for the pod. Evaluated as a template",
+          "items": {
+            "required": []
+          },
+          "title": "initContainers",
+          "type": "array"
+        },
+        "jwt": {
+          "properties": {
+            "existingSecretKey": {
+              "default": "",
+              "description": "Key in the existing Secret containing the session key",
+              "title": "existingSecretKey",
+              "type": "string"
+            },
+            "existingSecretName": {
+              "default": "",
+              "description": "Name of an existing Secret containing the session key, as an alternative to the secret\nfield. Note: the Secret must already exist in the same namespace at the time of deployment",
+              "title": "existingSecretName",
+              "type": "string"
+            },
+            "secret": {
+              "default": "",
+              "description": "Key sched signs its own tokens with: the VM agent, tunnel and VM bootstrap tokens, and UI\nsession cookies. At least 32 characters. If neither this nor `existingSecretName` is set, a\nrandom 64-character value is generated on install and kept on upgrade. Changing it disconnects\nevery running VM, which shuts down after 15 minutes, and logs everyone out of the sched UI.\nWARNING: Always explicitly set this value or use an existing secret when the chart is rendered\nwithout access to the cluster: Kustomize, Argo CD or `helm template`. Helm then cannot query\nthe cluster to check if a secret already exists, causing it to regenerate a new random value\non each render",
+              "title": "secret",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "jwt",
+          "type": "object"
+        },
+        "lifecycleHooks": {
+          "description": "Lifecycle hooks for the sched container. The preStop wait lets the load balancer stop sending\nrequests before sched shuts down",
+          "properties": {
+            "preStop": {
+              "properties": {
+                "exec": {
+                  "properties": {
+                    "command": {
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ],
+                        "required": []
+                      },
+                      "title": "command",
+                      "type": "array"
+                    }
+                  },
+                  "required": [],
+                  "title": "exec",
+                  "type": "object"
+                }
+              },
+              "required": [],
+              "title": "preStop",
+              "type": "object"
+            }
+          },
+          "required": [],
+          "title": "lifecycleHooks",
+          "type": "object"
+        },
+        "livenessProbe": {
+          "description": "Configure extra options for the liveness probe",
+          "properties": {
+            "enabled": {
+              "default": true,
+              "description": "Enable liveness probe",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "failureThreshold": {
+              "default": 3,
+              "description": "Consecutive failures before restarting the container",
+              "title": "failureThreshold",
+              "type": "integer"
+            },
+            "httpGet": {
+              "properties": {
+                "path": {
+                  "default": "/health/liveness",
+                  "description": "HTTP GET path for liveness probe",
+                  "title": "path",
+                  "type": "string"
+                },
+                "port": {
+                  "default": "{{ .Values.service.http.targetPort }}",
+                  "description": "HTTP GET port for liveness probe. Evaluated as a template",
+                  "title": "port",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "title": "httpGet",
+              "type": "object"
+            },
+            "periodSeconds": {
+              "default": 10,
+              "description": "Regular check interval during normal operation",
+              "title": "periodSeconds",
+              "type": "integer"
+            },
+            "successThreshold": {
+              "default": 1,
+              "description": "Typically 1 (usually ignored)",
+              "title": "successThreshold",
+              "type": "integer"
+            },
+            "timeoutSeconds": {
+              "default": 5,
+              "description": "Short timeout to detect hung containers quickly",
+              "title": "timeoutSeconds",
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "title": "livenessProbe",
+          "type": "object"
+        },
+        "metrics": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Serve sched's metrics at `/prometheus` and `/metrics`. Both are served without\nauthentication, and the chart's Ingress routes every path to sched, so block both paths at your\ningress controller before you turn this on",
+              "title": "enabled",
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "title": "metrics",
+          "type": "object"
+        },
+        "micronautEnvironments": {
+          "description": "Extra Micronaut environments to enable. The chart always adds `auth`, `k8s`, `redis` and\n`self-hosted`",
+          "items": {
+            "required": []
+          },
+          "title": "micronautEnvironments",
+          "type": "array"
+        },
+        "pdb": {
+          "description": "Pod disruption budget, so voluntary disruptions such as a node drain leave a replica running",
+          "properties": {
+            "create": {
+              "default": true,
+              "description": "Create a PodDisruptionBudget for sched",
+              "title": "create",
+              "type": "boolean"
+            },
+            "maxUnavailable": {
+              "default": 1,
+              "description": "Maximum number of sched pods that can be unavailable during a voluntary disruption",
+              "required": [],
+              "title": "maxUnavailable",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          "required": [],
+          "title": "pdb",
+          "type": "object"
+        },
+        "platform": {
+          "properties": {
+            "allowPrivateUrl": {
+              "default": false,
+              "description": "Accept a Platform URL that resolves to a private, loopback or link-local address when sched\nchecks a Platform personal access token. Turn on when Platform's domain resolves to a private\naddress and personal access tokens are used against sched. Pipeline runs launched from\nPlatform don't need it",
+              "title": "allowPrivateUrl",
+              "type": "boolean"
+            },
+            "issuers": {
+              "default": "{{ printf \"https://%s/api\" (tpl .Values.global.platformExternalDomain .) }}",
+              "description": "Comma-separated issuers sched accepts on Platform tokens: Platform's public URL followed by\n`/api`. Evaluated as a template",
+              "title": "issuers",
+              "type": "string"
+            },
+            "jwksUrl": {
+              "default": "{{ printf \"http://%s:%s/.well-known/jwks.json\" (tpl .Values.global.platformServiceAddress .) (toString .Values.global.platformServicePort) }}",
+              "description": "URL of the key set Platform signs its tokens with. sched accepts a Platform token only if it\nverifies against this key set. Evaluated as a template",
+              "title": "jwksUrl",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "platform",
+          "type": "object"
+        },
+        "podAnnotations": {
+          "description": "Additional annotations for the pod. Evaluated as a template",
+          "required": [],
+          "title": "podAnnotations",
+          "type": "object"
+        },
+        "podLabels": {
+          "description": "Additional labels for the pod. Evaluated as a template",
+          "required": [],
+          "title": "podLabels",
+          "type": "object"
+        },
+        "podSecurityContext": {
+          "description": "Configure Pods Security Context.\nRef: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-pod\nEmpty map to disable Pod Security Context configuration",
+          "properties": {
+            "enabled": {
+              "default": true,
+              "description": "Enable pod Security Context",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "fsGroup": {
+              "default": 101,
+              "description": "Sets the GID that Kubernetes will apply to mounted volumes and created files so processes\nin the pod can share group-owned access",
+              "title": "fsGroup",
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "title": "podSecurityContext",
+          "type": "object"
+        },
+        "readinessProbe": {
+          "description": "Configure extra options for the readiness probe",
+          "properties": {
+            "enabled": {
+              "default": true,
+              "description": "Enable readiness probe",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "failureThreshold": {
+              "default": 3,
+              "description": "Consecutive failures before marking the container Unready (no restart)",
+              "title": "failureThreshold",
+              "type": "integer"
+            },
+            "httpGet": {
+              "properties": {
+                "path": {
+                  "default": "/health/readiness",
+                  "description": "HTTP GET path for readiness probe",
+                  "title": "path",
+                  "type": "string"
+                },
+                "port": {
+                  "default": "{{ .Values.service.http.targetPort }}",
+                  "description": "HTTP GET port for readiness probe. Evaluated as a template",
+                  "title": "port",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "title": "httpGet",
+              "type": "object"
+            },
+            "periodSeconds": {
+              "default": 5,
+              "description": "Regular check interval during normal operation",
+              "title": "periodSeconds",
+              "type": "integer"
+            },
+            "successThreshold": {
+              "default": 1,
+              "description": "Number of consecutive successes required to mark the container Ready after failures",
+              "title": "successThreshold",
+              "type": "integer"
+            },
+            "timeoutSeconds": {
+              "default": 5,
+              "description": "Short timeout to detect unresponsive containers for readiness",
+              "title": "timeoutSeconds",
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "title": "readinessProbe",
+          "type": "object"
+        },
+        "redis": {
+          "properties": {
+            "database": {
+              "default": 0,
+              "description": "Redis database index",
+              "title": "database",
+              "type": "integer"
+            },
+            "enableTls": {
+              "default": false,
+              "description": "Enable TLS when connecting to Redis",
+              "title": "enableTls",
+              "type": "boolean"
+            },
+            "existingSecretKey": {
+              "default": "",
+              "description": "Key in the existing Secret containing the Redis password",
+              "title": "existingSecretKey",
+              "type": "string"
+            },
+            "existingSecretName": {
+              "default": "",
+              "description": "Name of an existing Secret containing the Redis password, as an alternative to the password\nfield. Note: the Secret must already exist in the same namespace at the time of deployment",
+              "title": "existingSecretName",
+              "type": "string"
+            },
+            "host": {
+              "default": "",
+              "description": "Redis hostname",
+              "title": "host",
+              "type": "string"
+            },
+            "password": {
+              "default": "",
+              "description": "Redis password",
+              "title": "password",
+              "type": "string"
+            },
+            "port": {
+              "default": 6379,
+              "description": "Redis port",
+              "title": "port",
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "title": "redis",
+          "type": "object"
+        },
+        "resources": {
+          "description": "Container requests and limits for different resources like CPU or memory",
+          "required": [],
+          "title": "resources",
+          "type": "object"
+        },
+        "secretAnnotations": {
+          "description": "Additional annotations for the Secret objects. Evaluated as a template",
+          "required": [],
+          "title": "secretAnnotations",
+          "type": "object"
+        },
+        "secretLabels": {
+          "description": "Additional labels for the Secret objects. Evaluated as a template",
+          "required": [],
+          "title": "secretLabels",
+          "type": "object"
+        },
+        "service": {
+          "description": "Service configuration",
+          "properties": {
+            "extraOptions": {
+              "description": "Extra Service options to place under .spec (for example, clusterIP, loadBalancerIP,\nexternalTrafficPolicy, externalIPs). Evaluated as a template",
+              "required": [],
+              "title": "extraOptions",
+              "type": "object"
+            },
+            "extraServices": {
+              "description": "Other services that should live in the Service object\nhttps://kubernetes.io/docs/concepts/services-networking/service/#defining-a-service",
+              "items": {
+                "required": []
+              },
+              "title": "extraServices",
+              "type": "array"
+            },
+            "http": {
+              "properties": {
+                "name": {
+                  "default": "http",
+                  "description": "Service name to use",
+                  "title": "name",
+                  "type": "string"
+                },
+                "nodePort": {
+                  "default": "null",
+                  "description": "Service node port, only used when service.type is Nodeport or LoadBalancer\nChoose port between 30000-32767, unless the cluster was configured differently than default",
+                  "required": [],
+                  "title": "nodePort",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "port": {
+                  "default": 80,
+                  "description": "Service port",
+                  "required": [],
+                  "title": "port",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                },
+                "targetPort": {
+                  "default": 7070,
+                  "description": "Port on the pod/container that the Service forwards traffic to, distinct from the\nService's external port. sched listens on it, so it must be a number",
+                  "title": "targetPort",
+                  "type": "integer"
+                }
+              },
+              "required": [],
+              "title": "http",
+              "type": "object"
+            },
+            "type": {
+              "default": "ClusterIP",
+              "description": "Service type.\nNote: ingresses using AWS ALB require the service to be NodePort",
+              "title": "type",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "service",
+          "type": "object"
+        },
+        "serviceAccount": {
+          "description": "Service account configuration",
+          "properties": {
+            "annotations": {
+              "description": "Service account annotations",
+              "required": [],
+              "title": "annotations",
+              "type": "object"
+            },
+            "automountServiceAccountToken": {
+              "default": true,
+              "description": "Automatically mount service account token",
+              "required": [],
+              "title": "automountServiceAccountToken",
+              "type": [
+                "boolean",
+                "string"
+              ]
+            },
+            "create": {
+              "default": true,
+              "description": "Whether to create a ServiceAccount. When `true`, the ServiceAccount named by\n`serviceAccount.name` is created (a `\u003crelease\u003e-\u003cchart\u003e-sa` name is generated when it is unset).\nSet to `false` to use an existing, externally-managed ServiceAccount referenced by\n`serviceAccount.name`.",
+              "title": "create",
+              "type": "boolean"
+            },
+            "imagePullSecretNames": {
+              "description": "Names of Secrets containing credentials to pull images from registries",
+              "items": {
+                "required": []
+              },
+              "title": "imagePullSecretNames",
+              "type": "array"
+            },
+            "name": {
+              "default": "",
+              "description": "Name of the ServiceAccount used by this chart's workloads. When empty, a name is generated\nfrom the release name. Applies whether the ServiceAccount is created by this chart\n(`create: true`) or managed externally (`create: false`).",
+              "title": "name",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "serviceAccount",
+          "type": "object"
+        },
+        "startupProbe": {
+          "description": "Configure extra options for the startup probe",
+          "properties": {
+            "enabled": {
+              "default": true,
+              "description": "Enable startup probe",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "failureThreshold": {
+              "default": 36,
+              "description": "Consecutive failures during startup before killing the container (instead of immediate\nrestarts)",
+              "title": "failureThreshold",
+              "type": "integer"
+            },
+            "httpGet": {
+              "properties": {
+                "path": {
+                  "default": "/health/liveness",
+                  "description": "HTTP GET path for startup probe",
+                  "title": "path",
+                  "type": "string"
+                },
+                "port": {
+                  "default": "{{ .Values.service.http.targetPort }}",
+                  "description": "HTTP GET port for startup probe. Evaluated as a template",
+                  "title": "port",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "title": "httpGet",
+              "type": "object"
+            },
+            "periodSeconds": {
+              "default": 5,
+              "description": "Often set longer to avoid frequent checks while starting",
+              "title": "periodSeconds",
+              "type": "integer"
+            },
+            "successThreshold": {
+              "default": 1,
+              "description": "Number of consecutive successes required to consider startup complete and enable\nliveness/readiness",
+              "title": "successThreshold",
+              "type": "integer"
+            },
+            "timeoutSeconds": {
+              "default": 5,
+              "description": "Can be longer to allow slow initialization responses",
+              "title": "timeoutSeconds",
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "title": "startupProbe",
+          "type": "object"
+        },
+        "terminationGracePeriodSeconds": {
+          "default": 65,
+          "description": "Seconds Kubernetes waits for a pod to stop before killing it. Covers the preStop wait plus\nsched's 35-second graceful shutdown",
+          "title": "terminationGracePeriodSeconds",
+          "type": "integer"
+        },
+        "vmAgentCdnBaseUrl": {
+          "default": "",
+          "description": "Base URL task VMs download the sched VM agent from. When empty, they download it from\n`https://fusionfs.seqera.io`. Evaluated as a template",
+          "title": "vmAgentCdnBaseUrl",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "title": "sched",
       "type": "object"
     },
     "serviceAccount": {
@@ -10393,7 +11720,8 @@
     "pipeline-optimization",
     "mcp",
     "agent-backend",
-    "consumption-service"
+    "consumption-service",
+    "sched"
   ],
   "type": "object"
 }

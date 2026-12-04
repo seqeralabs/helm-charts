@@ -1,0 +1,188 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+#
+# Copyright (c) 2026 Seqera Labs
+# All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: test sched NOTES.txt
+templates:
+  - NOTES.txt
+chart:
+  version: 1.0.0
+  appVersion: "v1.0.0"
+set:
+  global.platformServiceAddress: platform-backend
+  global.platformServicePort: 8080
+  database.host: db.example.com
+  database.name: sched
+  database.username: sched_user
+  database.password: test-password
+  redis.host: redis.example.com
+tests:
+  - it: should render the release notes with valid values
+    asserts:
+      - hasDocuments:
+          count: 1
+      - matchRegexRaw:
+          pattern: "Thank you for installing Sched!"
+
+  - it: should pass with all secrets in existing Secrets
+    set:
+      database.password: ""
+      database.existingSecretName: db-secret
+      redis.existingSecretName: redis-secret
+      jwt.existingSecretName: jwt-secret
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: should pass with an inline session key
+    set:
+      jwt.secret: abcdefghijklmnopqrstuvwxyz012345
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  # Database
+  - it: should fail when database.host is not defined
+    set:
+      database.host: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the sched database host at 'database.host'\\."
+
+  - it: should fail when database.name is not defined
+    set:
+      database.name: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the sched database name at 'database.name'\\."
+
+  - it: should fail when database.username is not defined
+    set:
+      database.username: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the sched database username at 'database.username'\\."
+
+  - it: should fail when database.password is not defined and no existingSecretName
+    set:
+      database.password: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the sched database password at 'database.password' or provide an existing secret name at 'database.existingSecretName'\\."
+
+  - it: should fail when both database.password and database.existingSecretName are defined
+    set:
+      database.existingSecretName: my-secret
+    asserts:
+      - failedTemplate:
+          errorPattern: "Either provide 'database.password' or an existing secret name in 'database.existingSecretName', but not both\\."
+
+  # sched domain and Platform tokens
+  - it: should fail when global.schedDomain is empty
+    set:
+      global.schedDomain: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the domain sched listens on at 'global.schedDomain'\\."
+
+  - it: should fail when global.schedDomain renders empty
+    set:
+      global.schedDomain: '{{ .Values.global.missingDomain }}'
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the domain sched listens on at 'global.schedDomain'\\."
+
+  - it: should fail when platform.jwksUrl is empty
+    set:
+      platform.jwksUrl: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "or the full URL of Platform's token signing keys at 'platform.jwksUrl'\\."
+
+  - it: should fail when the default platform.jwksUrl has no Platform Service address
+    set:
+      global.platformServiceAddress: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the Seqera Platform Service address and port at 'global.platformServiceAddress'"
+
+  - it: should fail when the default platform.jwksUrl has no Platform Service port
+    set:
+      global.platformServicePort: null
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the Seqera Platform Service address and port at 'global.platformServiceAddress'"
+
+  - it: should pass without a Platform Service address when platform.jwksUrl is set in full
+    set:
+      global.platformServiceAddress: ""
+      global.platformServicePort: null
+      platform.jwksUrl: https://platform.example.com/api/.well-known/jwks.json
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should fail when platform.issuers is empty
+    set:
+      platform.issuers: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the issuers of Platform's tokens at 'platform.issuers'\\."
+
+  # Session key
+  - it: should fail when both jwt.secret and jwt.existingSecretName are defined
+    set:
+      jwt.secret: my-session-key
+      jwt.existingSecretName: my-jwt-secret
+    asserts:
+      - failedTemplate:
+          errorPattern: "Either provide 'jwt.secret' or an existing secret name in 'jwt.existingSecretName', but not both\\."
+
+  - it: should fail when jwt.secret is shorter than 32 characters
+    set:
+      jwt.secret: abcdefghijklmnopqrstuvwxyz01234
+    asserts:
+      - failedTemplate:
+          errorPattern: "'jwt.secret' must be at least 32 characters long"
+
+  - it: should warn that renders without cluster access need a stable signing key when it is generated
+    asserts:
+      - matchRegexRaw:
+          pattern: "set 'jwt.secret' or 'jwt.existingSecretName', or every render generates a new key"
+
+  - it: should not warn about the signing key when it is provided
+    set:
+      jwt.existingSecretName: jwt-secret
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "every render generates a new key"
+
+  # Redis
+  - it: should fail when redis.host is not defined
+    set:
+      redis.host: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the sched Redis host at 'redis.host'\\."
+
+  - it: should fail when both redis.password and redis.existingSecretName are defined
+    set:
+      redis.password: my-redis-password
+      redis.existingSecretName: my-redis-secret
+    asserts:
+      - failedTemplate:
+          errorPattern: "Either provide 'redis.password' or an existing secret name in 'redis.existingSecretName', but not both\\."

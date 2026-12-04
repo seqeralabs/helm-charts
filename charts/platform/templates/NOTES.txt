@@ -122,8 +122,8 @@ To check the status of your release, try:
   $ helm --namespace {{ include "common.names.namespace" . }} status {{ .Release.Name }}
   $ helm --namespace {{ include "common.names.namespace" . }} get all {{ .Release.Name }}
 
-{{ if and (index .Values "consumption-service" "enabled") (not .Values.platform.oidcPrivateKeyBase64) (not (include "platform.oidc.existingSecret" .)) -}}
-NOTE: The consumption service turns on RS256 token signing, which signs every session and service token with the OIDC keypair. This release keeps the keypair Helm generated in its Secret, which only works when Helm can read the cluster. If you render this chart without access to the cluster (Kustomize, Argo CD, helm template), set 'platform.oidcPrivateKeyBase64' or 'platform.oidcPrivateKeySecretName', or every render generates a new key and logs everyone out.
+{{ if and (or (index .Values "consumption-service" "enabled") .Values.sched.enabled) (not .Values.platform.oidcPrivateKeyBase64) (not (include "platform.oidc.existingSecret" .)) -}}
+NOTE: The consumption service or sched turns on RS256 token signing, which signs every session and service token with the OIDC keypair. This release keeps the keypair Helm generated in its Secret, which only works when Helm can read the cluster. If you render this chart without access to the cluster (Kustomize, Argo CD, helm template), set 'platform.oidcPrivateKeyBase64' or 'platform.oidcPrivateKeySecretName', or every render generates a new key and logs everyone out.
 {{ end -}}
 {{ if and (index .Values "agent-backend" "enabled") (not (index .Values "consumption-service" "enabled")) -}}
 NOTE: Platform's telemetry doesn't report Seqera AI usage for this release. It reads that usage from the agent backend with a service token, which the agent backend accepts only when Platform signs with RS256, and this chart turns RS256 on only with 'consumption-service.enabled'.
@@ -135,6 +135,9 @@ NOTE: 'platform.seqeraAiBackendClientSecret' holds several secrets, so a rotatio
   $ kubectl --namespace {{ include "common.names.namespace" . }} rollout restart deployment/{{ $agentBackendName }}
   $ kubectl --namespace {{ include "common.names.namespace" . }} rollout status deployment/{{ $agentBackendName }}
 
+{{ end -}}
+{{ if and .Values.sched.enabled (not .Values.sched.jwt.secret) (not .Values.sched.jwt.existingSecretName) -}}
+NOTE: This release keeps the sched signing key Helm generated in its Secret, which only works when Helm can read the cluster. If you render this chart without access to the cluster (Kustomize, Argo CD, helm template), set 'sched.jwt.secret' or 'sched.jwt.existingSecretName', or every render generates a new key and disconnects every running Intelligent Compute VM.
 {{ end -}}
 {{ if not .Values.platform.smtp.host -}}
 NOTE: SMTP hostname not configured, email notifications may not be sent. You can set it up by providing the SMTP host and other parameters in the 'platform.smtp' section of the values.

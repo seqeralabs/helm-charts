@@ -1,0 +1,182 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+#
+# Copyright (c) 2026 Seqera Labs
+# All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# How the parent chart wires the sched subchart into Platform.
+suite: test sched wiring (parent defaults)
+templates:
+  - configmap.yaml
+  - charts/sched/templates/configmap.yaml
+chart:
+  version: 9.8.7
+  appVersion: 1.2.3-asdf
+set:
+  sched:
+    database:
+      host: postgres.example.com
+      name: sched
+      username: sched
+      password: s3cret
+    redis:
+      host: redis.example.com
+tests:
+  # sched off (the default)
+  - it: should leave both Micronaut environment lists alone without sched
+    template: configmap.yaml
+    asserts:
+      - equal:
+          path: data.MICRONAUT_ENVIRONMENTS
+          value: prod,redis,ha,oauth-client,wave,groundswell
+        documentSelector:
+          path: metadata.name
+          value: release-name-platform-backend
+      - equal:
+          path: data.MICRONAUT_ENVIRONMENTS
+          value: prod,redis,cron,wave
+        documentSelector:
+          path: metadata.name
+          value: release-name-platform-cron
+
+  - it: should not configure sched in Platform without sched
+    template: configmap.yaml
+    documentSelector:
+      path: metadata.name
+      value: release-name-platform-shared-backend-cron
+    asserts:
+      - notExists:
+          path: data.SCHED_SERVER_URL
+      - notExists:
+          path: data.TOWER_SEQERA_SCHEDULER_ENABLED_WORKSPACES
+      - notExists:
+          path: data.TOWER_AUTH_TOKEN_SIGNING_RS256_ENABLED
+
+  # sched on
+  - it: should add the sched environment to the backend and cron
+    template: configmap.yaml
+    set:
+      sched.enabled: true
+    asserts:
+      - equal:
+          path: data.MICRONAUT_ENVIRONMENTS
+          value: prod,redis,ha,oauth-client,wave,groundswell,sched
+        documentSelector:
+          path: metadata.name
+          value: release-name-platform-backend
+      - equal:
+          path: data.MICRONAUT_ENVIRONMENTS
+          value: prod,redis,cron,wave,sched
+        documentSelector:
+          path: metadata.name
+          value: release-name-platform-cron
+
+  - it: should point Platform at sched, sign RS256 and enable Intelligent Compute for all workspaces
+    template: configmap.yaml
+    set:
+      sched.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: release-name-platform-shared-backend-cron
+    asserts:
+      - isSubset:
+          path: data
+          content:
+            SCHED_SERVER_URL: https://sched.example.com
+            TOWER_SEQERA_SCHEDULER_ENABLED_WORKSPACES: ""
+            TOWER_AUTH_TOKEN_SIGNING_RS256_ENABLED: "true"
+      # sched alone must not turn on the consumption service settings
+      - notExists:
+          path: data.CONSUMPTION_SERVICE_INTERNAL_URL
+      - notExists:
+          path: data.TOWER_BUDGETS_ALLOWED_ORGANIZATIONS
+
+  - it: should give Platform and sched the same sched URL
+    set:
+      sched.enabled: true
+      global.schedDomain: '{{ printf "scheduler.%s" .Values.global.platformExternalDomain }}'
+    asserts:
+      - equal:
+          path: data.SCHED_SERVER_URL
+          value: https://scheduler.example.com
+        template: configmap.yaml
+        documentSelector:
+          path: metadata.name
+          value: release-name-platform-shared-backend-cron
+      - equal:
+          path: data.SCHED_SERVER_URL
+          value: https://scheduler.example.com
+        template: charts/sched/templates/configmap.yaml
+
+  - it: should let sched verify tokens against the Platform backend
+    template: charts/sched/templates/configmap.yaml
+    set:
+      sched.enabled: true
+    asserts:
+      - isSubset:
+          path: data
+          content:
+            MICRONAUT_SECURITY_TOKEN_JWT_SIGNATURES_JWKS_PLATFORM_URL: http://release-name-platform-backend:8080/.well-known/jwks.json
+            SCHED_SECURITY_PLATFORM_ISSUERS: https://example.com/api
+
+  # sched and the consumption service both on
+  - it: should sign RS256 once and keep both services' settings when sched and the consumption service are on
+    template: configmap.yaml
+    set:
+      sched.enabled: true
+      consumption-service:
+        enabled: true
+        database:
+          host: postgres.example.com
+          username: consumption
+          password: s3cret
+    documentSelector:
+      path: metadata.name
+      value: release-name-platform-shared-backend-cron
+    # A duplicate key fails to parse, so this also proves RS256 renders once
+    asserts:
+      - isSubset:
+          path: data
+          content:
+            TOWER_AUTH_TOKEN_SIGNING_RS256_ENABLED: "true"
+            CONSUMPTION_SERVICE_INTERNAL_URL: http://release-name-consumption-service:80
+            TOWER_BUDGETS_ALLOWED_ORGANIZATIONS: ""
+            SCHED_SERVER_URL: https://sched.example.com
+            TOWER_SEQERA_SCHEDULER_ENABLED_WORKSPACES: ""
+
+  - it: should add both environments to the backend and cron when sched and the consumption service are on
+    template: configmap.yaml
+    set:
+      sched.enabled: true
+      consumption-service:
+        enabled: true
+        database:
+          host: postgres.example.com
+          username: consumption
+          password: s3cret
+    asserts:
+      - equal:
+          path: data.MICRONAUT_ENVIRONMENTS
+          value: prod,redis,ha,oauth-client,wave,groundswell,consumption-service,sched
+        documentSelector:
+          path: metadata.name
+          value: release-name-platform-backend
+      - equal:
+          path: data.MICRONAUT_ENVIRONMENTS
+          value: prod,redis,cron,wave,consumption-service,sched
+        documentSelector:
+          path: metadata.name
+          value: release-name-platform-cron

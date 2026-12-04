@@ -1,0 +1,281 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+#
+# Copyright (c) 2026 Seqera Labs
+# All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: test sched configmap
+templates:
+  - configmap.yaml
+chart:
+  version: 1.2.3
+  appVersion: "v0.134.0"
+set:
+  global.platformServiceAddress: platform-backend
+  global.platformServicePort: 8080
+  database.host: db.example.com
+  database.name: sched
+  database.username: sched_user
+  redis.host: redis.example.com
+tests:
+  - it: should render the default configuration
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - matchSnapshot: {}
+      - equal:
+          path: data
+          value:
+            MICRONAUT_ENVIRONMENTS: "auth,k8s,redis,self-hosted"
+            MICRONAUT_SERVER_PORT: "7070"
+            SCHED_SERVER_URL: "https://sched.example.com"
+            SCHED_DB_URI: "jdbc:postgresql://db.example.com:5432/sched"
+            SCHED_DB_USERNAME: "sched_user"
+            SCHED_DB_SCHEMA: "sched"
+            REDIS_URI: "redis://redis.example.com:6379"
+            MICRONAUT_SECURITY_TOKEN_JWT_SIGNATURES_JWKS_PLATFORM_URL: "http://platform-backend:8080/.well-known/jwks.json"
+            SCHED_SECURITY_PLATFORM_ISSUERS: "https://example.com/api"
+            SCHED_SECURITY_BLOCK_LOCALHOST: "true"
+            ENDPOINTS_PROMETHEUS_ENABLED: "false"
+            ENDPOINTS_METRICS_ENABLED: "false"
+
+  # Database
+  - it: should require TLS in the JDBC URL when database.enableTls is true
+    set:
+      database.enableTls: true
+    asserts:
+      - equal:
+          path: data.SCHED_DB_URI
+          value: "jdbc:postgresql://db.example.com:5432/sched?sslmode=require"
+
+  - it: should not require TLS in the JDBC URL when database.enableTls is false
+    set:
+      database.enableTls: false
+    asserts:
+      - equal:
+          path: data.SCHED_DB_URI
+          value: "jdbc:postgresql://db.example.com:5432/sched"
+
+  - it: should use custom database port, name and schema
+    set:
+      database.port: 6432
+      database.name: scheduler
+      database.schema: sched_v2
+    asserts:
+      - isSubset:
+          path: data
+          content:
+            SCHED_DB_URI: "jdbc:postgresql://db.example.com:6432/scheduler"
+            SCHED_DB_SCHEMA: "sched_v2"
+
+  - it: should evaluate database host, name, username and schema as templates
+    set:
+      database.host: '{{ printf "%s-postgres" .Release.Name }}'
+      database.name: '{{ printf "%s_db" .Release.Name | replace "-" "_" }}'
+      database.username: '{{ printf "%s-user" .Release.Name }}'
+      database.schema: '{{ printf "%s_schema" .Chart.Name }}'
+    asserts:
+      - isSubset:
+          path: data
+          content:
+            SCHED_DB_URI: "jdbc:postgresql://RELEASE-NAME-postgres:5432/RELEASE_NAME_db"
+            SCHED_DB_USERNAME: "RELEASE-NAME-user"
+            SCHED_DB_SCHEMA: "sched_schema"
+
+  # Redis
+  - it: should contain Redis URI with TLS enabled
+    set:
+      redis.enableTls: true
+    asserts:
+      - equal:
+          path: data.REDIS_URI
+          value: "rediss://redis.example.com:6379"
+
+  - it: should contain Redis URI with custom port
+    set:
+      redis.port: 6380
+    asserts:
+      - equal:
+          path: data.REDIS_URI
+          value: "redis://redis.example.com:6380"
+
+  - it: should append the database index to the Redis URI when non-zero
+    set:
+      redis.database: 4
+    asserts:
+      - equal:
+          path: data.REDIS_URI
+          value: "redis://redis.example.com:6379/4"
+
+  - it: should append the database index to the Redis URI when non-zero with TLS
+    set:
+      redis.enableTls: true
+      redis.database: 4
+    asserts:
+      - equal:
+          path: data.REDIS_URI
+          value: "rediss://redis.example.com:6379/4"
+
+  - it: should evaluate the Redis host as a template
+    set:
+      redis.host: '{{ printf "%s-redis" .Release.Name }}'
+    asserts:
+      - equal:
+          path: data.REDIS_URI
+          value: "redis://RELEASE-NAME-redis:6379"
+
+  # Micronaut environments
+  - it: should add the required Micronaut environments after the extra ones, once each
+    set:
+      micronautEnvironments:
+        - prometheus
+        - redis
+    asserts:
+      - equal:
+          path: data.MICRONAUT_ENVIRONMENTS
+          value: "prometheus,redis,auth,k8s,self-hosted"
+
+  - it: should follow a custom service target port
+    set:
+      service.http.targetPort: 9090
+    asserts:
+      - equal:
+          path: data.MICRONAUT_SERVER_PORT
+          value: "9090"
+
+  # sched's public URL
+  - it: should derive the sched server URL from the Platform domain by default
+    set:
+      global.platformExternalDomain: platform.acme.com
+    asserts:
+      - equal:
+          path: data.SCHED_SERVER_URL
+          value: "https://sched.platform.acme.com"
+
+  - it: should use a custom sched domain, evaluated as a template
+    set:
+      global.schedDomain: '{{ .Release.Name }}-sched.acme.com'
+    asserts:
+      - equal:
+          path: data.SCHED_SERVER_URL
+          value: "https://RELEASE-NAME-sched.acme.com"
+
+  # Platform tokens
+  - it: should derive the Platform JWKS URL and issuers from the global Platform values
+    set:
+      global.platformExternalDomain: platform.acme.com
+      global.platformServiceAddress: '{{ .Release.Name }}-platform-backend'
+      global.platformServicePort: 8081
+    asserts:
+      - isSubset:
+          path: data
+          content:
+            MICRONAUT_SECURITY_TOKEN_JWT_SIGNATURES_JWKS_PLATFORM_URL: "http://RELEASE-NAME-platform-backend:8081/.well-known/jwks.json"
+            SCHED_SECURITY_PLATFORM_ISSUERS: "https://platform.acme.com/api"
+
+  - it: should use custom Platform JWKS URL and issuers, evaluated as templates
+    set:
+      platform.jwksUrl: 'https://{{ .Values.global.platformExternalDomain }}/.well-known/jwks.json'
+      platform.issuers: "https://a.example.com/api,https://b.example.com/api"
+    asserts:
+      - isSubset:
+          path: data
+          content:
+            MICRONAUT_SECURITY_TOKEN_JWT_SIGNATURES_JWKS_PLATFORM_URL: "https://example.com/.well-known/jwks.json"
+            SCHED_SECURITY_PLATFORM_ISSUERS: "https://a.example.com/api,https://b.example.com/api"
+
+  - it: should stop blocking private Platform URLs when platform.allowPrivateUrl is true
+    set:
+      platform.allowPrivateUrl: true
+    asserts:
+      - equal:
+          path: data.SCHED_SECURITY_BLOCK_LOCALHOST
+          value: "false"
+
+  # Optional endpoints
+  - it: should leave the CloudInfo endpoint and the VM agent CDN to sched's defaults when unset
+    asserts:
+      - notExists:
+          path: data.SCHED_SCHEDULING_CLOUDINFO_ENDPOINT
+      - notExists:
+          path: data.SCHED_VM_AGENT_CDN_BASE_URL
+
+  - it: should set the CloudInfo endpoint, evaluated as a template
+    set:
+      cloudinfoEndpoint: 'http://{{ .Release.Name }}-cloudinfo:8080'
+    asserts:
+      - equal:
+          path: data.SCHED_SCHEDULING_CLOUDINFO_ENDPOINT
+          value: "http://RELEASE-NAME-cloudinfo:8080"
+      - notExists:
+          path: data.SCHED_VM_AGENT_CDN_BASE_URL
+
+  - it: should set the VM agent CDN base URL, evaluated as a template
+    set:
+      vmAgentCdnBaseUrl: 'https://cdn.{{ .Values.global.platformExternalDomain }}'
+    asserts:
+      - equal:
+          path: data.SCHED_VM_AGENT_CDN_BASE_URL
+          value: "https://cdn.example.com"
+      - notExists:
+          path: data.SCHED_SCHEDULING_CLOUDINFO_ENDPOINT
+
+  # Metrics
+  - it: should turn off the unauthenticated metrics endpoints by default
+    asserts:
+      - equal:
+          path: data.ENDPOINTS_PROMETHEUS_ENABLED
+          value: "false"
+      - equal:
+          path: data.ENDPOINTS_METRICS_ENABLED
+          value: "false"
+
+  - it: should leave the metrics endpoints to sched when metrics.enabled is true
+    set:
+      metrics.enabled: true
+    asserts:
+      - notExists:
+          path: data.ENDPOINTS_PROMETHEUS_ENABLED
+      - notExists:
+          path: data.ENDPOINTS_METRICS_ENABLED
+
+  # Metadata
+  - it: should merge configMap and common labels and annotations
+    set:
+      configMapLabels:
+        cm-label: '{{ .Release.Name }}'
+      commonLabels:
+        custom-label: custom-value
+      configMapAnnotations:
+        cm-annotation: cm-value
+      commonAnnotations:
+        custom-annotation: custom-value
+    asserts:
+      - equal:
+          path: metadata.labels
+          value:
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/managed-by: Helm
+            app.kubernetes.io/name: sched
+            app.kubernetes.io/version: v0.134.0
+            helm.sh/chart: sched-1.2.3
+            cm-label: RELEASE-NAME
+            custom-label: custom-value
+      - equal:
+          path: metadata.annotations
+          value:
+            cm-annotation: cm-value
+            custom-annotation: custom-value
