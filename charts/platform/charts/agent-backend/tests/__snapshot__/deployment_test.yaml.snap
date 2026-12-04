@@ -24,7 +24,7 @@ should render a Deployment with default values:
       template:
         metadata:
           annotations:
-            checksum/configmap: 14576ffe62a622d7173c59633281999b68b24d71f330f177cad6c3fb5d464ee0
+            checksum/configmap: fa027096a91eeedbe85c0771d5b6dcc878bd82315f9b473f7f55baa11d6bd03b
             checksum/secret: ac4ca92760ab83180bef6b3504a9f7b2663f3c2972a4b7e57a8e3173c6092172
           labels:
             app.kubernetes.io/component: agent-backend

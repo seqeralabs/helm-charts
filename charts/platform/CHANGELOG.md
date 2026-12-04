@@ -32,6 +32,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Platform and the agent backend follow the same `consumption-service` name and port overrides.
   Set `agent-backend.consumption.enabled` to use them; the chart refuses it without
   `consumption-service.enabled`.
+- `agent-backend.platform.jwksUrl` and `agent-backend.platform.issuers` (agent-backend subchart
+  `1.8.0`): the agent backend trusts the service token Platform signs for it, which Platform's
+  telemetry uses to read each organization's AI usage. They default to Platform's in-cluster JWKS
+  endpoint and public issuer, as the consumption service's do. Only used when Platform signs with
+  RS256 (`consumption-service.enabled`) and the agent backend image supports it. With the agent
+  backend on and the consumption service off, the install notes say Seqera AI usage isn't
+  reported.
 
 ### Changed
 

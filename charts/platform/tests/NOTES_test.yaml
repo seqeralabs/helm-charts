@@ -436,3 +436,54 @@ tests:
     asserts:
       - notMatchRegexRaw:
           pattern: "rotation is in progress"
+
+  - it: should say Seqera AI usage isn't reported with the agent backend on and the consumption service off
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      agent-backend:
+        enabled: true
+    asserts:
+      - matchRegexRaw:
+          pattern: "NOTE: Platform's telemetry doesn't report Seqera AI usage for this release"
+
+  - it: should not say Seqera AI usage isn't reported once the consumption service turns RS256 on
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        oidcPrivateKeySecretName: my-oidc
+      agent-backend:
+        enabled: true
+      consumption-service:
+        enabled: true
+        database:
+          host: postgres
+          password: whatever
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "doesn't report Seqera AI usage"
+
+  - it: should not say Seqera AI usage isn't reported without the agent backend
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      agent-backend:
+        enabled: false
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "doesn't report Seqera AI usage"

@@ -510,3 +510,46 @@ tests:
       - equal:
           path: data.CONSUMPTION_API_URL
           value: "http://RELEASE-NAME-consumption-service"
+
+  - it: should trust Platform's service token from Platform's in-cluster JWKS and public issuer by default
+    asserts:
+      - equal:
+          path: data.PLATFORM_JWKS_URL
+          value: "http://my-platform-backend:8080/.well-known/jwks.json"
+      - equal:
+          path: data.PLATFORM_JWT_ISSUERS
+          value: "https://test.example.com/api"
+
+  - it: should render the Platform service token settings as templates
+    set:
+      platform.jwksUrl: '{{ printf "http://%s-jwks/keys" .Release.Name }}'
+      platform.issuers: "https://a.example.com/api,https://b.example.com/api"
+    asserts:
+      - equal:
+          path: data.PLATFORM_JWKS_URL
+          value: "http://RELEASE-NAME-jwks/keys"
+      - equal:
+          path: data.PLATFORM_JWT_ISSUERS
+          value: "https://a.example.com/api,https://b.example.com/api"
+
+  - it: should refuse Platform's service token when both settings are empty
+    set:
+      platform.jwksUrl: ""
+      platform.issuers: ""
+    asserts:
+      - notExists:
+          path: data.PLATFORM_JWKS_URL
+      - notExists:
+          path: data.PLATFORM_JWT_ISSUERS
+
+  - it: should render both Platform service token settings when only the issuer is set, for the install notes to refuse
+    set:
+      platform.jwksUrl: ""
+      platform.issuers: "https://a.example.com/api"
+    asserts:
+      - equal:
+          path: data.PLATFORM_JWKS_URL
+          value: ""
+      - equal:
+          path: data.PLATFORM_JWT_ISSUERS
+          value: "https://a.example.com/api"

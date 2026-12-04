@@ -108,4 +108,11 @@ data:
   CONSUMPTION_API_URL: {{ include "agent-backend.consumption.apiUrl" . | quote }}
 {{- end }}
 
+{{- $platformJwksUrl := tpl .Values.platform.jwksUrl . | trim }}
+{{- $platformIssuers := tpl .Values.platform.issuers . | trim }}
+{{- if or $platformJwksUrl $platformIssuers }}
+  PLATFORM_JWKS_URL: {{ $platformJwksUrl | quote }}
+  PLATFORM_JWT_ISSUERS: {{ $platformIssuers | quote }}
+{{- end }}
+
   LOG_LEVEL: {{ .Values.logLevel | default "INFO" | quote }}
