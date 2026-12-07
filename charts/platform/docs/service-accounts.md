@@ -153,10 +153,11 @@ the ECR push and pull actions on the build and cache repositories (the guide's p
   the Wave ServiceAccount, in the Wave namespace. No annotation is needed, and the chart is not
   changed. It works for the S3 access and for assuming the role of the ECR credentials. When
   `wave.build.registries` uses a role ARN, the trust policy of that role also needs `sts:TagSession` in
-  a statement without the external ID condition, because Pod Identity sessions carry tags, and the
-  Wave role needs both `sts:AssumeRole` and `sts:TagSession` on it (see `build.registries` in the
-  values, and the [example](../charts/wave/examples/build/main.tf)). The blob cache is the exception, see
-  below.
+  a statement without the external ID condition, because Pod Identity sessions carry tags (creating
+  the association with `--disable-session-tags` avoids the tags). When the ECR role is in another AWS
+  account, the Wave role also needs `sts:AssumeRole` and `sts:TagSession` on it in its own permissions
+  policy; in the same account its trust policy is enough. See `build.registries` in the values and the
+  [example](../charts/wave/examples/build/main.tf). The blob cache is the exception, see below.
 
 The build, scan and mirror pods run as the [build ServiceAccount](#wave-build-serviceaccount), which
 needs no AWS identity. The blob cache does not use either option: Wave needs static credentials for it

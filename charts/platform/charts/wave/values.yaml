@@ -163,7 +163,8 @@ build:
   # IAM role ARN that Wave assumes and its external ID: the role's trust policy must allow the
   # Wave role to call `sts:AssumeRole` (with an `sts:ExternalId` condition) and, in a separate
   # statement without that condition, `sts:TagSession`, which EKS Pod Identity sessions require.
-  # The Wave role needs both actions on the ECR role in its own policy. Provide either `username`
+  # When the ECR role is in another AWS account, the Wave role also needs both actions on it in its
+  # own policy. Provide either `username`
   # and `password` (stored in a Secret created by the chart), or `existingSecretName` (evaluated
   # as a template) with `existingSecretUsernameKey` and `existingSecretPasswordKey`, which default
   # to `username` and `password`. The credentials are read from the Secrets into environment

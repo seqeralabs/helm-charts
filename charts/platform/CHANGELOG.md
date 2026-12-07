@@ -36,7 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     The credentials of other registries must be set there too, or come from Seqera Platform (the
     credentials stored there for the user of the request).
     For ECR, the role Wave assumes must trust the Wave role for `sts:AssumeRole` (with the external
-    ID) and `sts:TagSession` (in a separate statement, without the external ID condition).
+    ID) and `sts:TagSession` (in a separate statement, without the external ID condition). The Wave
+    role needs both actions in its own policy only when the ECR role is in another AWS account.
   - `wave.build.awsEfsAccessPointId` mounts an EFS access point (POSIX user `101:101`) instead of
     the root of the file system, which is owned by root and not writable by Wave.
   - Only the `noarch` key of `wave.build.nodeSelector` is required: set `linux/amd64` or
