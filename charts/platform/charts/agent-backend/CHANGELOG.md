@@ -5,6 +5,30 @@ All notable changes to this chart will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-08
+
+### Added
+
+- `vertex` as an `inference.provider` and an `embeddings.provider`, for installs on Google
+  Cloud. The new `vertex` block sets `vertex.projectId` (required), `vertex.inference.region`,
+  `vertex.inference.model`, `vertex.embeddings.region` and `vertex.embeddings.model`.
+  Authentication uses Application Default Credentials (Workload Identity on GKE).
+- With `embeddings.provider: vertex`, `KNOWLEDGE_INDEX_PATH` points to the
+  `gemini-embedding-2` docs index at `/app/data/vertex/index.npz`.
+
+### Changed
+
+- The ConfigMap renders the agent-backend's provider-neutral settings: `INFERENCE_PROVIDER`,
+  `INFERENCE_MODEL`, `INFERENCE_REGION`, `EMBEDDINGS_PROVIDER`, `EMBEDDINGS_MODEL`,
+  `EMBEDDINGS_REGION` and `GOOGLE_CLOUD_PROJECT`. They replace `USE_BEDROCK_INFERENCE`,
+  `BEDROCK_ANTHROPIC_MODEL`, `ANTHROPIC_MODEL`, `BEDROCK_INFERENCE_REGION`,
+  `NEXTFLOW_DOCS_BEDROCK_MODEL_ID` and `BEDROCK_EMBEDDINGS_REGION`. Values keys do not change.
+- `INFERENCE_MODEL` comes only from the block of the selected `inference.provider`.
+
+### Removed
+
+- `KNOWLEDGE_INDEXER_EMBEDDINGS_PROVIDER`. The agent-backend does not read it.
+
 ## [1.7.0] - 2026-10-30
 
 ### Changed
