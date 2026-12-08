@@ -19,12 +19,12 @@ dependencies:
   version: 1.2.0
 - name: agent-backend
   repository: file://charts/agent-backend
-  version: 1.8.0
+  version: 1.9.0
 - name: consumption-service
   repository: file://charts/consumption-service
   version: 1.0.0
 - name: sched
   repository: file://charts/sched
   version: 1.1.0
-digest: sha256:ebbb6251d9819693300f7d3f1b4975b4aa66b5b129b07f5fca6ed65246a31573
-generated: "2026-12-14T17:18:49.194555+01:00"
+digest: sha256:3f99aac66b796704214e4fb20f8fd1a978e4ac9f7710662cfeeba72a37f519e6
+generated: "2026-12-16T10:22:03.621142-05:00"

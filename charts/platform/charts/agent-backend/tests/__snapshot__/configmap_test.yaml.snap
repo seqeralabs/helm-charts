@@ -15,6 +15,7 @@ should render a ConfigMap with default bedrock-only values:
       AGENT_BACKEND_REDIS_TLS: "false"
       AGENT_BACKEND_URL: https://ai-api.test.example.com
       CONSUMPTION_ENABLED: "false"
+      INFERENCE_PROVIDER: bedrock
       LOG_LEVEL: INFO
       NEXTFLOW_DOCS_TOOL: disabled
       PLATFORM_JWKS_URL: http://my-platform-backend:8080/.well-known/jwks.json
@@ -22,7 +23,6 @@ should render a ConfigMap with default bedrock-only values:
       SEQERA_MCP_URL: https://mcp.test.example.com/mcp
       SEQERA_PLATFORM_API_URL: http://my-platform-backend:8080
       SEQERA_PLATFORM_URL: https://test.example.com
-      USE_BEDROCK_INFERENCE: "true"
     kind: ConfigMap
     metadata:
       annotations: {}

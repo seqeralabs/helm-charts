@@ -136,60 +136,67 @@ tests:
 
   # ---- Provider routing: inference ----
 
-  - it: should set USE_BEDROCK_INFERENCE to true when inference.provider is bedrock
+  - it: should set INFERENCE_PROVIDER from inference.provider
     asserts:
       - equal:
-          path: data.USE_BEDROCK_INFERENCE
-          value: "true"
+          path: data.INFERENCE_PROVIDER
+          value: bedrock
 
-  - it: should set USE_BEDROCK_INFERENCE to false when inference.provider is anthropic
+  - it: should set INFERENCE_PROVIDER to anthropic when inference.provider is anthropic
     set:
       inference.provider: anthropic
       anthropic.apiKey: sk-ant-test123
     asserts:
       - equal:
-          path: data.USE_BEDROCK_INFERENCE
-          value: "false"
+          path: data.INFERENCE_PROVIDER
+          value: anthropic
 
-  # ---- Provider routing: embeddings (optional) ----
-
-  - it: should not set KNOWLEDGE_INDEXER_EMBEDDINGS_PROVIDER when embeddings.provider is empty
+  - it: should not render deprecated inference env vars
+    set:
+      bedrock.inference.region: us-west-2
+      bedrock.inference.anthropicModel: anthropic.claude-sonnet-4-6
+      anthropic.inference.model: claude-sonnet-4-6
     asserts:
       - notExists:
-          path: data.KNOWLEDGE_INDEXER_EMBEDDINGS_PROVIDER
+          path: data.USE_BEDROCK_INFERENCE
+      - notExists:
+          path: data.BEDROCK_INFERENCE_REGION
+      - notExists:
+          path: data.BEDROCK_ANTHROPIC_MODEL
+      - notExists:
+          path: data.ANTHROPIC_MODEL
 
-  - it: should set KNOWLEDGE_INDEXER_EMBEDDINGS_PROVIDER when embeddings.provider is set
-    set:
-      embeddings.provider: bedrock
-    asserts:
-      - equal:
-          path: data.KNOWLEDGE_INDEXER_EMBEDDINGS_PROVIDER
-          value: "bedrock"
+  # ---- Provider routing: embeddings (optional) ----
 
   - it: should not render embeddings env vars when embeddings.provider is empty
     asserts:
       - notExists:
-          path: data.NEXTFLOW_DOCS_BEDROCK_MODEL_ID
+          path: data.EMBEDDINGS_PROVIDER
       - notExists:
-          path: data.NEXTFLOW_DOCS_BEDROCK_DIMENSIONS
+          path: data.EMBEDDINGS_MODEL
+      - notExists:
+          path: data.EMBEDDINGS_REGION
       - notExists:
           path: data.AWS_BEDROCK_EMBEDDINGS_ASSUME_ROLE_ARN
       - notExists:
-          path: data.BEDROCK_EMBEDDINGS_REGION
+          path: data.KNOWLEDGE_INDEX_PATH
 
   - it: should render embeddings env vars with defaults when embeddings.provider is bedrock
     set:
       embeddings.provider: bedrock
     asserts:
       - equal:
-          path: data.NEXTFLOW_DOCS_BEDROCK_MODEL_ID
+          path: data.EMBEDDINGS_PROVIDER
+          value: bedrock
+      - equal:
+          path: data.EMBEDDINGS_MODEL
           value: amazon.titan-embed-text-v2:0
       - notExists:
-          path: data.NEXTFLOW_DOCS_BEDROCK_DIMENSIONS
+          path: data.EMBEDDINGS_REGION
       - notExists:
           path: data.AWS_BEDROCK_EMBEDDINGS_ASSUME_ROLE_ARN
       - notExists:
-          path: data.BEDROCK_EMBEDDINGS_REGION
+          path: data.KNOWLEDGE_INDEX_PATH
 
   - it: should render all Bedrock embeddings env vars when fully configured
     set:
@@ -202,13 +209,69 @@ tests:
           path: data.AWS_BEDROCK_EMBEDDINGS_ASSUME_ROLE_ARN
           value: arn:aws:iam::123456789012:role/embeddings-role
       - equal:
-          path: data.BEDROCK_EMBEDDINGS_REGION
+          path: data.EMBEDDINGS_REGION
           value: eu-west-2
       - equal:
-          path: data.NEXTFLOW_DOCS_BEDROCK_MODEL_ID
+          path: data.EMBEDDINGS_MODEL
           value: amazon.titan-embed-text-v2:0
+
+  # ---- Vertex AI ----
+
+  - it: should render Vertex inference env vars
+    set:
+      inference.provider: vertex
+      vertex.projectId: my-gcp-project
+      vertex.inference.region: us
+      vertex.inference.model: claude-opus-5-5
+    asserts:
+      - equal:
+          path: data.INFERENCE_PROVIDER
+          value: vertex
+      - equal:
+          path: data.INFERENCE_MODEL
+          value: claude-opus-5-5
+      - equal:
+          path: data.INFERENCE_REGION
+          value: us
+      - equal:
+          path: data.GOOGLE_CLOUD_PROJECT
+          value: my-gcp-project
+
+  - it: should leave Vertex model and region to the backend defaults when not set
+    set:
+      inference.provider: vertex
+      vertex.projectId: my-gcp-project
+    asserts:
       - notExists:
-          path: data.NEXTFLOW_DOCS_BEDROCK_DIMENSIONS
+          path: data.INFERENCE_MODEL
+      - notExists:
+          path: data.INFERENCE_REGION
+
+  - it: should render Vertex embeddings env vars and the Vertex index path
+    set:
+      embeddings.provider: vertex
+      vertex.projectId: my-gcp-project
+      vertex.embeddings.region: eu
+    asserts:
+      - equal:
+          path: data.EMBEDDINGS_PROVIDER
+          value: vertex
+      - equal:
+          path: data.EMBEDDINGS_REGION
+          value: eu
+      - notExists:
+          path: data.EMBEDDINGS_MODEL
+      - equal:
+          path: data.KNOWLEDGE_INDEX_PATH
+          value: /app/data/vertex/index.npz
+      - equal:
+          path: data.GOOGLE_CLOUD_PROJECT
+          value: my-gcp-project
+
+  - it: should not set GOOGLE_CLOUD_PROJECT when no provider is vertex
+    asserts:
+      - notExists:
+          path: data.GOOGLE_CLOUD_PROJECT
 
   # ---- Provider routing: sandbox (optional) ----
 
@@ -286,9 +349,9 @@ tests:
       - notExists:
           path: data.AWS_BEDROCK_INFERENCE_ASSUME_ROLE_ARN
       - notExists:
-          path: data.BEDROCK_INFERENCE_REGION
+          path: data.INFERENCE_REGION
       - notExists:
-          path: data.BEDROCK_ANTHROPIC_MODEL
+          path: data.INFERENCE_MODEL
 
   - it: should set Bedrock inference per-service overrides when configured
     set:
@@ -300,35 +363,49 @@ tests:
           path: data.AWS_BEDROCK_INFERENCE_ASSUME_ROLE_ARN
           value: arn:aws:iam::123456789012:role/inference-role
       - equal:
-          path: data.BEDROCK_INFERENCE_REGION
+          path: data.INFERENCE_REGION
           value: us-west-2
       - equal:
-          path: data.BEDROCK_ANTHROPIC_MODEL
+          path: data.INFERENCE_MODEL
           value: anthropic.claude-sonnet-4-6
 
   # ---- Anthropic inference overrides ----
 
-  - it: should not set ANTHROPIC_MODEL when not configured
+  - it: should not set INFERENCE_MODEL for anthropic when not configured
+    set:
+      inference.provider: anthropic
+      anthropic.apiKey: sk-ant-test123
     asserts:
       - notExists:
-          path: data.ANTHROPIC_MODEL
+          path: data.INFERENCE_MODEL
 
-  - it: should set ANTHROPIC_MODEL when configured
+  - it: should set INFERENCE_MODEL from anthropic.inference.model
     set:
+      inference.provider: anthropic
+      anthropic.apiKey: sk-ant-test123
       anthropic.inference.model: claude-sonnet-4-6
     asserts:
       - equal:
-          path: data.ANTHROPIC_MODEL
+          path: data.INFERENCE_MODEL
           value: claude-sonnet-4-6
 
-  - it: should render ANTHROPIC_MODEL through tpl
+  - it: should render anthropic.inference.model through tpl
     set:
+      inference.provider: anthropic
+      anthropic.apiKey: sk-ant-test123
       global.anthropicModel: claude-opus-4-7
       anthropic.inference.model: "{{ .Values.global.anthropicModel }}"
     asserts:
       - equal:
-          path: data.ANTHROPIC_MODEL
+          path: data.INFERENCE_MODEL
           value: claude-opus-4-7
+
+  - it: should not use the model of another provider
+    set:
+      anthropic.inference.model: claude-sonnet-4-6
+    asserts:
+      - notExists:
+          path: data.INFERENCE_MODEL
 
   # ---- Redis ----
 
@@ -437,17 +514,31 @@ tests:
 
   - it: should fail when inference.provider has an unsupported value
     set:
-      inference.provider: vertex
+      inference.provider: openai
     asserts:
       - failedTemplate:
           errorPattern: "is not supported"
 
   - it: should fail when embeddings.provider has an unsupported value
     set:
-      embeddings.provider: vertex
+      embeddings.provider: openai
     asserts:
       - failedTemplate:
           errorPattern: "is not supported"
+
+  - it: should fail when inference.provider is vertex but vertex.projectId is not set
+    set:
+      inference.provider: vertex
+    asserts:
+      - failedTemplate:
+          errorPattern: "vertex.projectId is not set"
+
+  - it: should fail when embeddings.provider is vertex but vertex.projectId is not set
+    set:
+      embeddings.provider: vertex
+    asserts:
+      - failedTemplate:
+          errorPattern: "vertex.projectId is not set"
 
   - it: should fail when sandbox.provider has an unsupported value
     set:

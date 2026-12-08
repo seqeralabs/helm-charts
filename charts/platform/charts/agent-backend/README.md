@@ -2,7 +2,7 @@
 
 Backend service for Seqera CLI AI capabilities
 
-![Version: 1.8.0](https://img.shields.io/badge/Version-1.8.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 2.11.0](https://img.shields.io/badge/AppVersion-2.11.0-informational?style=flat-square)
+![Version: 1.9.0](https://img.shields.io/badge/Version-1.9.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 2.12.0](https://img.shields.io/badge/AppVersion-2.12.0-informational?style=flat-square)
 
 Some basic familiarity with Helm is assumed. If you are new to Helm, please refer to the [Helm documentation](https://helm.sh/docs/).
 We recommend reading through the `values.yaml` file to understand the configuration options available for the chart. Each entry is documented with `# --` comments describing its purpose and usage. Other annotations are used to automatically generate the README files and can be ignored:
@@ -39,7 +39,7 @@ The following capabilities are **optional** and disabled when their provider is 
 
 The Helm chart comes with several requirement checks that will validate the provided configuration before proceeding with the installation.
 
-By default the chart selects the application images defined in the `appVersion` field of the `Chart.yaml` file, currently set as `2.11.0`.
+By default the chart selects the application images defined in the `appVersion` field of the `Chart.yaml` file, currently set as `2.12.0`.
 
 When a sensitive value is required (e.g. the database password, the Seqera license key), you can either provide it directly in the values file or reference an existing Kubernetes Secret containing the value. The key names to use in the provided Secret are specified in the values file comments.
 Sensitive values provided as plain text by the user are always stored in a Kubernetes Secret created by the chart. When an external Secret is used instead, the chart instructs the components to read the sensitive value from the external Secret directly, without further storing copies of the sensitive value in the chart-created Secret.
@@ -51,13 +51,13 @@ To install the chart:
 
 1. Download the default values file:
    ```console
-   helm show values oci://public.cr.seqera.io/charts/agent-backend --version 1.8.0 > values.yaml
+   helm show values oci://public.cr.seqera.io/charts/agent-backend --version 1.9.0 > values.yaml
    ```
 2. Edit `values.yaml` to match your environment. We recommend removing entries whose defaults you don't need to override — this keeps your configuration file focused and easier to maintain across upgrades.
 3. Install the chart with the release name `my-release`:
    ```console
    helm install my-release oci://public.cr.seqera.io/charts/agent-backend \
-     --version 1.8.0 \
+     --version 1.9.0 \
      --namespace my-namespace \
      --create-namespace \
      -f values.yaml
@@ -73,7 +73,7 @@ Charts are also published to a traditional Helm repository. This can be useful i
 helm repo add seqeralabs https://seqeralabs.github.io/helm-charts
 helm repo update
 helm install my-release seqeralabs/agent-backend \
-  --version 1.8.0 \
+  --version 1.9.0 \
   --namespace my-namespace \
   --create-namespace \
   -f values.yaml
@@ -131,8 +131,8 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| inference.provider | string | `""` | Inference provider. One of: "bedrock", "anthropic". Required. |
-| embeddings.provider | string | `""` | Embeddings provider. One of: "bedrock". When empty, embeddings are disabled. |
+| inference.provider | string | `""` | Inference provider. One of: "bedrock", "anthropic", "vertex". Required. |
+| embeddings.provider | string | `""` | Embeddings provider. One of: "bedrock", "vertex". When empty, embeddings are disabled. |
 | sandbox.provider | string | `""` | Sandbox provider. One of: "bedrock". When empty, sandbox is disabled. |
 
 ### Bedrock: Default
@@ -174,6 +174,16 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | anthropic.existingSecretName | string | `""` | Name of an existing Secret containing the Anthropic API key. Note: the Secret must already exist in the same namespace at the time of deployment |
 | anthropic.existingSecretKey | string | `"ANTHROPIC_API_KEY"` | Key in the existing Secret containing the Anthropic API key |
 | anthropic.inference.model | string | `""` | Name of the language model to use |
+
+### Vertex
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| vertex.projectId | string | `""` | GCP project ID that hosts the Vertex AI models. Required when inference.provider or embeddings.provider is "vertex". Authentication uses Application Default Credentials: on GKE, annotate the service account for Workload Identity and give it roles/aiplatform.user. |
+| vertex.inference.region | string | `""` | Vertex location for inference: "global", "us" or "eu". Defaults to "global". |
+| vertex.inference.model | string | `""` | Claude model ID on Vertex (e.g. claude-opus-5-5). Defaults to the backend default. |
+| vertex.embeddings.region | string | `""` | Vertex location for embeddings: "global", "us" or "eu". Defaults to "global". |
+| vertex.embeddings.model | string | `""` | Embedding model ID on Vertex. Defaults to gemini-embedding-2, which matches the index baked into the image at /app/data/vertex/index.npz. |
 
 ### Database
 

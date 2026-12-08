@@ -104,12 +104,12 @@ global:
 
 # Service routing: define which provider handles each capability.
 inference:
-  # -- Inference provider. One of: "bedrock", "anthropic". Required.
+  # -- Inference provider. One of: "bedrock", "anthropic", "vertex". Required.
   # @section -- Service Routing
   provider: ""
 
 embeddings:
-  # -- Embeddings provider. One of: "bedrock". When empty, embeddings are disabled.
+  # -- Embeddings provider. One of: "bedrock", "vertex". When empty, embeddings are disabled.
   # @section -- Service Routing
   provider: ""
 
@@ -186,6 +186,28 @@ anthropic:
   inference:
     # -- Name of the language model to use
     # @section -- Anthropic
+    model: ""
+
+vertex:
+  # -- GCP project ID that hosts the Vertex AI models. Required when inference.provider or
+  # embeddings.provider is "vertex". Authentication uses Application Default Credentials: on
+  # GKE, annotate the service account for Workload Identity and give it roles/aiplatform.user.
+  # @section -- Vertex
+  projectId: ""
+  inference:
+    # -- Vertex location for inference: "global", "us" or "eu". Defaults to "global".
+    # @section -- Vertex
+    region: ""
+    # -- Claude model ID on Vertex (e.g. claude-opus-5-5). Defaults to the backend default.
+    # @section -- Vertex
+    model: ""
+  embeddings:
+    # -- Vertex location for embeddings: "global", "us" or "eu". Defaults to "global".
+    # @section -- Vertex
+    region: ""
+    # -- Embedding model ID on Vertex. Defaults to gemini-embedding-2, which matches the index
+    # baked into the image at /app/data/vertex/index.npz.
+    # @section -- Vertex
     model: ""
 
 database:
