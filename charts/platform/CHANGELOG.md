@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Bump agent-backend subchart to `1.8.0`, which adds Google Vertex AI as an inference and
-  embeddings provider and renders the agent-backend's provider-neutral settings.
+- Bump agent-backend subchart to `1.8.0`, which updates its `appVersion` to `2.12.0`, adds Google
+  Vertex AI as an inference and embeddings provider and renders the agent-backend's
+  provider-neutral settings.
 
 ## [1.0.12] - 2026-11-19
 

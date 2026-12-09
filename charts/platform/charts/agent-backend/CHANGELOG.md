@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Updated `appVersion` to `2.12.0`, the first agent backend that reads the provider-neutral
+  settings and supports Vertex AI. Earlier images read the Bedrock-specific names this chart no
+  longer renders.
 - The ConfigMap renders the agent-backend's provider-neutral settings: `INFERENCE_PROVIDER`,
   `INFERENCE_MODEL`, `INFERENCE_REGION`, `EMBEDDINGS_PROVIDER`, `EMBEDDINGS_MODEL`,
   `EMBEDDINGS_REGION` and `GOOGLE_CLOUD_PROJECT`. They replace `USE_BEDROCK_INFERENCE`,
