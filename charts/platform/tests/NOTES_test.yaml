@@ -528,3 +528,45 @@ tests:
           password: whatever
     asserts:
       - notFailedTemplate: {}
+
+  - it: should accept a consumption database named like Platform's on another server
+    set:
+      platformDatabase:
+        host: db.example.com
+        name: tower
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      consumption-service:
+        enabled: true
+        database:
+          host: consumption-db.example.com
+          name: tower
+          username: consumption
+          password: whatever
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should accept a consumption database named like Platform's on another port of the same host
+    set:
+      platformDatabase:
+        host: db.example.com
+        port: 3306
+        name: tower
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      consumption-service:
+        enabled: true
+        database:
+          host: db.example.com
+          port: 3307
+          name: tower
+          username: consumption
+          password: whatever
+    asserts:
+      - notFailedTemplate: {}
