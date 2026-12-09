@@ -75,6 +75,15 @@ tests:
           path: data.CONSUMPTION_DB_URL
           value: "jdbc:mysql://mysql.example.com:3306/consumption?permitMysqlScheme=true&sslMode=verify-full&serverSslCert=/certs/ca.pem"
 
+  - it: should not add sslMode=trust when the connection options set sslmode in another case
+    set:
+      database.connectionOptions:
+        - sslmode=verify-full
+    asserts:
+      - equal:
+          path: data.CONSUMPTION_DB_URL
+          value: "jdbc:mysql://mysql.example.com:3306/consumption?permitMysqlScheme=true&sslmode=verify-full"
+
   - it: should keep TLS on MySQL when the connection options set no sslMode
     set:
       database.connectionOptions:

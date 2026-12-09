@@ -86,7 +86,7 @@ cached that password, as after every server restart.
     {{- $options = append $options "permitMysqlScheme=true" -}}
     {{- $sslModeSet := false -}}
     {{- range .Values.database.connectionOptions -}}
-      {{- if hasPrefix "sslMode=" (toString .) -}}
+      {{- if regexMatch "(?i)^sslmode=" (toString .) -}}
         {{- $sslModeSet = true -}}
       {{- end -}}
     {{- end -}}
