@@ -89,7 +89,14 @@ tests:
       database.name: consumption-db
     asserts:
       - failedTemplate:
-          errorPattern: "Define 'database.name' as a plain identifier \\(letters, digits and underscores, not starting with a digit\\): the consumption service names it in its SQL"
+          errorPattern: "Define 'database.name' as a plain identifier \\(lowercase letters, digits and underscores, not starting with a digit\\): the consumption service names it in its SQL"
+
+  - it: should fail with an uppercase database name, which the service's migration refuses
+    set:
+      database.name: Consumption
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define 'database.name' as a plain identifier \\(lowercase letters"
 
   - it: should accept a database name rendered from a template
     set:

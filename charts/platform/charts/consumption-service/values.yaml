@@ -142,8 +142,8 @@ database:
   port: 3306
   # -- Database the consumption service keeps its tables in. Create it before installing, and
   # grant the user all privileges on it. It must be its own database, not Seqera Platform's: both
-  # record their migrations in a `MIGTOOL_HISTORY` table. Letters, digits and underscores only, as
-  # the service names it in its SQL. Evaluated as a template
+  # record their migrations in a `MIGTOOL_HISTORY` table. Lowercase letters, digits and underscores
+  # only, as the service names it in its SQL. Evaluated as a template
   # @section -- Database
   name: consumption
   # -- Database username. Evaluated as a template

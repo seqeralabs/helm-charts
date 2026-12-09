@@ -55,8 +55,8 @@
 {{- end -}}
 
 {{- /* The service names its database in its SQL without quoting it */ -}}
-{{- if not (regexMatch "^[A-Za-z_][A-Za-z0-9_]*$" (include "consumption-service.database.name" .)) -}}
-{{- $message := "Define 'database.name' as a plain identifier (letters, digits and underscores, not starting with a digit): the consumption service names it in its SQL." -}}
+{{- if not (regexMatch "^[a-z_][a-z0-9_]*$" (include "consumption-service.database.name" .)) -}}
+{{- $message := "Define 'database.name' as a plain identifier (lowercase letters, digits and underscores, not starting with a digit): the consumption service names it in its SQL." -}}
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
 {{- end -}}
 

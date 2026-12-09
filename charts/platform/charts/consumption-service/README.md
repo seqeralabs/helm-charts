@@ -134,7 +134,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | database.dialect | string | `"mysql"` | Database server: `mysql` (MySQL 8.0.24 or later, Aurora MySQL 3 included) or `mariadb` (MariaDB 10.11 or later), as Seqera Platform supports. It picks the JDBC URL scheme and the Micronaut environment, and must match the server: the database migration init container and the service refuse to run against the other kind |
 | database.host | string | `""` | Database hostname. Can be the server Seqera Platform uses. Evaluated as a template |
 | database.port | int | `3306` | Database port |
-| database.name | string | `"consumption"` | Database the consumption service keeps its tables in. Create it before installing, and grant the user all privileges on it. It must be its own database, not Seqera Platform's: both record their migrations in a `MIGTOOL_HISTORY` table. Letters, digits and underscores only, as the service names it in its SQL. Evaluated as a template |
+| database.name | string | `"consumption"` | Database the consumption service keeps its tables in. Create it before installing, and grant the user all privileges on it. It must be its own database, not Seqera Platform's: both record their migrations in a `MIGTOOL_HISTORY` table. Lowercase letters, digits and underscores only, as the service names it in its SQL. Evaluated as a template |
 | database.username | string | `""` | Database username. Evaluated as a template |
 | database.password | string | `""` | Database password |
 | database.existingSecretName | string | `""` | Name of an existing Secret containing credentials for the database, as an alternative to the password field. Note: the Secret must already exist in the same namespace at the time of deployment |
