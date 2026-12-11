@@ -416,6 +416,34 @@ tests:
       - notMatchRegexRaw:
           pattern: "sched signing key"
 
+  - it: should say sched is a preview when it is enabled
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      sched:
+        enabled: true
+    asserts:
+      - matchRegexRaw:
+          pattern: "PREVIEW: Seqera doesn't publish the sched image for self-hosted installs yet"
+
+  - it: should not say sched is a preview without sched
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "PREVIEW"
+
   - it: should not warn about the sched signing key without sched
     set:
       platformDatabase:
@@ -529,6 +557,23 @@ tests:
         database:
           host: mysql
           password: whatever
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "doesn't report Seqera AI usage"
+
+  - it: should not say Seqera AI usage isn't reported once sched turns RS256 on
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      agent-backend:
+        enabled: true
+      sched:
+        enabled: true
     asserts:
       - notMatchRegexRaw:
           pattern: "doesn't report Seqera AI usage"

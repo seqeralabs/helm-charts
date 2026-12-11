@@ -129,8 +129,8 @@ tests:
       - isSubset:
           path: data
           content:
+            SCHED_PLATFORM_URL: https://example.com
             MICRONAUT_SECURITY_TOKEN_JWT_SIGNATURES_JWKS_PLATFORM_URL: http://release-name-platform-backend:8080/.well-known/jwks.json
-            SCHED_SECURITY_PLATFORM_ISSUERS: https://example.com/api
 
   # sched and the consumption service both on
   - it: should sign RS256 once and keep both services' settings when sched and the consumption service are on

@@ -30,6 +30,8 @@ set:
   database.name: sched
   database.username: sched_user
   redis.host: redis.example.com
+  lake.dataPath: s3://sched-lake/
+  lake.region: eu-west-1
 tests:
   - it: should render the default configuration
     asserts:
@@ -46,9 +48,12 @@ tests:
             SCHED_DB_USERNAME: "sched_user"
             SCHED_DB_SCHEMA: "sched"
             REDIS_URI: "redis://redis.example.com:6379"
+            SCHED_PLATFORM_URL: "https://example.com"
             MICRONAUT_SECURITY_TOKEN_JWT_SIGNATURES_JWKS_PLATFORM_URL: "http://platform-backend:8080/.well-known/jwks.json"
-            SCHED_SECURITY_PLATFORM_ISSUERS: "https://example.com/api"
             SCHED_SECURITY_BLOCK_LOCALHOST: "true"
+            SCHED_LAKE_ENABLED: "true"
+            SCHED_LAKE_DATA_PATH: "s3://sched-lake/"
+            SCHED_LAKE_REGION: "eu-west-1"
             ENDPOINTS_PROMETHEUS_ENABLED: "false"
             ENDPOINTS_METRICS_ENABLED: "false"
 
@@ -174,7 +179,7 @@ tests:
           value: "https://RELEASE-NAME-sched.acme.com"
 
   # Platform tokens
-  - it: should derive the Platform JWKS URL and issuers from the global Platform values
+  - it: should derive the Platform URL and JWKS URL from the global Platform values
     set:
       global.platformExternalDomain: platform.acme.com
       global.platformServiceAddress: '{{ .Release.Name }}-platform-backend'
@@ -183,19 +188,46 @@ tests:
       - isSubset:
           path: data
           content:
+            SCHED_PLATFORM_URL: "https://platform.acme.com"
             MICRONAUT_SECURITY_TOKEN_JWT_SIGNATURES_JWKS_PLATFORM_URL: "http://RELEASE-NAME-platform-backend:8081/.well-known/jwks.json"
-            SCHED_SECURITY_PLATFORM_ISSUERS: "https://platform.acme.com/api"
 
-  - it: should use custom Platform JWKS URL and issuers, evaluated as templates
+  - it: should use a custom Platform URL and JWKS URL, evaluated as templates
     set:
+      platform.url: 'http://{{ .Values.global.platformExternalDomain }}:8000'
       platform.jwksUrl: 'https://{{ .Values.global.platformExternalDomain }}/.well-known/jwks.json'
-      platform.issuers: "https://a.example.com/api,https://b.example.com/api"
     asserts:
       - isSubset:
           path: data
           content:
+            SCHED_PLATFORM_URL: "http://example.com:8000"
             MICRONAUT_SECURITY_TOKEN_JWT_SIGNATURES_JWKS_PLATFORM_URL: "https://example.com/.well-known/jwks.json"
-            SCHED_SECURITY_PLATFORM_ISSUERS: "https://a.example.com/api,https://b.example.com/api"
+
+  # Lake
+  - it: should pass only SCHED_LAKE_ENABLED when the lake is off
+    set:
+      lake.enabled: false
+    asserts:
+      - equal:
+          path: data.SCHED_LAKE_ENABLED
+          value: "false"
+      - notExists:
+          path: data.SCHED_LAKE_DATA_PATH
+      - notExists:
+          path: data.SCHED_LAKE_REGION
+
+  - it: should pass an Azure container's storage account and no region
+    set:
+      lake.dataPath: 'az://{{ .Release.Name }}-lake/'
+      lake.region: ""
+      lake.azureAccountName: schedlake
+    asserts:
+      - isSubset:
+          path: data
+          content:
+            SCHED_LAKE_DATA_PATH: "az://RELEASE-NAME-lake/"
+            SCHED_LAKE_AZURE_ACCOUNT_NAME: "schedlake"
+      - notExists:
+          path: data.SCHED_LAKE_REGION
 
   - it: should stop blocking private Platform URLs when platform.allowPrivateUrl is true
     set:

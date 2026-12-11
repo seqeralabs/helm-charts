@@ -2326,7 +2326,7 @@
             },
             "name": {
               "default": "consumption",
-              "description": "Database the consumption service keeps its tables in. Create it before installing, and\ngrant the user all privileges on it. It must be its own database, not Seqera Platform's: both\nrecord their migrations in a `MIGTOOL_HISTORY` table. Letters, digits and underscores only, as\nthe service names it in its SQL. Evaluated as a template",
+              "description": "Database the consumption service keeps its tables in. Create it before installing, and\ngrant the user all privileges on it. It must be its own database, not Seqera Platform's: both\nrecord their migrations in a `MIGTOOL_HISTORY` table. Lowercase letters, digits and underscores\nonly, as the service names it in its SQL. Evaluated as a template",
               "title": "name",
               "type": "string"
             },
@@ -8786,6 +8786,37 @@
           "title": "jwt",
           "type": "object"
         },
+        "lake": {
+          "properties": {
+            "azureAccountName": {
+              "default": "",
+              "description": "Storage account of an `az://` container. Required for `az://`",
+              "title": "azureAccountName",
+              "type": "string"
+            },
+            "dataPath": {
+              "default": "",
+              "description": "Bucket or container the lake writes to, such as `s3://my-bucket/`, `az://my-container/` or\n`gs://my-bucket/` (Google Cloud Storage is a preview). Required when `lake.enabled`. sched's\npod identity needs to read, write, list and delete in it: see `serviceAccount.annotations`.\nEvaluated as a template",
+              "title": "dataPath",
+              "type": "string"
+            },
+            "enabled": {
+              "default": true,
+              "description": "Keep sched's availability history and per-task CPU and memory samples in a bucket or\ncontainer: the history feeds Intelligent Compute's spot availability estimates. Set to `false`\nfor an install with no bucket or container",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "region": {
+              "default": "",
+              "description": "Region of an `s3://` bucket. Required for `s3://`",
+              "title": "region",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "lake",
+          "type": "object"
+        },
         "lifecycleHooks": {
           "description": "Lifecycle hooks for the sched container. The preStop wait lets the load balancer stop sending\nrequests before sched shuts down",
           "properties": {
@@ -8933,16 +8964,16 @@
               "title": "allowPrivateUrl",
               "type": "boolean"
             },
-            "issuers": {
-              "default": "{{ printf \"https://%s/api\" (tpl .Values.global.platformExternalDomain .) }}",
-              "description": "Comma-separated issuers sched accepts on Platform tokens: Platform's public URL followed by\n`/api`. Evaluated as a template",
-              "title": "issuers",
-              "type": "string"
-            },
             "jwksUrl": {
               "default": "{{ printf \"http://%s:%s/.well-known/jwks.json\" (tpl .Values.global.platformServiceAddress .) (toString .Values.global.platformServicePort) }}",
-              "description": "URL of the key set Platform signs its tokens with. sched accepts a Platform token only if it\nverifies against this key set. Evaluated as a template",
+              "description": "URL of the key set Platform signs its tokens with. sched accepts a Platform token only if it\nverifies against this key set. The default reaches Platform's backend inside the cluster rather\nthan `\u003curl\u003e/api/.well-known/jwks.json` through the Ingress. Evaluated as a template",
               "title": "jwksUrl",
+              "type": "string"
+            },
+            "url": {
+              "default": "{{ printf \"https://%s\" (tpl .Values.global.platformExternalDomain .) }}",
+              "description": "Platform's public URL, without a trailing slash. sched accepts Platform tokens issued by\n`\u003curl\u003e/api`. Evaluated as a template",
+              "title": "url",
               "type": "string"
             }
           },

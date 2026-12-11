@@ -55,9 +55,26 @@
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
 {{- end -}}
 
-{{- if not (tpl .Values.platform.issuers .) -}}
-{{- $message := "Define the issuers of Platform's tokens at 'platform.issuers'." -}}
+{{- $platformUrl := tpl .Values.platform.url . -}}
+{{- if or (not (regexMatch "^https?://[^/]+" $platformUrl)) (hasSuffix "/" $platformUrl) (contains "<nil>" $platformUrl) -}}
+{{- $message := "Define Platform's public URL, such as https://platform.example.com and without a trailing slash, at 'global.platformExternalDomain' or 'platform.url'." -}}
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
+{{- if .Values.lake.enabled -}}
+{{- $dataPath := tpl .Values.lake.dataPath . -}}
+{{- if not (regexMatch "^(s3|az|gs)://[^/]+" $dataPath) -}}
+{{- $message := "Define the bucket or container sched's lake writes to at 'lake.dataPath' (s3://<bucket>/, az://<container>/ or gs://<bucket>/), or set 'lake.enabled' to false." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+{{- if and (hasPrefix "s3://" $dataPath) (not .Values.lake.region) -}}
+{{- $message := "Define the region of the lake's S3 bucket at 'lake.region'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+{{- if and (hasPrefix "az://" $dataPath) (not .Values.lake.azureAccountName) -}}
+{{- $message := "Define the storage account of the lake's Azure container at 'lake.azureAccountName'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
 {{- end -}}
 
 {{- if and .Values.jwt.secret .Values.jwt.existingSecretName -}}
@@ -88,6 +105,8 @@ To check the status of your release, try:
 
   $ helm --namespace {{ include "common.names.namespace" . }} status {{ .Release.Name }}
   $ helm --namespace {{ include "common.names.namespace" . }} get all {{ .Release.Name }}
+
+PREVIEW: Seqera doesn't publish the sched image for self-hosted installs yet, and this chart's values may still change in a minor release.
 {{- if and (not .Values.jwt.secret) (not .Values.jwt.existingSecretName) }}
 
 NOTE: This release keeps the signing key Helm generated in its Secret, which only works when Helm can read the cluster. If you render this chart without access to the cluster (Kustomize, Argo CD, helm template), set 'jwt.secret' or 'jwt.existingSecretName', or every render generates a new key and disconnects every running VM.

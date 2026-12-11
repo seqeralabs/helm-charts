@@ -36,6 +36,16 @@ redis:
   existingSecretName: sched-redis-credentials
   existingSecretKey: password
 
+# Availability history; sched's service account needs read, write, list and delete on the bucket
+lake:
+  dataPath: s3://my-sched-lake/
+  region: eu-west-1
+  # enabled: false  # for an install with no bucket or container
+
+serviceAccount:
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/sched-lake
+
 # Signs the VM agent tokens: set it so a render without cluster access does not replace it
 jwt:
   existingSecretName: sched-jwt

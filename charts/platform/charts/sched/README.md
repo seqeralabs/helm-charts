@@ -2,9 +2,12 @@
 
 Seqera Intelligent Compute scheduler (sched), which places Nextflow tasks on cloud VMs it manages
 
-![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v0.134.0](https://img.shields.io/badge/AppVersion-v0.134.0-informational?style=flat-square)
+![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v0.138.0](https://img.shields.io/badge/AppVersion-v0.138.0-informational?style=flat-square)
 
 sched is the scheduler behind Seqera Intelligent Compute: it places the Nextflow tasks of Intelligent Compute runs on cloud VMs it creates and manages in your cloud account. It is usually deployed through the parent `platform` chart by setting `sched.enabled: true`, which also configures Platform to use it.
+
+> [!WARNING]
+> Preview: Seqera doesn't publish the sched image for self-hosted installs yet, and this chart's values may still change in a minor release.
 
 Some basic familiarity with Helm is assumed. If you are new to Helm, please refer to the [Helm documentation](https://helm.sh/docs/).
 We recommend reading through the `values.yaml` file to understand the configuration options available for the chart. Each entry is documented with `# --` comments describing its purpose and usage. Other annotations are used to automatically generate the README files and can be ignored:
@@ -20,7 +23,8 @@ The required values to set in order to have a working installation are:
 - A PostgreSQL database under `.database`: `.database.host`, `.database.name`, `.database.username`, and the password at `.database.password` (or reference an existing Secret with `.database.existingSecretName`). sched creates its tables in the schema set at `.database.schema` (default `sched`) when it starts, so the database user needs the `CREATE` privilege on the database.
 - A Redis instance under `.redis`. sched keeps its work queues and locks there, so don't share a Redis database index with another service.
 - The domain sched listens on, set at `.global.schedDomain`. Platform, the task VMs and the Nextflow head job in your cloud account all call sched at `https://<schedDomain>`, so expose it through an Ingress (`.ingress.enabled`) that all of them can reach.
-- The Seqera Platform Service connection details under `.global.platformServiceAddress` and `.global.platformServicePort`, used to fetch the keys Platform signs its tokens with, and the domain where Seqera Platform is accessible at `.global.platformExternalDomain`: sched only accepts tokens issued by `https://<platformExternalDomain>/api`. When deploying this subchart as part of the parent `platform` umbrella chart, these values are inherited automatically from the parent chart's `global` section.
+- The Seqera Platform Service connection details under `.global.platformServiceAddress` and `.global.platformServicePort`, used to fetch the keys Platform signs its tokens with, and the domain where Seqera Platform is accessible at `.global.platformExternalDomain`: sched accepts tokens issued by `https://<platformExternalDomain>/api` (override with `.platform.url`). When deploying this subchart as part of the parent `platform` umbrella chart, these values are inherited automatically from the parent chart's `global` section.
+- The bucket or container sched keeps its availability history in, at `.lake.dataPath` (`s3://`, `az://` or `gs://`), with `.lake.region` for S3 or `.lake.azureAccountName` for Azure. sched's service account needs read, write, list and delete access to it. Set `.lake.enabled: false` for an install without one.
 - Container registry credentials under the `.global.imageCredentials` section (can be the credentials for `cr.seqera.io` or your private registry where you vendored the images to).
   Alternatively, to avoid storing sensitive credentials in the values file, you can create a Kubernetes Secret containing the credentials and reference it in the `.global.imageCredentialsSecrets` value. Refer to [the Kubernetes docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/#create-a-secret-by-providing-credentials-on-the-command-line) to create a Kubernetes Secret to store image pull credentials.
   * These credentials will be used by all the subcharts unless overridden in the specific subchart.
@@ -31,7 +35,7 @@ The required values to set in order to have a working installation are:
 
 The Helm chart comes with several requirement checks that will validate the provided configuration before proceeding with the installation.
 
-By default the chart selects the application images defined in the `appVersion` field of the `Chart.yaml` file, currently set as `v0.134.0`.
+By default the chart selects the application images defined in the `appVersion` field of the `Chart.yaml` file, currently set as `v0.138.0`.
 
 When a sensitive value is required (e.g. the database password, the Seqera license key), you can either provide it directly in the values file or reference an existing Kubernetes Secret containing the value. The key names to use in the provided Secret are specified in the values file comments.
 Sensitive values provided as plain text by the user are always stored in a Kubernetes Secret created by the chart. When an external Secret is used instead, the chart instructs the components to read the sensitive value from the external Secret directly, without further storing copies of the sensitive value in the chart-created Secret.
@@ -131,8 +135,8 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| platform.jwksUrl | string | `"{{ printf \"http://%s:%s/.well-known/jwks.json\" (tpl .Values.global.platformServiceAddress .) (toString .Values.global.platformServicePort) }}"` | URL of the key set Platform signs its tokens with. sched accepts a Platform token only if it verifies against this key set. Evaluated as a template |
-| platform.issuers | string | `"{{ printf \"https://%s/api\" (tpl .Values.global.platformExternalDomain .) }}"` | Comma-separated issuers sched accepts on Platform tokens: Platform's public URL followed by `/api`. Evaluated as a template |
+| platform.url | string | `"{{ printf \"https://%s\" (tpl .Values.global.platformExternalDomain .) }}"` | Platform's public URL, without a trailing slash. sched accepts Platform tokens issued by `<url>/api`. Evaluated as a template |
+| platform.jwksUrl | string | `"{{ printf \"http://%s:%s/.well-known/jwks.json\" (tpl .Values.global.platformServiceAddress .) (toString .Values.global.platformServicePort) }}"` | URL of the key set Platform signs its tokens with. sched accepts a Platform token only if it verifies against this key set. The default reaches Platform's backend inside the cluster rather than `<url>/api/.well-known/jwks.json` through the Ingress. Evaluated as a template |
 | platform.allowPrivateUrl | bool | `false` | Accept a Platform URL that resolves to a private, loopback or link-local address when sched checks a Platform personal access token. Turn on when Platform's domain resolves to a private address and personal access tokens are used against sched. Pipeline runs launched from Platform don't need it |
 
 ### Session
@@ -142,6 +146,15 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | jwt.secret | string | `""` | Key sched signs its own tokens with: the VM agent, tunnel and VM bootstrap tokens, and UI session cookies. At least 32 characters. If neither this nor `existingSecretName` is set, a random 64-character value is generated on install and kept on upgrade. Changing it disconnects every running VM, which shuts down after 15 minutes, and logs everyone out of the sched UI. WARNING: Always explicitly set this value or use an existing secret when the chart is rendered without access to the cluster: Kustomize, Argo CD or `helm template`. Helm then cannot query the cluster to check if a secret already exists, causing it to regenerate a new random value on each render |
 | jwt.existingSecretName | string | `""` | Name of an existing Secret containing the session key, as an alternative to the secret field. Note: the Secret must already exist in the same namespace at the time of deployment |
 | jwt.existingSecretKey | string | `"SCHED_SECURITY_JWT_SECRET"` | Key in the existing Secret containing the session key |
+
+### Lake
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| lake.enabled | bool | `true` | Keep sched's availability history and per-task CPU and memory samples in a bucket or container: the history feeds Intelligent Compute's spot availability estimates. Set to `false` for an install with no bucket or container |
+| lake.dataPath | string | `""` | Bucket or container the lake writes to, such as `s3://my-bucket/`, `az://my-container/` or `gs://my-bucket/` (Google Cloud Storage is a preview). Required when `lake.enabled`. sched's pod identity needs to read, write, list and delete in it: see `serviceAccount.annotations`. Evaluated as a template |
+| lake.region | string | `""` | Region of an `s3://` bucket. Required for `s3://` |
+| lake.azureAccountName | string | `""` | Storage account of an `az://` container. Required for `az://` |
 
 ### Database
 

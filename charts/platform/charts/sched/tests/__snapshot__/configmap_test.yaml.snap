@@ -11,8 +11,11 @@ should render the default configuration:
       SCHED_DB_SCHEMA: sched
       SCHED_DB_URI: jdbc:postgresql://db.example.com:5432/sched
       SCHED_DB_USERNAME: sched_user
+      SCHED_LAKE_DATA_PATH: s3://sched-lake/
+      SCHED_LAKE_ENABLED: "true"
+      SCHED_LAKE_REGION: eu-west-1
+      SCHED_PLATFORM_URL: https://example.com
       SCHED_SECURITY_BLOCK_LOCALHOST: "true"
-      SCHED_SECURITY_PLATFORM_ISSUERS: https://example.com/api
       SCHED_SERVER_URL: https://sched.example.com
     kind: ConfigMap
     metadata:

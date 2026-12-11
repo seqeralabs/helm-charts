@@ -22,7 +22,7 @@ should render a Deployment with default values:
       template:
         metadata:
           annotations:
-            checksum/configmap: d3e95cec7fd6c84971f580a683358f4563ef612161989a2c31c910a22b56867b
+            checksum/configmap: f10721097b3d18ebb0ad99688c8290eda026fa87223b3d8e36288e406c0aba4e
             checksum/secret: e70fbf1bcd39aebcc671f86a5f75eb0cd158cbb4bdbac01adcb86a749bc496e4
           labels:
             app.kubernetes.io/component: sched

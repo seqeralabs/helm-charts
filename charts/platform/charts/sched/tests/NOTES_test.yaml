@@ -31,6 +31,8 @@ set:
   database.username: sched_user
   database.password: test-password
   redis.host: redis.example.com
+  lake.dataPath: s3://sched-lake/
+  lake.region: eu-west-1
 tests:
   - it: should render the release notes with valid values
     asserts:
@@ -38,6 +40,8 @@ tests:
           count: 1
       - matchRegexRaw:
           pattern: "Thank you for installing Sched!"
+      - matchRegexRaw:
+          pattern: "PREVIEW: Seqera doesn't publish the sched image for self-hosted installs yet"
 
   - it: should pass with all secrets in existing Secrets
     set:
@@ -136,12 +140,82 @@ tests:
     asserts:
       - notFailedTemplate: {}
 
-  - it: should fail when platform.issuers is empty
+  - it: should fail when global.platformExternalDomain is empty
     set:
-      platform.issuers: ""
+      global.platformExternalDomain: ""
     asserts:
       - failedTemplate:
-          errorPattern: "Define the issuers of Platform's tokens at 'platform.issuers'\\."
+          errorPattern: "Define Platform's public URL, such as https://platform.example.com and without a trailing slash"
+
+  - it: should fail when platform.url ends with a slash
+    set:
+      platform.url: https://platform.example.com/
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define Platform's public URL, such as https://platform.example.com and without a trailing slash"
+
+  - it: should fail when platform.url has no scheme
+    set:
+      platform.url: platform.example.com
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define Platform's public URL"
+
+  - it: should pass with a custom platform.url
+    set:
+      platform.url: http://platform.example.com:8000
+    asserts:
+      - notFailedTemplate: {}
+
+  # Lake
+  - it: should fail when the lake has no data path
+    set:
+      lake.dataPath: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the bucket or container sched's lake writes to at 'lake.dataPath'"
+
+  - it: should fail when the lake's data path is a local directory
+    set:
+      lake.dataPath: /tmp/sched-lake/
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the bucket or container sched's lake writes to at 'lake.dataPath'"
+
+  - it: should fail when an S3 lake has no region
+    set:
+      lake.region: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the region of the lake's S3 bucket at 'lake.region'\\."
+
+  - it: should fail when an Azure lake has no storage account
+    set:
+      lake.dataPath: az://sched-lake/
+    asserts:
+      - failedTemplate:
+          errorPattern: "Define the storage account of the lake's Azure container at 'lake.azureAccountName'\\."
+
+  - it: should pass with an Azure lake and its storage account
+    set:
+      lake.dataPath: az://sched-lake/
+      lake.azureAccountName: schedlake
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should pass with a Google Cloud Storage lake and no region
+    set:
+      lake.dataPath: gs://sched-lake/
+      lake.region: ""
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should pass without a data path when the lake is off
+    set:
+      lake.enabled: false
+      lake.dataPath: ""
+    asserts:
+      - notFailedTemplate: {}
 
   # Session key
   - it: should fail when both jwt.secret and jwt.existingSecretName are defined

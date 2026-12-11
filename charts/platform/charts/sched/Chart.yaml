@@ -20,7 +20,7 @@ name: sched
 description: Seqera Intelligent Compute scheduler (sched), which places Nextflow tasks on cloud VMs it manages
 type: application
 version: 1.0.0
-appVersion: "v0.134.0"
+appVersion: "v0.138.0"
 icon: https://raw.githubusercontent.com/seqeralabs/helm-charts/master/media/seqera-icon-light.svg
 maintainers:
   - name: Seqera Labs

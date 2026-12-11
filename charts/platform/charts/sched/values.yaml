@@ -103,14 +103,15 @@ global:
 micronautEnvironments: []
 
 platform:
+  # -- Platform's public URL, without a trailing slash. sched accepts Platform tokens issued by
+  # `<url>/api`. Evaluated as a template
+  # @section -- Platform
+  url: '{{ printf "https://%s" (tpl .Values.global.platformExternalDomain .) }}'
   # -- URL of the key set Platform signs its tokens with. sched accepts a Platform token only if it
-  # verifies against this key set. Evaluated as a template
+  # verifies against this key set. The default reaches Platform's backend inside the cluster rather
+  # than `<url>/api/.well-known/jwks.json` through the Ingress. Evaluated as a template
   # @section -- Platform
   jwksUrl: '{{ printf "http://%s:%s/.well-known/jwks.json" (tpl .Values.global.platformServiceAddress .) (toString .Values.global.platformServicePort) }}'
-  # -- Comma-separated issuers sched accepts on Platform tokens: Platform's public URL followed by
-  # `/api`. Evaluated as a template
-  # @section -- Platform
-  issuers: '{{ printf "https://%s/api" (tpl .Values.global.platformExternalDomain .) }}'
   # -- Accept a Platform URL that resolves to a private, loopback or link-local address when sched
   # checks a Platform personal access token. Turn on when Platform's domain resolves to a private
   # address and personal access tokens are used against sched. Pipeline runs launched from
@@ -147,6 +148,25 @@ cloudinfoEndpoint: ""
 # `https://fusionfs.seqera.io`. Evaluated as a template
 # @section -- Application
 vmAgentCdnBaseUrl: ""
+
+lake:
+  # -- Keep sched's availability history and per-task CPU and memory samples in a bucket or
+  # container: the history feeds Intelligent Compute's spot availability estimates. Set to `false`
+  # for an install with no bucket or container
+  # @section -- Lake
+  enabled: true
+  # -- Bucket or container the lake writes to, such as `s3://my-bucket/`, `az://my-container/` or
+  # `gs://my-bucket/` (Google Cloud Storage is a preview). Required when `lake.enabled`. sched's
+  # pod identity needs to read, write, list and delete in it: see `serviceAccount.annotations`.
+  # Evaluated as a template
+  # @section -- Lake
+  dataPath: ""
+  # -- Region of an `s3://` bucket. Required for `s3://`
+  # @section -- Lake
+  region: ""
+  # -- Storage account of an `az://` container. Required for `az://`
+  # @section -- Lake
+  azureAccountName: ""
 
 metrics:
   # -- Serve sched's metrics at `/prometheus` and `/metrics`. Both are served without

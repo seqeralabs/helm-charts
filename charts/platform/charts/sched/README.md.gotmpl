@@ -5,6 +5,9 @@
 
 sched is the scheduler behind Seqera Intelligent Compute: it places the Nextflow tasks of Intelligent Compute runs on cloud VMs it creates and manages in your cloud account. It is usually deployed through the parent `platform` chart by setting `sched.enabled: true`, which also configures Platform to use it.
 
+> [!WARNING]
+> Preview: Seqera doesn't publish the sched image for self-hosted installs yet, and this chart's values may still change in a minor release.
+
 Some basic familiarity with Helm is assumed. If you are new to Helm, please refer to the [Helm documentation](https://helm.sh/docs/).
 We recommend reading through the `values.yaml` file to understand the configuration options available for the chart. Each entry is documented with `# --` comments describing its purpose and usage. Other annotations are used to automatically generate the README files and can be ignored:
 - `# @section` — groups related values under a heading in the generated README
@@ -19,7 +22,8 @@ The required values to set in order to have a working installation are:
 - A PostgreSQL database under `.database`: `.database.host`, `.database.name`, `.database.username`, and the password at `.database.password` (or reference an existing Secret with `.database.existingSecretName`). sched creates its tables in the schema set at `.database.schema` (default `sched`) when it starts, so the database user needs the `CREATE` privilege on the database.
 - A Redis instance under `.redis`. sched keeps its work queues and locks there, so don't share a Redis database index with another service.
 - The domain sched listens on, set at `.global.schedDomain`. Platform, the task VMs and the Nextflow head job in your cloud account all call sched at `https://<schedDomain>`, so expose it through an Ingress (`.ingress.enabled`) that all of them can reach.
-- The Seqera Platform Service connection details under `.global.platformServiceAddress` and `.global.platformServicePort`, used to fetch the keys Platform signs its tokens with, and the domain where Seqera Platform is accessible at `.global.platformExternalDomain`: sched only accepts tokens issued by `https://<platformExternalDomain>/api`. When deploying this subchart as part of the parent `platform` umbrella chart, these values are inherited automatically from the parent chart's `global` section.
+- The Seqera Platform Service connection details under `.global.platformServiceAddress` and `.global.platformServicePort`, used to fetch the keys Platform signs its tokens with, and the domain where Seqera Platform is accessible at `.global.platformExternalDomain`: sched accepts tokens issued by `https://<platformExternalDomain>/api` (override with `.platform.url`). When deploying this subchart as part of the parent `platform` umbrella chart, these values are inherited automatically from the parent chart's `global` section.
+- The bucket or container sched keeps its availability history in, at `.lake.dataPath` (`s3://`, `az://` or `gs://`), with `.lake.region` for S3 or `.lake.azureAccountName` for Azure. sched's service account needs read, write, list and delete access to it. Set `.lake.enabled: false` for an install without one.
 - Container registry credentials under the `.global.imageCredentials` section (can be the credentials for `cr.seqera.io` or your private registry where you vendored the images to).
   Alternatively, to avoid storing sensitive credentials in the values file, you can create a Kubernetes Secret containing the credentials and reference it in the `.global.imageCredentialsSecrets` value. Refer to [the Kubernetes docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/#create-a-secret-by-providing-credentials-on-the-command-line) to create a Kubernetes Secret to store image pull credentials.
   * These credentials will be used by all the subcharts unless overridden in the specific subchart.

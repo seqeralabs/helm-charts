@@ -39,9 +39,20 @@ data:
   SCHED_DB_SCHEMA: {{ tpl .Values.database.schema . | quote }}
   REDIS_URI: {{ include "sched.redis.uri" . | quote }}
 
+  SCHED_PLATFORM_URL: {{ tpl .Values.platform.url . | quote }}
   MICRONAUT_SECURITY_TOKEN_JWT_SIGNATURES_JWKS_PLATFORM_URL: {{ tpl .Values.platform.jwksUrl . | quote }}
-  SCHED_SECURITY_PLATFORM_ISSUERS: {{ tpl .Values.platform.issuers . | quote }}
   SCHED_SECURITY_BLOCK_LOCALHOST: {{ not .Values.platform.allowPrivateUrl | toString | quote }}
+
+  SCHED_LAKE_ENABLED: {{ .Values.lake.enabled | toString | quote }}
+{{- if .Values.lake.enabled }}
+  SCHED_LAKE_DATA_PATH: {{ tpl .Values.lake.dataPath . | quote }}
+{{- with .Values.lake.region }}
+  SCHED_LAKE_REGION: {{ . | quote }}
+{{- end }}
+{{- with .Values.lake.azureAccountName }}
+  SCHED_LAKE_AZURE_ACCOUNT_NAME: {{ . | quote }}
+{{- end }}
+{{- end }}
 {{- with .Values.cloudinfoEndpoint }}
   SCHED_SCHEDULING_CLOUDINFO_ENDPOINT: {{ tpl . $ | quote }}
 {{- end }}
