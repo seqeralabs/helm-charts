@@ -59,6 +59,8 @@ data:
 {{- with .Values.vmAgentCdnBaseUrl }}
   SCHED_VM_AGENT_CDN_BASE_URL: {{ tpl . $ | quote }}
 {{- end }}
+  # Off the Service port: sched answers its management endpoints without authentication
+  ENDPOINTS_ALL_PORT: {{ .Values.management.port | toString | quote }}
 {{- if not .Values.metrics.enabled }}
   # Micronaut adds the k8s environment in a cluster, which serves both without authentication
   ENDPOINTS_PROMETHEUS_ENABLED: "false"

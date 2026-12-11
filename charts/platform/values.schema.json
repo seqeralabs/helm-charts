@@ -8777,7 +8777,7 @@
             },
             "secret": {
               "default": "",
-              "description": "Key sched signs its own tokens with: the VM agent, tunnel and VM bootstrap tokens, and UI\nsession cookies. At least 32 characters. If neither this nor `existingSecretName` is set, a\nrandom 64-character value is generated on install and kept on upgrade. Changing it disconnects\nevery running VM, which shuts down after 15 minutes, and logs everyone out of the sched UI.\nWARNING: Always explicitly set this value or use an existing secret when the chart is rendered\nwithout access to the cluster: Kustomize, Argo CD or `helm template`. Helm then cannot query\nthe cluster to check if a secret already exists, causing it to regenerate a new random value\non each render",
+              "description": "Key sched signs its own tokens with: the VM agent, tunnel and VM bootstrap tokens, and UI\nsession cookies. At least 32 characters. If neither this nor `existingSecretName` is set, a\nrandom 64-character value is generated on install and kept on upgrade. Changing it disconnects\nevery running VM, which shuts down after 15 minutes.\nWARNING: Always explicitly set this value or use an existing secret when the chart is rendered\nwithout access to the cluster: Kustomize, Argo CD or `helm template`. Helm then cannot query\nthe cluster to check if a secret already exists, causing it to regenerate a new random value\non each render",
               "title": "secret",
               "type": "string"
             }
@@ -8878,7 +8878,7 @@
                   "type": "string"
                 },
                 "port": {
-                  "default": "{{ .Values.service.http.targetPort }}",
+                  "default": "{{ .Values.management.port }}",
                   "description": "HTTP GET port for liveness probe. Evaluated as a template",
                   "title": "port",
                   "type": "string"
@@ -8911,11 +8911,24 @@
           "title": "livenessProbe",
           "type": "object"
         },
+        "management": {
+          "properties": {
+            "port": {
+              "default": 7071,
+              "description": "Port of sched's management endpoints: health checks, metrics and endpoints that describe its\ninternals, all served without authentication. Neither the Service nor the Ingress routes it, so\nthey can't be reached from outside the cluster: the probes call the pod on it directly",
+              "title": "port",
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "title": "management",
+          "type": "object"
+        },
         "metrics": {
           "properties": {
             "enabled": {
               "default": false,
-              "description": "Serve sched's metrics at `/prometheus` and `/metrics`. Both are served without\nauthentication, and the chart's Ingress routes every path to sched, so block both paths at your\ningress controller before you turn this on",
+              "description": "Serve sched's metrics at `/prometheus` and `/metrics` on `management.port`. Scrape them from\nthe pod: neither the Service nor the Ingress routes that port",
               "title": "enabled",
               "type": "boolean"
             }
@@ -9037,7 +9050,7 @@
                   "type": "string"
                 },
                 "port": {
-                  "default": "{{ .Values.service.http.targetPort }}",
+                  "default": "{{ .Values.management.port }}",
                   "description": "HTTP GET port for readiness probe. Evaluated as a template",
                   "title": "port",
                   "type": "string"
@@ -9272,7 +9285,7 @@
                   "type": "string"
                 },
                 "port": {
-                  "default": "{{ .Values.service.http.targetPort }}",
+                  "default": "{{ .Values.management.port }}",
                   "description": "HTTP GET port for startup probe. Evaluated as a template",
                   "title": "port",
                   "type": "string"

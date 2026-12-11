@@ -123,7 +123,7 @@ jwt:
   # -- Key sched signs its own tokens with: the VM agent, tunnel and VM bootstrap tokens, and UI
   # session cookies. At least 32 characters. If neither this nor `existingSecretName` is set, a
   # random 64-character value is generated on install and kept on upgrade. Changing it disconnects
-  # every running VM, which shuts down after 15 minutes, and logs everyone out of the sched UI.
+  # every running VM, which shuts down after 15 minutes.
   # WARNING: Always explicitly set this value or use an existing secret when the chart is rendered
   # without access to the cluster: Kustomize, Argo CD or `helm template`. Helm then cannot query
   # the cluster to check if a secret already exists, causing it to regenerate a new random value
@@ -169,11 +169,17 @@ lake:
   azureAccountName: ""
 
 metrics:
-  # -- Serve sched's metrics at `/prometheus` and `/metrics`. Both are served without
-  # authentication, and the chart's Ingress routes every path to sched, so block both paths at your
-  # ingress controller before you turn this on
+  # -- Serve sched's metrics at `/prometheus` and `/metrics` on `management.port`. Scrape them from
+  # the pod: neither the Service nor the Ingress routes that port
   # @section -- Application
   enabled: false
+
+management:
+  # -- Port of sched's management endpoints: health checks, metrics and endpoints that describe its
+  # internals, all served without authentication. Neither the Service nor the Ingress routes it, so
+  # they can't be reached from outside the cluster: the probes call the pod on it directly
+  # @section -- Application
+  port: 7071
 
 database:
   # -- PostgreSQL database hostname
@@ -574,7 +580,7 @@ startupProbe:
     path: "/health/liveness"
     # -- HTTP GET port for startup probe. Evaluated as a template
     # @section -- Probes: Startup
-    port: "{{ .Values.service.http.targetPort }}"
+    port: "{{ .Values.management.port }}"
   # -- Often set longer to avoid frequent checks while starting
   # @section -- Probes: Startup
   periodSeconds: 5
@@ -601,7 +607,7 @@ readinessProbe:
     path: "/health/readiness"
     # -- HTTP GET port for readiness probe. Evaluated as a template
     # @section -- Probes: Readiness
-    port: "{{ .Values.service.http.targetPort }}"
+    port: "{{ .Values.management.port }}"
   # -- Regular check interval during normal operation
   # @section -- Probes: Readiness
   periodSeconds: 5
@@ -626,7 +632,7 @@ livenessProbe:
     path: "/health/liveness"
     # -- HTTP GET port for liveness probe. Evaluated as a template
     # @section -- Probes: Liveness
-    port: "{{ .Values.service.http.targetPort }}"
+    port: "{{ .Values.management.port }}"
   # -- Regular check interval during normal operation
   # @section -- Probes: Liveness
   periodSeconds: 10

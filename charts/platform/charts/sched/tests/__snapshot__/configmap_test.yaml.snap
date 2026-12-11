@@ -2,6 +2,7 @@ should render the default configuration:
   1: |
     apiVersion: v1
     data:
+      ENDPOINTS_ALL_PORT: "7071"
       ENDPOINTS_METRICS_ENABLED: "false"
       ENDPOINTS_PROMETHEUS_ENABLED: "false"
       MICRONAUT_ENVIRONMENTS: auth,k8s,redis,self-hosted

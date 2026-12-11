@@ -44,6 +44,16 @@
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
 {{- end -}}
 
+{{- if not (regexMatch "^[a-z_][a-z0-9_]*$" (tpl (toString .Values.database.schema) .)) -}}
+{{- $message := "'database.schema' must be a lowercase PostgreSQL name: letters a-z, digits and '_', not starting with a digit." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
+{{- if eq (toString .Values.management.port) (tpl (toString .Values.service.http.targetPort) .) -}}
+{{- $message := "'management.port' must differ from 'service.http.targetPort': the Service and the Ingress route that port, and sched serves its management endpoints without authentication." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
 {{- if not (tpl .Values.global.schedDomain .) -}}
 {{- $message := "Define the domain sched listens on at 'global.schedDomain'." -}}
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
@@ -79,6 +89,11 @@
 
 {{- if and .Values.jwt.secret .Values.jwt.existingSecretName -}}
 {{- $message := "Either provide 'jwt.secret' or an existing secret name in 'jwt.existingSecretName', but not both." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
+{{- if has .Values.jwt.secret (list "pleaseChangeThisSecretForANewOne" "changeThisSchedLocalJwtSecret-doNotShareWithPlatform") -}}
+{{- $message := "'jwt.secret' is a value published in sched's code, which sched refuses to start with. Set a random value, or leave it empty for the chart to generate one." -}}
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
 {{- end -}}
 

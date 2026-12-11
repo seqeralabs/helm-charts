@@ -24,7 +24,7 @@ The required values to set in order to have a working installation are:
 - A Redis instance under `.redis`. sched keeps its work queues and locks there, so don't share a Redis database index with another service.
 - The domain sched listens on, set at `.global.schedDomain`. Platform, the task VMs and the Nextflow head job in your cloud account all call sched at `https://<schedDomain>`, so expose it through an Ingress (`.ingress.enabled`) that all of them can reach.
 - The Seqera Platform Service connection details under `.global.platformServiceAddress` and `.global.platformServicePort`, used to fetch the keys Platform signs its tokens with, and the domain where Seqera Platform is accessible at `.global.platformExternalDomain`: sched accepts tokens issued by `https://<platformExternalDomain>/api` (override with `.platform.url`). When deploying this subchart as part of the parent `platform` umbrella chart, these values are inherited automatically from the parent chart's `global` section.
-- The bucket or container sched keeps its availability history in, at `.lake.dataPath` (`s3://`, `az://` or `gs://`), with `.lake.region` for S3 or `.lake.azureAccountName` for Azure. sched's service account needs read, write, list and delete access to it. Set `.lake.enabled: false` for an install without one.
+- The bucket or container sched keeps its availability history in, at `.lake.dataPath` (`s3://`, `az://` or `gs://`), with `.lake.region` for S3 or `.lake.azureAccountName` for Azure. sched's service account needs read, write, list and delete access to it. Set `.lake.enabled: false` for an install without one. On Azure, Workload Identity also needs the pod label `azure.workload.identity/use: "true"`, which you can set in `.podLabels`.
 - Container registry credentials under the `.global.imageCredentials` section (can be the credentials for `cr.seqera.io` or your private registry where you vendored the images to).
   Alternatively, to avoid storing sensitive credentials in the values file, you can create a Kubernetes Secret containing the credentials and reference it in the `.global.imageCredentialsSecrets` value. Refer to [the Kubernetes docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/#create-a-secret-by-providing-credentials-on-the-command-line) to create a Kubernetes Secret to store image pull credentials.
   * These credentials will be used by all the subcharts unless overridden in the specific subchart.
@@ -129,7 +129,8 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | micronautEnvironments | list | `[]` | Extra Micronaut environments to enable. The chart always adds `auth`, `k8s`, `redis` and `self-hosted` |
 | cloudinfoEndpoint | string | `""` | URL of the CloudInfo service, which sched reads cloud instance types and prices from. When empty, sched uses `https://cloudinfo.seqera.io`. Evaluated as a template |
 | vmAgentCdnBaseUrl | string | `""` | Base URL task VMs download the sched VM agent from. When empty, they download it from `https://fusionfs.seqera.io`. Evaluated as a template |
-| metrics.enabled | bool | `false` | Serve sched's metrics at `/prometheus` and `/metrics`. Both are served without authentication, and the chart's Ingress routes every path to sched, so block both paths at your ingress controller before you turn this on |
+| metrics.enabled | bool | `false` | Serve sched's metrics at `/prometheus` and `/metrics` on `management.port`. Scrape them from the pod: neither the Service nor the Ingress routes that port |
+| management.port | int | `7071` | Port of sched's management endpoints: health checks, metrics and endpoints that describe its internals, all served without authentication. Neither the Service nor the Ingress routes it, so they can't be reached from outside the cluster: the probes call the pod on it directly |
 
 ### Platform
 
@@ -143,7 +144,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| jwt.secret | string | `""` | Key sched signs its own tokens with: the VM agent, tunnel and VM bootstrap tokens, and UI session cookies. At least 32 characters. If neither this nor `existingSecretName` is set, a random 64-character value is generated on install and kept on upgrade. Changing it disconnects every running VM, which shuts down after 15 minutes, and logs everyone out of the sched UI. WARNING: Always explicitly set this value or use an existing secret when the chart is rendered without access to the cluster: Kustomize, Argo CD or `helm template`. Helm then cannot query the cluster to check if a secret already exists, causing it to regenerate a new random value on each render |
+| jwt.secret | string | `""` | Key sched signs its own tokens with: the VM agent, tunnel and VM bootstrap tokens, and UI session cookies. At least 32 characters. If neither this nor `existingSecretName` is set, a random 64-character value is generated on install and kept on upgrade. Changing it disconnects every running VM, which shuts down after 15 minutes. WARNING: Always explicitly set this value or use an existing secret when the chart is rendered without access to the cluster: Kustomize, Argo CD or `helm template`. Helm then cannot query the cluster to check if a secret already exists, causing it to regenerate a new random value on each render |
 | jwt.existingSecretName | string | `""` | Name of an existing Secret containing the session key, as an alternative to the secret field. Note: the Secret must already exist in the same namespace at the time of deployment |
 | jwt.existingSecretKey | string | `"SCHED_SECURITY_JWT_SECRET"` | Key in the existing Secret containing the session key |
 
@@ -303,7 +304,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 |-----|------|---------|-------------|
 | startupProbe.enabled | bool | `true` | Enable startup probe |
 | startupProbe.httpGet.path | string | `"/health/liveness"` | HTTP GET path for startup probe |
-| startupProbe.httpGet.port | string | `"{{ .Values.service.http.targetPort }}"` | HTTP GET port for startup probe. Evaluated as a template |
+| startupProbe.httpGet.port | string | `"{{ .Values.management.port }}"` | HTTP GET port for startup probe. Evaluated as a template |
 | startupProbe.periodSeconds | int | `5` | Often set longer to avoid frequent checks while starting |
 | startupProbe.timeoutSeconds | int | `5` | Can be longer to allow slow initialization responses |
 | startupProbe.failureThreshold | int | `36` | Consecutive failures during startup before killing the container (instead of immediate restarts) |
@@ -315,7 +316,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 |-----|------|---------|-------------|
 | readinessProbe.enabled | bool | `true` | Enable readiness probe |
 | readinessProbe.httpGet.path | string | `"/health/readiness"` | HTTP GET path for readiness probe |
-| readinessProbe.httpGet.port | string | `"{{ .Values.service.http.targetPort }}"` | HTTP GET port for readiness probe. Evaluated as a template |
+| readinessProbe.httpGet.port | string | `"{{ .Values.management.port }}"` | HTTP GET port for readiness probe. Evaluated as a template |
 | readinessProbe.periodSeconds | int | `5` | Regular check interval during normal operation |
 | readinessProbe.timeoutSeconds | int | `5` | Short timeout to detect unresponsive containers for readiness |
 | readinessProbe.failureThreshold | int | `3` | Consecutive failures before marking the container Unready (no restart) |
@@ -327,7 +328,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 |-----|------|---------|-------------|
 | livenessProbe.enabled | bool | `true` | Enable liveness probe |
 | livenessProbe.httpGet.path | string | `"/health/liveness"` | HTTP GET path for liveness probe |
-| livenessProbe.httpGet.port | string | `"{{ .Values.service.http.targetPort }}"` | HTTP GET port for liveness probe. Evaluated as a template |
+| livenessProbe.httpGet.port | string | `"{{ .Values.management.port }}"` | HTTP GET port for liveness probe. Evaluated as a template |
 | livenessProbe.periodSeconds | int | `10` | Regular check interval during normal operation |
 | livenessProbe.timeoutSeconds | int | `5` | Short timeout to detect hung containers quickly |
 | livenessProbe.failureThreshold | int | `3` | Consecutive failures before restarting the container |

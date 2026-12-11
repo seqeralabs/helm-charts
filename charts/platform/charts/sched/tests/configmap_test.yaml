@@ -54,6 +54,7 @@ tests:
             SCHED_LAKE_ENABLED: "true"
             SCHED_LAKE_DATA_PATH: "s3://sched-lake/"
             SCHED_LAKE_REGION: "eu-west-1"
+            ENDPOINTS_ALL_PORT: "7071"
             ENDPOINTS_PROMETHEUS_ENABLED: "false"
             ENDPOINTS_METRICS_ENABLED: "false"
 
@@ -274,6 +275,14 @@ tests:
       - equal:
           path: data.ENDPOINTS_METRICS_ENABLED
           value: "false"
+
+  - it: should serve the management endpoints on a custom management.port
+    set:
+      management.port: 9091
+    asserts:
+      - equal:
+          path: data.ENDPOINTS_ALL_PORT
+          value: "9091"
 
   - it: should leave the metrics endpoints to sched when metrics.enabled is true
     set:

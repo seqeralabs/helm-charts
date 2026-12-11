@@ -22,7 +22,7 @@ should render a Deployment with default values:
       template:
         metadata:
           annotations:
-            checksum/configmap: f10721097b3d18ebb0ad99688c8290eda026fa87223b3d8e36288e406c0aba4e
+            checksum/configmap: 328451717a6ffc40f9796f077c969b4b7ac08df18449cb7b6a59cc86b55f8152
             checksum/secret: e70fbf1bcd39aebcc671f86a5f75eb0cd158cbb4bdbac01adcb86a749bc496e4
           labels:
             app.kubernetes.io/component: sched
@@ -63,7 +63,7 @@ should render a Deployment with default values:
                 failureThreshold: 3
                 httpGet:
                   path: /health/liveness
-                  port: 7070
+                  port: 7071
                 periodSeconds: 10
                 successThreshold: 1
                 timeoutSeconds: 5
@@ -71,11 +71,13 @@ should render a Deployment with default values:
               ports:
                 - containerPort: 7070
                   name: http
+                - containerPort: 7071
+                  name: management
               readinessProbe:
                 failureThreshold: 3
                 httpGet:
                   path: /health/readiness
-                  port: 7070
+                  port: 7071
                 periodSeconds: 5
                 successThreshold: 1
                 timeoutSeconds: 5
@@ -90,7 +92,7 @@ should render a Deployment with default values:
                 failureThreshold: 36
                 httpGet:
                   path: /health/liveness
-                  port: 7070
+                  port: 7071
                 periodSeconds: 5
                 successThreshold: 1
                 timeoutSeconds: 5

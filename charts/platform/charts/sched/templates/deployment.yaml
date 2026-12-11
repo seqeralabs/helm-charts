@@ -94,6 +94,8 @@ spec:
           ports:
             - name: {{ tpl .Values.service.http.name . }}
               containerPort: {{ tpl (toString .Values.service.http.targetPort) . | int }}
+            - name: management
+              containerPort: {{ .Values.management.port | int }}
           env:
             - name: APP_INSTANCE_ID
               valueFrom:

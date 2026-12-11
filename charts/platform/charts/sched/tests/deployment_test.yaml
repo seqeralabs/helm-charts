@@ -184,7 +184,7 @@ tests:
                 command: ["touch", "/tmp/started"]
 
   # Container
-  - it: should listen on the service target port
+  - it: should listen on the service target port and the management port
     template: deployment.yaml
     asserts:
       - equal:
@@ -192,6 +192,8 @@ tests:
           value:
             - name: http
               containerPort: 7070
+            - name: management
+              containerPort: 7071
 
   - it: should follow a custom service port name and target port
     template: deployment.yaml
@@ -204,6 +206,8 @@ tests:
           value:
             - name: web
               containerPort: 9090
+            - name: management
+              containerPort: 7071
 
   - it: should always run in /work
     template: deployment.yaml
@@ -717,7 +721,7 @@ tests:
             startupProbe:
               httpGet:
                 path: /health/liveness
-                port: 7070
+                port: 7071
               periodSeconds: 5
               timeoutSeconds: 5
               failureThreshold: 36
@@ -725,7 +729,7 @@ tests:
             livenessProbe:
               httpGet:
                 path: /health/liveness
-                port: 7070
+                port: 7071
               periodSeconds: 10
               timeoutSeconds: 5
               failureThreshold: 3
@@ -733,16 +737,16 @@ tests:
             readinessProbe:
               httpGet:
                 path: /health/readiness
-                port: 7070
+                port: 7071
               periodSeconds: 5
               timeoutSeconds: 5
               failureThreshold: 3
               successThreshold: 1
 
-  - it: should point the probes at a custom target port
+  - it: should point the probes at a custom management port
     template: deployment.yaml
     set:
-      service.http.targetPort: 9090
+      management.port: 9090
     asserts:
       - equal:
           path: spec.template.spec.containers[0].startupProbe.httpGet

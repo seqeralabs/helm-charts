@@ -17,5 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   issued by `<url>/api`. `platform.jwksUrl` reaches Platform's backend inside the cluster.
 - `lake.*`: the bucket or container (`s3://`, `az://`, `gs://`) sched keeps its availability
   history and per-task samples in, required unless `lake.enabled` is `false`.
-- `metrics.enabled` (off by default) serves `/prometheus` and `/metrics`, which sched answers
-  without authentication.
+- `management.port` (default `7071`): sched serves its management endpoints (health, metrics and
+  endpoints describing its internals) only on this port, which neither the Service nor the Ingress
+  routes, since it answers them without authentication. The probes call it on the pod.
+- `metrics.enabled` (off by default) serves `/prometheus` and `/metrics` on `management.port`.

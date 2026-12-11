@@ -226,6 +226,40 @@ tests:
       - failedTemplate:
           errorPattern: "Either provide 'jwt.secret' or an existing secret name in 'jwt.existingSecretName', but not both\\."
 
+  - it: should fail when jwt.secret is sched's published default
+    set:
+      jwt.secret: pleaseChangeThisSecretForANewOne
+    asserts:
+      - failedTemplate:
+          errorPattern: "'jwt.secret' is a value published in sched's code"
+
+  - it: should fail when jwt.secret is sched's published local secret
+    set:
+      jwt.secret: changeThisSchedLocalJwtSecret-doNotShareWithPlatform
+    asserts:
+      - failedTemplate:
+          errorPattern: "'jwt.secret' is a value published in sched's code"
+
+  - it: should fail when database.schema is not a lowercase PostgreSQL name
+    set:
+      database.schema: Sched-Prod
+    asserts:
+      - failedTemplate:
+          errorPattern: "'database.schema' must be a lowercase PostgreSQL name"
+
+  - it: should accept a lowercase database.schema with digits and underscores
+    set:
+      database.schema: sched_2
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should fail when management.port is the port the Service routes
+    set:
+      management.port: 7070
+    asserts:
+      - failedTemplate:
+          errorPattern: "'management.port' must differ from 'service.http.targetPort'"
+
   - it: should fail when jwt.secret is shorter than 32 characters
     set:
       jwt.secret: abcdefghijklmnopqrstuvwxyz01234
