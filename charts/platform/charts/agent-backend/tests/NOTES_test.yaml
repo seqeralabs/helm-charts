@@ -132,3 +132,70 @@ tests:
     asserts:
       - hasDocuments:
           count: 1
+
+  - it: should fail when consumption is enabled without its URL
+    set:
+      consumption.enabled: true
+      consumption.apiUrl: ""
+      consumption.apiUrlConfigMapName: ""
+      consumption.existingSecretName: shared-secret
+    asserts:
+      - failedTemplate:
+          errorPattern: "'consumption.enabled' is true: define the consumption service URL at 'consumption.apiUrl', or the ConfigMap holding it at 'consumption.apiUrlConfigMapName'."
+
+  - it: should accept the consumption service URL from a ConfigMap
+    set:
+      consumption.enabled: true
+      consumption.apiUrl: ""
+      consumption.apiUrlConfigMapName: platform-backend
+      consumption.existingSecretName: shared-secret
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should fail when consumption is enabled without a client secret
+    set:
+      consumption.enabled: true
+      consumption.apiUrl: http://consumption-service
+      consumption.clientSecret: ""
+      consumption.existingSecretName: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "'consumption.enabled' is true: define the seqera_ai_backend client secret"
+
+  - it: should fail with both a consumption client secret and an existing Secret
+    set:
+      consumption.enabled: true
+      consumption.apiUrl: http://consumption-service
+      consumption.clientSecret: a-client-secret
+      consumption.existingSecretName: shared-secret
+    asserts:
+      - failedTemplate:
+          errorPattern: "Either provide 'consumption.clientSecret' or an existing secret name in 'consumption.existingSecretName', but not both."
+
+  - it: should fail with a Platform JWKS URL but no issuer
+    set:
+      platform.issuers: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Set 'platform.jwksUrl' and 'platform.issuers' together, or leave both empty"
+
+  - it: should fail with a Platform issuer but no JWKS URL
+    set:
+      platform.jwksUrl: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "Set 'platform.jwksUrl' and 'platform.issuers' together, or leave both empty"
+
+  - it: should fail with a Platform JWKS URL and a blank issuer
+    set:
+      platform.issuers: "  "
+    asserts:
+      - failedTemplate:
+          errorPattern: "Set 'platform.jwksUrl' and 'platform.issuers' together, or leave both empty"
+
+  - it: should pass with both Platform service token settings empty, which refuses the token
+    set:
+      platform.jwksUrl: ""
+      platform.issuers: ""
+    asserts:
+      - notFailedTemplate: {}

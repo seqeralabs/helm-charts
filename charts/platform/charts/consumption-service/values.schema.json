@@ -1,0 +1,1115 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "properties": {
+    "_empty": {
+      "default": "value",
+      "title": "_empty",
+      "type": "string"
+    },
+    "args": {
+      "description": "Override default container args",
+      "items": {
+        "required": []
+      },
+      "title": "args",
+      "type": "array"
+    },
+    "command": {
+      "description": "Override default container command",
+      "items": {
+        "required": []
+      },
+      "title": "command",
+      "type": "array"
+    },
+    "commonAnnotations": {
+      "description": "Annotations to add to all deployed objects",
+      "required": [],
+      "title": "commonAnnotations",
+      "type": "object"
+    },
+    "commonLabels": {
+      "description": "Labels to add to all deployed objects",
+      "required": [],
+      "title": "commonLabels",
+      "type": "object"
+    },
+    "configMapAnnotations": {
+      "description": "Additional annotations for the ConfigMap objects. Evaluated as a template",
+      "required": [],
+      "title": "configMapAnnotations",
+      "type": "object"
+    },
+    "configMapLabels": {
+      "description": "Additional labels for the ConfigMap objects. Evaluated as a template",
+      "required": [],
+      "title": "configMapLabels",
+      "type": "object"
+    },
+    "containerSecurityContext": {
+      "description": "Configure Container Security Context.\nRef: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-container",
+      "properties": {
+        "allowPrivilegeEscalation": {
+          "default": false,
+          "description": "Disallow a process from gaining more privileges than its parent",
+          "title": "allowPrivilegeEscalation",
+          "type": "boolean"
+        },
+        "capabilities": {
+          "description": "Fine-grained Linux kernel privileges to add or drop for the container",
+          "properties": {
+            "drop": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  }
+                ],
+                "required": []
+              },
+              "title": "drop",
+              "type": "array"
+            }
+          },
+          "required": [
+            "drop"
+          ],
+          "title": "capabilities",
+          "type": "object"
+        },
+        "enabled": {
+          "default": true,
+          "description": "Enable container Security Context",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "readOnlyRootFilesystem": {
+          "default": true,
+          "description": "Mount the container root filesystem read-only to prevent in-place writes or tampering",
+          "title": "readOnlyRootFilesystem",
+          "type": "boolean"
+        },
+        "runAsNonRoot": {
+          "default": true,
+          "description": "Require the container to run as a non-root UID (prevents starting if UID is 0)",
+          "title": "runAsNonRoot",
+          "type": "boolean"
+        },
+        "runAsUser": {
+          "default": 101,
+          "description": "UID the container processes run as (overrides container image default)",
+          "title": "runAsUser",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "enabled",
+        "runAsUser",
+        "runAsNonRoot",
+        "readOnlyRootFilesystem",
+        "allowPrivilegeEscalation",
+        "capabilities"
+      ],
+      "title": "containerSecurityContext",
+      "type": "object"
+    },
+    "database": {
+      "properties": {
+        "connectionOptions": {
+          "description": "Connection options to add to the JDBC URL, which the MariaDB driver (MariaDB Connector/J\n3.x) reads for both servers. With `dialect: mysql` the chart adds `permitMysqlScheme=true`,\nand `sslMode=trust` unless you set an `sslMode`: TLS that encrypts without verifying the\nserver's certificate. MySQL 8 servers, RDS and Aurora offer TLS by default, and without it\nMySQL refuses the driver's login of a `caching_sha2_password` user after every server restart.\nTo verify the certificate, set `sslMode=verify-full` (with `serverSslCert` when the server's CA\nisn't in the JVM's trust store). On a MySQL server without TLS, set `sslMode=disable` and\n`allowPublicKeyRetrieval=true`. On MariaDB, add `sslMode` to use TLS. For the full list of\noptions see: https://mariadb.com/docs/connectors/mariadb-connector-j/about-mariadb-connector-j",
+          "items": {
+            "required": []
+          },
+          "title": "connectionOptions",
+          "type": "array"
+        },
+        "dialect": {
+          "default": "mysql",
+          "description": "Database server: `mysql` (MySQL 8.0.24 or later, Aurora MySQL 3 included) or `mariadb`\n(MariaDB 10.11 or later), as Seqera Platform supports. It picks the JDBC URL scheme and the\nMicronaut environment, and must match the server: the database migration init container and\nthe service refuse to run against the other kind",
+          "enum": [
+            "mysql",
+            "mariadb"
+          ],
+          "required": [],
+          "title": "dialect"
+        },
+        "existingSecretKey": {
+          "default": "",
+          "description": "Key in the existing Secret containing the password for the database",
+          "title": "existingSecretKey",
+          "type": "string"
+        },
+        "existingSecretName": {
+          "default": "",
+          "description": "Name of an existing Secret containing credentials for the database, as an alternative to\nthe password field. Note: the Secret must already exist in the same namespace at the time of\ndeployment",
+          "title": "existingSecretName",
+          "type": "string"
+        },
+        "host": {
+          "default": "",
+          "description": "Database hostname. Can be the server Seqera Platform uses. Evaluated as a template",
+          "title": "host",
+          "type": "string"
+        },
+        "name": {
+          "default": "consumption",
+          "description": "Database the consumption service keeps its tables in. Create it before installing, and\ngrant the user all privileges on it. It must be its own database, not Seqera Platform's: both\nrecord their migrations in a `MIGTOOL_HISTORY` table. Letters, digits and underscores only, as\nthe service names it in its SQL. Evaluated as a template",
+          "title": "name",
+          "type": "string"
+        },
+        "password": {
+          "default": "",
+          "description": "Database password",
+          "title": "password",
+          "type": "string"
+        },
+        "port": {
+          "default": 3306,
+          "description": "Database port",
+          "required": [],
+          "title": "port",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "username": {
+          "default": "",
+          "description": "Database username. Evaluated as a template",
+          "title": "username",
+          "type": "string"
+        }
+      },
+      "required": [
+        "host",
+        "name",
+        "username",
+        "password",
+        "existingSecretName",
+        "existingSecretKey",
+        "connectionOptions"
+      ],
+      "title": "database",
+      "type": "object"
+    },
+    "enabled": {
+      "description": "Conditional property used in parent chart",
+      "title": "enabled",
+      "type": "boolean"
+    },
+    "exampleValue": {
+      "default": "common-chart",
+      "description": "# bitnami/common\n# It is required by CI/CD tools and processes.\n#\n#",
+      "title": "exampleValue",
+      "type": "string"
+    },
+    "extraDeploy": {
+      "description": "Array of extra objects to deploy with the release",
+      "items": {
+        "required": []
+      },
+      "title": "extraDeploy",
+      "type": "array"
+    },
+    "extraEnvVars": {
+      "description": "Extra environment variables to set on the consumption service and its database migration init\ncontainer, so an override such as `CONSUMPTION_DB_URL` applies to both",
+      "items": {
+        "required": []
+      },
+      "title": "extraEnvVars",
+      "type": "array"
+    },
+    "extraEnvVarsCMs": {
+      "description": "List of ConfigMaps containing extra env vars, for the service and its database migration",
+      "items": {
+        "required": []
+      },
+      "title": "extraEnvVarsCMs",
+      "type": "array"
+    },
+    "extraEnvVarsSecrets": {
+      "description": "List of Secrets containing extra env vars, for the service and its database migration",
+      "items": {
+        "required": []
+      },
+      "title": "extraEnvVarsSecrets",
+      "type": "array"
+    },
+    "extraOptionsSpec": {
+      "description": "Extra options to place under .spec (e.g. replicas, strategy, revisionHistoryLimit, etc).\nEvaluated as a template",
+      "required": [],
+      "title": "extraOptionsSpec",
+      "type": "object"
+    },
+    "extraOptionsTemplateSpec": {
+      "description": "Extra options to place under .spec.template.spec (e.g. nodeSelector, affinity,\nrestartPolicy, etc). Evaluated as a template",
+      "required": [],
+      "title": "extraOptionsTemplateSpec",
+      "type": "object"
+    },
+    "extraVolumeMounts": {
+      "description": "List of volume mounts to add to the container (evaluated as template). Normally used with\n`extraVolumes`",
+      "items": {
+        "required": []
+      },
+      "title": "extraVolumeMounts",
+      "type": "array"
+    },
+    "extraVolumes": {
+      "description": "List of volumes to add to the deployment (evaluated as template). Requires setting\n`extraVolumeMounts`",
+      "items": {
+        "required": []
+      },
+      "title": "extraVolumes",
+      "type": "array"
+    },
+    "global": {
+      "description": "Values in the .global section can be accessed by both parent and child subcharts as\n.Values.global.*: https://helm.sh/docs/chart_template_guide/subcharts_and_globals/",
+      "properties": {
+        "imageCredentials": {
+          "description": "Optional credentials to log in and fetch images from a private registry. These credentials\nare shared with all the subcharts automatically",
+          "items": {
+            "required": []
+          },
+          "title": "imageCredentials",
+          "type": "array"
+        },
+        "imageCredentialsSecrets": {
+          "description": "Optional list of existing Secrets containing image pull credentials to use for pulling\nimages from private registries. These Secrets are shared with all the subcharts automatically",
+          "items": {
+            "required": []
+          },
+          "title": "imageCredentialsSecrets",
+          "type": "array"
+        },
+        "imageRegistry": {
+          "default": "",
+          "description": "Container image registry applied to Platform and all subcharts. When set, this overrides\ncomponent-level `image.registry` values",
+          "title": "imageRegistry",
+          "type": "string"
+        },
+        "platformExternalDomain": {
+          "default": "example.com",
+          "description": "Domain where Seqera Platform listens. Used to build the default `platform.issuers`",
+          "title": "platformExternalDomain",
+          "type": "string"
+        },
+        "platformServiceAddress": {
+          "default": "",
+          "description": "Seqera Platform Service name: can be the internal Kubernetes hostname or an external ingress\nhostname. Evaluated as a template. Used to build the default `platform.jwksUrl`.\nRequired when deploying this subchart standalone. When deploying as part of the parent\n`platform` umbrella chart, this value is inherited from the parent chart's `global` section",
+          "title": "platformServiceAddress",
+          "type": "string"
+        },
+        "platformServicePort": {
+          "default": "",
+          "description": "(int) Seqera Platform Service port. Used to build the default `platform.jwksUrl`.\nRequired when deploying this subchart standalone. When deploying as part of the parent\n`platform` umbrella chart, this value is inherited from the parent chart's `global` section",
+          "required": [],
+          "title": "platformServicePort",
+          "type": [
+            "integer",
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "imageRegistry",
+        "platformExternalDomain",
+        "platformServiceAddress",
+        "imageCredentials",
+        "imageCredentialsSecrets"
+      ],
+      "title": "global",
+      "type": "object"
+    },
+    "image": {
+      "properties": {
+        "digest": {
+          "default": "",
+          "description": "Container image digest in the format `sha256:1234abcdef`",
+          "title": "digest",
+          "type": "string"
+        },
+        "pullPolicy": {
+          "default": "IfNotPresent",
+          "description": "imagePullPolicy for the container\nRef: https://kubernetes.io/docs/concepts/containers/images/#pre-pulled-images",
+          "title": "pullPolicy",
+          "type": "string"
+        },
+        "pullSecrets": {
+          "description": "List of imagePullSecrets\nSecrets must be created in the same namespace, for example using the .extraDeploy array\nRef: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/",
+          "items": {
+            "required": []
+          },
+          "title": "pullSecrets",
+          "type": "array"
+        },
+        "registry": {
+          "default": "",
+          "description": "Container image registry",
+          "title": "registry",
+          "type": "string"
+        },
+        "repository": {
+          "default": "enterprise/consumption-service/server",
+          "description": "Container image repository",
+          "title": "repository",
+          "type": "string"
+        },
+        "tag": {
+          "default": "",
+          "description": "Container image tag. Defaults to the chart's appVersion (the `appVersion` field in\n`Chart.yaml`)",
+          "required": [],
+          "title": "tag",
+          "type": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "required": [
+        "registry",
+        "repository",
+        "digest",
+        "pullPolicy",
+        "pullSecrets"
+      ],
+      "title": "image",
+      "type": "object"
+    },
+    "initContainerDependencies": {
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "Enable init containers that coordinate startup dependencies",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "waitForMySQL": {
+          "properties": {
+            "enabled": {
+              "default": true,
+              "description": "Enable wait for the MySQL or MariaDB database before migrating it and starting the main\ncontainer",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "extraEnvVars": {
+              "description": "Additional environment variables for the init container.\nThe special variable `MYSQL_EXTRA_ARGS` is appended verbatim to the `mysql` readiness check\ncommand, and can be used to pass TLS flags when connecting to managed MySQL services such as\nAWS RDS or Azure Database for MySQL that require certificate verification.\nPair with `extraVolumeMounts` to mount the CA certificate into the container.\nExample (TLS with CA certificate mounted from a volume):\nextraEnvVars:\n  - name: MYSQL_EXTRA_ARGS\n    value: \"--ssl-ca=/certs/ca.pem --ssl-mode=VERIFY_IDENTITY\"",
+              "items": {
+                "required": []
+              },
+              "title": "extraEnvVars",
+              "type": "array"
+            },
+            "extraVolumeMounts": {
+              "description": "Additional volume mounts for the init container. Use this to mount CA certificates\n(e.g. from a Secret or ConfigMap populated by an extraInitContainer) so that\n`MYSQL_EXTRA_ARGS` can reference them.",
+              "items": {
+                "required": []
+              },
+              "title": "extraVolumeMounts",
+              "type": "array"
+            },
+            "image": {
+              "properties": {
+                "digest": {
+                  "default": "",
+                  "description": "Init container image digest in the format `sha256:1234abcdef`",
+                  "title": "digest",
+                  "type": "string"
+                },
+                "pullPolicy": {
+                  "default": "IfNotPresent",
+                  "description": "imagePullPolicy for the init container",
+                  "title": "pullPolicy",
+                  "type": "string"
+                },
+                "registry": {
+                  "default": "",
+                  "description": "Override default wait for MySQL init container image",
+                  "title": "registry",
+                  "type": "string"
+                },
+                "repository": {
+                  "default": "mysql",
+                  "description": "Init container image repository",
+                  "title": "repository",
+                  "type": "string"
+                },
+                "tag": {
+                  "default": 8.4,
+                  "description": "Init container image tag",
+                  "required": [],
+                  "title": "tag",
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                }
+              },
+              "required": [
+                "registry",
+                "repository",
+                "digest",
+                "pullPolicy"
+              ],
+              "title": "image",
+              "type": "object"
+            },
+            "resources": {
+              "description": "Container requests and limits for different resources like CPU or memory",
+              "properties": {
+                "limits": {
+                  "properties": {
+                    "memory": {
+                      "default": "100Mi",
+                      "title": "memory",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "memory"
+                  ],
+                  "title": "limits",
+                  "type": "object"
+                },
+                "requests": {
+                  "properties": {
+                    "cpu": {
+                      "default": "0.5",
+                      "title": "cpu",
+                      "type": "string"
+                    },
+                    "memory": {
+                      "default": "50Mi",
+                      "title": "memory",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "cpu",
+                    "memory"
+                  ],
+                  "title": "requests",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "requests",
+                "limits"
+              ],
+              "title": "resources",
+              "type": "object"
+            },
+            "securityContext": {
+              "properties": {
+                "capabilities": {
+                  "description": "Fine-grained Linux kernel privileges to add or drop for the container",
+                  "properties": {
+                    "drop": {
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          }
+                        ],
+                        "required": []
+                      },
+                      "title": "drop",
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "drop"
+                  ],
+                  "title": "capabilities",
+                  "type": "object"
+                },
+                "readOnlyRootFilesystem": {
+                  "default": true,
+                  "description": "Mount the container root filesystem read-only to prevent in-place writes or tampering",
+                  "title": "readOnlyRootFilesystem",
+                  "type": "boolean"
+                },
+                "runAsNonRoot": {
+                  "default": true,
+                  "description": "Require the container to run as a non-root UID (prevents starting if UID is 0)",
+                  "title": "runAsNonRoot",
+                  "type": "boolean"
+                },
+                "runAsUser": {
+                  "default": 101,
+                  "description": "UID the container processes run as (overrides container image default)",
+                  "title": "runAsUser",
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "runAsUser",
+                "runAsNonRoot",
+                "readOnlyRootFilesystem",
+                "capabilities"
+              ],
+              "title": "securityContext",
+              "type": "object"
+            }
+          },
+          "required": [
+            "enabled",
+            "image",
+            "securityContext",
+            "resources",
+            "extraEnvVars",
+            "extraVolumeMounts"
+          ],
+          "title": "waitForMySQL",
+          "type": "object"
+        }
+      },
+      "required": [
+        "enabled",
+        "waitForMySQL"
+      ],
+      "title": "initContainerDependencies",
+      "type": "object"
+    },
+    "initContainers": {
+      "description": "Additional init containers for the pod. Evaluated as a template",
+      "items": {
+        "required": []
+      },
+      "title": "initContainers",
+      "type": "array"
+    },
+    "livenessProbe": {
+      "description": "Configure extra options for the liveness probe",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "Enable liveness probe",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "failureThreshold": {
+          "default": 10,
+          "description": "Consecutive failures before restarting the container",
+          "title": "failureThreshold",
+          "type": "integer"
+        },
+        "httpGet": {
+          "properties": {
+            "path": {
+              "default": "/health",
+              "description": "HTTP GET path for liveness probe",
+              "title": "path",
+              "type": "string"
+            },
+            "port": {
+              "default": "{{ .Values.service.http.targetPort }}",
+              "description": "HTTP GET port for liveness probe. Evaluated as a template",
+              "title": "port",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "port"
+          ],
+          "title": "httpGet",
+          "type": "object"
+        },
+        "initialDelaySeconds": {
+          "default": 5,
+          "description": "Delay before first check (normal start timing)",
+          "title": "initialDelaySeconds",
+          "type": "integer"
+        },
+        "periodSeconds": {
+          "default": 10,
+          "description": "Regular check interval during normal operation",
+          "title": "periodSeconds",
+          "type": "integer"
+        },
+        "successThreshold": {
+          "default": 1,
+          "description": "Typically 1 (usually ignored)",
+          "title": "successThreshold",
+          "type": "integer"
+        },
+        "timeoutSeconds": {
+          "default": 3,
+          "description": "Short timeout to detect hung containers quickly",
+          "title": "timeoutSeconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "enabled",
+        "httpGet",
+        "initialDelaySeconds",
+        "periodSeconds",
+        "timeoutSeconds",
+        "failureThreshold",
+        "successThreshold"
+      ],
+      "title": "livenessProbe",
+      "type": "object"
+    },
+    "micronautEnvironments": {
+      "description": "Additional Micronaut environments to activate. The database's, `mysql` or `mariadb` after\n`database.dialect`, is always active. Add `prometheus` to expose metrics at `/prometheus` on the\ncontainer port",
+      "items": {
+        "required": []
+      },
+      "title": "micronautEnvironments",
+      "type": "array"
+    },
+    "migrateDb": {
+      "properties": {
+        "image": {
+          "properties": {
+            "digest": {
+              "default": "",
+              "description": "Container image digest in the format `sha256:1234abcdef`",
+              "title": "digest",
+              "type": "string"
+            },
+            "pullPolicy": {
+              "default": "IfNotPresent",
+              "description": "imagePullPolicy for the database migration init container",
+              "title": "pullPolicy",
+              "type": "string"
+            },
+            "registry": {
+              "default": "",
+              "description": "Container image registry for the database migration init container",
+              "title": "registry",
+              "type": "string"
+            },
+            "repository": {
+              "default": "enterprise/consumption-service/migrate-db",
+              "description": "Container image repository for the database migration init container",
+              "title": "repository",
+              "type": "string"
+            },
+            "tag": {
+              "default": "",
+              "description": "Container image tag for the database migration init container. Defaults to the chart's\nappVersion (the `appVersion` field in `Chart.yaml`)",
+              "required": [],
+              "title": "tag",
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          },
+          "required": [
+            "registry",
+            "repository",
+            "digest",
+            "pullPolicy"
+          ],
+          "title": "image",
+          "type": "object"
+        },
+        "resources": {
+          "description": "Container requests and limits for the database migration init container",
+          "required": [],
+          "title": "resources",
+          "type": "object"
+        }
+      },
+      "required": [
+        "image",
+        "resources"
+      ],
+      "title": "migrateDb",
+      "type": "object"
+    },
+    "platform": {
+      "properties": {
+        "issuers": {
+          "default": "{{ printf \"https://%s/api\" (tpl .Values.global.platformExternalDomain .) }}",
+          "description": "Seqera Platform's OIDC issuer, as declared in its `/.well-known/openid-configuration`.\nThe consumption service only accepts tokens with this `iss` claim. Comma-separated when\nPlatform has several. Evaluated as a template",
+          "title": "issuers",
+          "type": "string"
+        },
+        "jwksCacheExpiration": {
+          "default": 300,
+          "description": "How long to cache the fetched JWKS key set, in seconds",
+          "required": [],
+          "title": "jwksCacheExpiration",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "jwksUrl": {
+          "default": "{{ printf \"http://%s:%s/.well-known/jwks.json\" (tpl .Values.global.platformServiceAddress .) (toString .Values.global.platformServicePort) }}",
+          "description": "Seqera Platform's JWKS endpoint, used to verify the tokens Platform signs for the\nconsumption service. Evaluated as a template",
+          "title": "jwksUrl",
+          "type": "string"
+        }
+      },
+      "required": [
+        "jwksUrl",
+        "issuers"
+      ],
+      "title": "platform",
+      "type": "object"
+    },
+    "podAnnotations": {
+      "description": "Additional annotations for the pod. Evaluated as a template",
+      "required": [],
+      "title": "podAnnotations",
+      "type": "object"
+    },
+    "podLabels": {
+      "description": "Additional labels for the pod. Evaluated as a template",
+      "required": [],
+      "title": "podLabels",
+      "type": "object"
+    },
+    "podSecurityContext": {
+      "description": "Configure Pods Security Context.\nRef: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-pod",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "Enable pod Security Context",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "fsGroup": {
+          "default": 101,
+          "description": "Sets the GID that Kubernetes will apply to mounted volumes and created files so processes\nin the pod can share group-owned access",
+          "title": "fsGroup",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "enabled",
+        "fsGroup"
+      ],
+      "title": "podSecurityContext",
+      "type": "object"
+    },
+    "readinessProbe": {
+      "description": "Configure extra options for the readiness probe",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "Enable readiness probe",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "failureThreshold": {
+          "default": 5,
+          "description": "Consecutive failures before marking the container Unready (no restart)",
+          "title": "failureThreshold",
+          "type": "integer"
+        },
+        "httpGet": {
+          "properties": {
+            "path": {
+              "default": "/health",
+              "description": "HTTP GET path for readiness probe",
+              "title": "path",
+              "type": "string"
+            },
+            "port": {
+              "default": "{{ .Values.service.http.targetPort }}",
+              "description": "HTTP GET port for readiness probe. Evaluated as a template",
+              "title": "port",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "port"
+          ],
+          "title": "httpGet",
+          "type": "object"
+        },
+        "initialDelaySeconds": {
+          "default": 5,
+          "description": "Delay before first check (normal start timing)",
+          "title": "initialDelaySeconds",
+          "type": "integer"
+        },
+        "periodSeconds": {
+          "default": 5,
+          "description": "Regular check interval during normal operation",
+          "title": "periodSeconds",
+          "type": "integer"
+        },
+        "successThreshold": {
+          "default": 1,
+          "description": "Number of consecutive successes required to mark the container Ready after failures",
+          "title": "successThreshold",
+          "type": "integer"
+        },
+        "timeoutSeconds": {
+          "default": 3,
+          "description": "Short timeout to detect unresponsive containers for readiness",
+          "title": "timeoutSeconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "enabled",
+        "httpGet",
+        "initialDelaySeconds",
+        "periodSeconds",
+        "timeoutSeconds",
+        "failureThreshold",
+        "successThreshold"
+      ],
+      "title": "readinessProbe",
+      "type": "object"
+    },
+    "resources": {
+      "description": "Container requests and limits for different resources like CPU or memory",
+      "required": [],
+      "title": "resources",
+      "type": "object"
+    },
+    "secretAnnotations": {
+      "description": "Additional annotations for the Secret objects. Evaluated as a template",
+      "required": [],
+      "title": "secretAnnotations",
+      "type": "object"
+    },
+    "secretLabels": {
+      "description": "Additional labels for the Secret objects. Evaluated as a template",
+      "required": [],
+      "title": "secretLabels",
+      "type": "object"
+    },
+    "service": {
+      "properties": {
+        "extraOptions": {
+          "description": "Extra Service options to place under .spec (e.g. clusterIP, loadBalancerIP, etc).\nEvaluated as a template",
+          "required": [],
+          "title": "extraOptions",
+          "type": "object"
+        },
+        "http": {
+          "properties": {
+            "name": {
+              "default": "http",
+              "description": "Service port name",
+              "title": "name",
+              "type": "string"
+            },
+            "nodePort": {
+              "default": "null",
+              "description": "Service node port, only used when service.type is NodePort or LoadBalancer",
+              "required": [],
+              "title": "nodePort",
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "port": {
+              "default": 80,
+              "description": "Service port",
+              "required": [],
+              "title": "port",
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "targetPort": {
+              "default": 8085,
+              "description": "Port on the pod/container that the Service forwards traffic to",
+              "required": [],
+              "title": "targetPort",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "title": "http",
+          "type": "object"
+        },
+        "type": {
+          "default": "ClusterIP",
+          "description": "Service type",
+          "title": "type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "http",
+        "extraOptions"
+      ],
+      "title": "service",
+      "type": "object"
+    },
+    "serviceAccount": {
+      "description": "Service account configuration",
+      "properties": {
+        "annotations": {
+          "description": "Service account annotations",
+          "required": [],
+          "title": "annotations",
+          "type": "object"
+        },
+        "automountServiceAccountToken": {
+          "default": true,
+          "description": "Automatically mount service account token",
+          "required": [],
+          "title": "automountServiceAccountToken",
+          "type": [
+            "boolean",
+            "string"
+          ]
+        },
+        "create": {
+          "default": true,
+          "description": "Whether to create a ServiceAccount. When `true`, the ServiceAccount named by\n`serviceAccount.name` is created (a `\u003crelease\u003e-\u003cchart\u003e-sa` name is generated when it is unset).\nSet to `false` to use an existing, externally-managed ServiceAccount referenced by\n`serviceAccount.name`.",
+          "title": "create",
+          "type": "boolean"
+        },
+        "imagePullSecretNames": {
+          "description": "Names of Secrets containing credentials to pull images from registries",
+          "items": {
+            "required": []
+          },
+          "title": "imagePullSecretNames",
+          "type": "array"
+        },
+        "name": {
+          "default": "",
+          "description": "Name of the ServiceAccount used by this chart's workloads. When empty, a name is generated\nfrom the release name. Applies whether the ServiceAccount is created by this chart\n(`create: true`) or managed externally (`create: false`).",
+          "title": "name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "create",
+        "name",
+        "annotations",
+        "imagePullSecretNames"
+      ],
+      "title": "serviceAccount",
+      "type": "object"
+    },
+    "startupProbe": {
+      "description": "Configure extra options for the startup probe",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Enable startup probe",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "failureThreshold": {
+          "default": 5,
+          "description": "Consecutive failures during startup before killing the container (instead of immediate\nrestarts)",
+          "title": "failureThreshold",
+          "type": "integer"
+        },
+        "httpGet": {
+          "properties": {
+            "path": {
+              "default": "/health",
+              "description": "HTTP GET path for startup probe",
+              "title": "path",
+              "type": "string"
+            },
+            "port": {
+              "default": "{{ .Values.service.http.targetPort }}",
+              "description": "HTTP GET port for startup probe. Evaluated as a template",
+              "title": "port",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "port"
+          ],
+          "title": "httpGet",
+          "type": "object"
+        },
+        "initialDelaySeconds": {
+          "default": 5,
+          "description": "Longer initial wait to accommodate slow-starting apps",
+          "title": "initialDelaySeconds",
+          "type": "integer"
+        },
+        "periodSeconds": {
+          "default": 10,
+          "description": "Often set longer to avoid frequent checks while starting",
+          "title": "periodSeconds",
+          "type": "integer"
+        },
+        "successThreshold": {
+          "default": 1,
+          "description": "Number of consecutive successes required to consider startup complete and enable\nliveness/readiness",
+          "title": "successThreshold",
+          "type": "integer"
+        },
+        "timeoutSeconds": {
+          "default": 3,
+          "description": "Can be longer to allow slow initialization responses",
+          "title": "timeoutSeconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "enabled",
+        "httpGet",
+        "initialDelaySeconds",
+        "periodSeconds",
+        "timeoutSeconds",
+        "failureThreshold",
+        "successThreshold"
+      ],
+      "title": "startupProbe",
+      "type": "object"
+    }
+  },
+  "required": [
+    "global",
+    "image",
+    "migrateDb",
+    "micronautEnvironments",
+    "database",
+    "platform",
+    "service",
+    "initContainers",
+    "command",
+    "args",
+    "podLabels",
+    "podAnnotations",
+    "extraOptionsSpec",
+    "extraOptionsTemplateSpec",
+    "extraEnvVars",
+    "extraEnvVarsCMs",
+    "extraEnvVarsSecrets",
+    "extraVolumes",
+    "extraVolumeMounts",
+    "podSecurityContext",
+    "containerSecurityContext",
+    "resources",
+    "initContainerDependencies",
+    "startupProbe",
+    "readinessProbe",
+    "livenessProbe",
+    "serviceAccount",
+    "extraDeploy",
+    "commonAnnotations",
+    "commonLabels",
+    "secretLabels",
+    "secretAnnotations",
+    "configMapLabels",
+    "configMapAnnotations"
+  ],
+  "type": "object"
+}

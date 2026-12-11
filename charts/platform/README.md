@@ -2,7 +2,7 @@
 
 A Helm chart to deploy Seqera Platform (also referred to as Tower) on Kubernetes.
 
-![Version: 1.0.12](https://img.shields.io/badge/Version-1.0.12-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v26.2.3](https://img.shields.io/badge/AppVersion-v26.2.3-informational?style=flat-square)
+![Version: 1.1.0](https://img.shields.io/badge/Version-1.1.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v26.2.3](https://img.shields.io/badge/AppVersion-v26.2.3-informational?style=flat-square)
 
 Some basic familiarity with Helm is assumed. If you are new to Helm, please refer to the [Helm documentation](https://helm.sh/docs/).
 We recommend reading through the `values.yaml` file to understand the configuration options available for the chart. Each entry is documented with `# --` comments describing its purpose and usage. Other annotations are used to automatically generate the README files and can be ignored:
@@ -48,13 +48,13 @@ To install the chart:
 
 1. Download the default values file:
    ```console
-   helm show values oci://public.cr.seqera.io/charts/platform --version 1.0.12 > values.yaml
+   helm show values oci://public.cr.seqera.io/charts/platform --version 1.1.0 > values.yaml
    ```
 2. Edit `values.yaml` to match your environment. We recommend removing entries whose defaults you don't need to override — this keeps your configuration file focused and easier to maintain across upgrades.
 3. Install the chart with the release name `my-release`:
    ```console
    helm install my-release oci://public.cr.seqera.io/charts/platform \
-     --version 1.0.12 \
+     --version 1.1.0 \
      --namespace my-namespace \
      --create-namespace \
      -f values.yaml
@@ -70,7 +70,7 @@ Charts are also published to a traditional Helm repository. This can be useful i
 helm repo add seqeralabs https://seqeralabs.github.io/helm-charts
 helm repo update
 helm install my-release seqeralabs/platform \
-  --version 1.0.12 \
+  --version 1.1.0 \
   --namespace my-namespace \
   --create-namespace \
   -f values.yaml
@@ -92,6 +92,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 |------------|------|---------|
 | file://../seqera-common | seqera-common | 3.x.x |
 | file://charts/agent-backend | agent-backend | 1.x.x |
+| file://charts/consumption-service | consumption-service | 1.x.x |
 | file://charts/mcp | mcp | 1.x.x |
 | file://charts/pipeline-optimization | pipeline-optimization | 2.x.x |
 | file://charts/studios | studios | 1.x.x |
@@ -199,12 +200,20 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| platform.oidcPrivateKeyBase64 | string | `""` | OIDC private key in PEM format, base64-encoded. Define the value as a String or a Secret, not both at the same time. If neither is defined, Helm generates a random private key. WARNING: Always explicitly set this value or use an existing secret when using Kustomize. Auto-generated random values are incompatible with Kustomize. When upgrading releases via Kustomize, Helm cannot query the cluster to check if a secret already exists, causing it to regenerate a new random value on each upgrade |
+| platform.oidcPrivateKeyBase64 | string | `""` | OIDC private key in PEM format, base64-encoded. Define the value as a String or a Secret, not both at the same time. If neither is defined, Helm generates a random private key on install and keeps the one in the chart's Secret on upgrade. Platform signs OIDC tokens with it, and every session and service token too when `consumption-service.enabled` turns on RS256 token signing: changing it invalidates those tokens. WARNING: Always explicitly set this value or use an existing secret when the chart is rendered without access to the cluster: Kustomize, Argo CD or `helm template`. Helm then cannot query the cluster to check if a secret already exists, causing it to regenerate a new random value on each render, which logs every user out once RS256 token signing is on |
 | platform.oidcPrivateKeySecretName | string | `""` | Name of an existing Secret containing the OIDC private key in PEM format, as an alternative to the base64-encoded string field. Note: the Secret must already exist in the same namespace at the time of deployment |
-| platform.oidcPrivateKeySecretKey | string | `"oidc.pem"` | Key in the existing Secret containing the OIDC private key in PEM format |
+| platform.oidcPrivateKeySecretKey | string | `"oidc.pem"` | Key in the existing Secret containing the OIDC private key in PEM format. Platform reads the key from the file of that name |
 | platform.oidcClientRegistrationToken | string | `""` | OIDC client registration token as a string. Used by Studios and MCP to dynamically register OAuth clients with Seqera Platform's OIDC provider. If neither this nor oidcClientRegistrationTokenSecretName is set, a random value is generated. WARNING: Always explicitly set this value or use an existing secret when using Kustomize. Auto-generated random values are incompatible with Kustomize. When upgrading releases via Kustomize, Helm cannot query the cluster to check if a secret already exists, causing it to regenerate a new random value on each upgrade |
 | platform.oidcClientRegistrationTokenSecretName | string | `""` | Name of an existing Secret containing the OIDC client registration token, as an alternative to the string field. Note: the Secret must already exist in the same namespace at the time of deployment |
 | platform.oidcClientRegistrationTokenSecretKey | string | `"OIDC_CLIENT_REGISTRATION_TOKEN"` | Key in the existing Secret containing the OIDC client registration token |
+
+### Platform: Seqera AI Backend Client
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| platform.seqeraAiBackendClientSecret | string | `""` | Secret of the `seqera_ai_backend` OAuth client, as a string. The Seqera AI backend exchanges it with Platform for the tokens it presents to the consumption service. Only used when `consumption-service.enabled` is true. If neither this nor seqeraAiBackendClientSecretSecretName is set, a random value is generated. Each secret must be at least 32 characters from `A-Z`, `a-z`, `0-9`, `_` and `-`. Comma-separate several to rotate: Platform accepts all of them, and the chart gives the agent backend the first. To rotate with no downtime, set `old,new`, then `new,old`, then `new`, upgrading after each step. The agent backend reads its secret only at start and the upgrade doesn't restart it, so after the second step run `kubectl rollout restart` on its Deployment and let it finish before the third. WARNING: Always explicitly set this value or use an existing secret when using Kustomize. Auto-generated random values are incompatible with Kustomize. When upgrading releases via Kustomize, Helm cannot query the cluster to check if a secret already exists, causing it to regenerate a new random value on each upgrade |
+| platform.seqeraAiBackendClientSecretSecretName | string | `""` | Name of an existing Secret containing the `seqera_ai_backend` client secret, as an alternative to the string field. Platform reads the comma-separated secrets it accepts from it. The agent backend needs a single one: point `agent-backend.consumption.existingSecretName` and `agent-backend.consumption.existingSecretKey` at a key that holds it, or the install fails. Note: the Secret must already exist in the same namespace at the time of deployment |
+| platform.seqeraAiBackendClientSecretSecretKey | string | `"TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS"` | Key in the existing Secret containing the `seqera_ai_backend` client secret |
 
 ### Platform: SMTP
 
@@ -688,6 +697,18 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | agent-backend.enabled | bool | `true` | Enable agent backend feature used by seqera cli ai command. Refer to the subchart README for more details and the full list of configuration options |
+| agent-backend.consumption.enabled | bool | `false` | Send Seqera AI usage, metering and budget checks to the consumption service. Requires `consumption-service.enabled` |
+| agent-backend.consumption.apiUrl | string | `""` | URL of the consumption service. When empty, the agent backend reads it from the Platform ConfigMap below, where the chart renders it from the consumption-service subchart's name and port. Evaluated as a template inside the agent-backend subchart |
+| agent-backend.consumption.apiUrlConfigMapName | string | `"{{ printf \"%s-shared-backend-cron\" (include \"common.names.dependency.fullname\" (dict \"chartName\" \"platform\" \"chartValues\" .Values \"context\" .)) | lower }}"` | Name of the ConfigMap the agent backend reads the consumption service URL from, when `agent-backend.consumption.apiUrl` is empty. Defaults to the ConfigMap Platform's backend and cron share. Evaluated as a template inside the agent-backend subchart |
+| agent-backend.consumption.apiUrlConfigMapKey | string | `"CONSUMPTION_SERVICE_INTERNAL_URL"` | Key in that ConfigMap holding the consumption service URL |
+| agent-backend.consumption.existingSecretName | string | `"{{ printf \"%s-backend\" (include \"common.names.dependency.fullname\" (dict \"chartName\" \"platform\" \"chartValues\" .Values \"context\" .)) | lower }}"` | Name of the existing Secret containing the single `seqera_ai_backend` client secret the agent backend presents. Defaults to the Platform backend Secret, where the chart stores the first of Platform's secrets. With `platform.seqeraAiBackendClientSecretSecretName`, point it at your own Secret. Evaluated as a template |
+| agent-backend.consumption.existingSecretKey | string | `"CONSUMPTION_CLIENT_SECRET"` | Key in the existing Secret containing that single client secret. The agent backend presents it as is, so it must not be a comma-separated list |
+
+### Subcharts: Consumption Service
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| consumption-service.enabled | bool | `false` | Deploy the consumption service, which records usage and enforces budgets, and configure Platform to use it: the `consumption-service` Micronaut environment, its internal URL, RS256 token signing and budgets for every organization. Requires a MySQL or MariaDB database of its own, which can be on Platform's database server: see `consumption-service.database`. RS256 signing uses the OIDC keypair for every session and service token: if the chart is rendered without access to the cluster (Kustomize, Argo CD, `helm template`), set `platform.oidcPrivateKeyBase64` or `platform.oidcPrivateKeySecretName` first, or every render generates a new key and logs everyone out. Refer to the subchart README for more details and the full list of configuration options |
 
 ## Licensing
 

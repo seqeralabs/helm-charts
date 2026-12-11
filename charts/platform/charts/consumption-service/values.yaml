@@ -1,0 +1,546 @@
+# Copyright (c) 2026 Seqera Labs
+# All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Values in the .global section can be accessed by both parent and child subcharts as
+# .Values.global.*: https://helm.sh/docs/chart_template_guide/subcharts_and_globals/
+global:
+  # -- Container image registry applied to Platform and all subcharts. When set, this overrides
+  # component-level `image.registry` values
+  # @section -- Global: Images
+  imageRegistry: ""
+
+  # -- Domain where Seqera Platform listens. Used to build the default `platform.issuers`
+  # @section -- Global
+  platformExternalDomain: example.com
+
+  # -- Seqera Platform Service name: can be the internal Kubernetes hostname or an external ingress
+  # hostname. Evaluated as a template. Used to build the default `platform.jwksUrl`.
+  # Required when deploying this subchart standalone. When deploying as part of the parent
+  # `platform` umbrella chart, this value is inherited from the parent chart's `global` section
+  # @section -- Global
+  platformServiceAddress: ""
+  # @schema
+  # type: [integer, string, null]
+  # @schema
+  # -- (int) Seqera Platform Service port. Used to build the default `platform.jwksUrl`.
+  # Required when deploying this subchart standalone. When deploying as part of the parent
+  # `platform` umbrella chart, this value is inherited from the parent chart's `global` section
+  # @section -- Global
+  platformServicePort:
+
+  # -- Optional credentials to log in and fetch images from a private registry. These credentials
+  # are shared with all the subcharts automatically
+  # @section -- Global: Image Credentials
+  imageCredentials: []
+  # imageCredentials:
+  # - registry: ""
+  #   username: ""
+  #   password: ""
+  #   email: someone@example.com  # Optional
+
+  # -- Optional list of existing Secrets containing image pull credentials to use for pulling
+  # images from private registries. These Secrets are shared with all the subcharts automatically
+  # @section -- Global: Image Credentials
+  imageCredentialsSecrets: []
+  # imageCredentialsSecrets:
+  # - myPrivateRegistryKeySecretName
+
+image:
+  # -- Container image registry
+  # @section -- Image
+  registry: ""
+  # -- Container image repository
+  # @section -- Image
+  repository: enterprise/consumption-service/server
+  # @schema
+  # type: [string, number]
+  # @schema
+  # -- Container image tag. Defaults to the chart's appVersion (the `appVersion` field in
+  # `Chart.yaml`)
+  # @default -- `{{ .Chart.AppVersion }}`
+  # @section -- Image
+  tag: ""
+  # -- Container image digest in the format `sha256:1234abcdef`
+  # @section -- Image
+  digest: ""
+  # -- imagePullPolicy for the container
+  # Ref: https://kubernetes.io/docs/concepts/containers/images/#pre-pulled-images
+  # @section -- Image
+  pullPolicy: IfNotPresent
+  # -- List of imagePullSecrets
+  # Secrets must be created in the same namespace, for example using the .extraDeploy array
+  # Ref: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/
+  # @section -- Image
+  pullSecrets: []
+  # pullSecrets:
+  #   - myRegistryKeySecretName
+
+migrateDb:
+  image:
+    # -- Container image registry for the database migration init container
+    # @section -- Database Migration Init Container
+    registry: ""
+    # -- Container image repository for the database migration init container
+    # @section -- Database Migration Init Container
+    repository: enterprise/consumption-service/migrate-db
+    # @schema
+    # type: [string, number]
+    # @schema
+    # -- Container image tag for the database migration init container. Defaults to the chart's
+    # appVersion (the `appVersion` field in `Chart.yaml`)
+    # @default -- `{{ .Chart.AppVersion }}`
+    # @section -- Database Migration Init Container
+    tag: ""
+    # -- Container image digest in the format `sha256:1234abcdef`
+    # @section -- Database Migration Init Container
+    digest: ""
+    # -- imagePullPolicy for the database migration init container
+    # @section -- Database Migration Init Container
+    pullPolicy: IfNotPresent
+  # -- Container requests and limits for the database migration init container
+  # @section -- Database Migration Init Container
+  resources: {}
+
+# -- Additional Micronaut environments to activate. The database's, `mysql` or `mariadb` after
+# `database.dialect`, is always active. Add `prometheus` to expose metrics at `/prometheus` on the
+# container port
+# @section -- Consumption Service
+micronautEnvironments: []
+
+database:
+  # @schema
+  # enum: [mysql, mariadb]
+  # @schema
+  # -- Database server: `mysql` (MySQL 8.0.24 or later, Aurora MySQL 3 included) or `mariadb`
+  # (MariaDB 10.11 or later), as Seqera Platform supports. It picks the JDBC URL scheme and the
+  # Micronaut environment, and must match the server: the database migration init container and
+  # the service refuse to run against the other kind
+  # @section -- Database
+  dialect: mysql
+  # -- Database hostname. Can be the server Seqera Platform uses. Evaluated as a template
+  # @section -- Database
+  host: ""
+  # @schema
+  # type: [integer, string]
+  # @schema
+  # -- Database port
+  # @section -- Database
+  port: 3306
+  # -- Database the consumption service keeps its tables in. Create it before installing, and
+  # grant the user all privileges on it. It must be its own database, not Seqera Platform's: both
+  # record their migrations in a `MIGTOOL_HISTORY` table. Lowercase letters, digits and underscores
+  # only, as the service names it in its SQL. Evaluated as a template
+  # @section -- Database
+  name: consumption
+  # -- Database username. Evaluated as a template
+  # @section -- Database
+  username: ""
+  # -- Database password
+  # @section -- Database
+  password: ""
+  # -- Name of an existing Secret containing credentials for the database, as an alternative to
+  # the password field. Note: the Secret must already exist in the same namespace at the time of
+  # deployment
+  # @section -- Database
+  existingSecretName: ""
+  # -- Key in the existing Secret containing the password for the database
+  # @default -- `"CONSUMPTION_DB_PASSWORD"`
+  # @section -- Database
+  existingSecretKey: ""
+  # -- Connection options to add to the JDBC URL, which the MariaDB driver (MariaDB Connector/J
+  # 3.x) reads for both servers. With `dialect: mysql` the chart adds `permitMysqlScheme=true`,
+  # and `sslMode=trust` unless you set an `sslMode`: TLS that encrypts without verifying the
+  # server's certificate. MySQL 8 servers, RDS and Aurora offer TLS by default, and without it
+  # MySQL refuses the driver's login of a `caching_sha2_password` user after every server restart.
+  # To verify the certificate, set `sslMode=verify-full` (with `serverSslCert` when the server's CA
+  # isn't in the JVM's trust store). On a MySQL server without TLS, set `sslMode=disable` and
+  # `allowPublicKeyRetrieval=true`. On MariaDB, add `sslMode` to use TLS. For the full list of
+  # options see: https://mariadb.com/docs/connectors/mariadb-connector-j/about-mariadb-connector-j
+  # @section -- Database
+  connectionOptions: []
+  # connectionOptions:
+  #   - sslMode=verify-full
+
+platform:
+  # -- Seqera Platform's JWKS endpoint, used to verify the tokens Platform signs for the
+  # consumption service. Evaluated as a template
+  # @section -- Platform
+  jwksUrl: '{{ printf "http://%s:%s/.well-known/jwks.json" (tpl .Values.global.platformServiceAddress .) (toString .Values.global.platformServicePort) }}'
+  # @schema
+  # type: [integer, string]
+  # @schema
+  # -- How long to cache the fetched JWKS key set, in seconds
+  # @section -- Platform
+  jwksCacheExpiration: 300
+  # -- Seqera Platform's OIDC issuer, as declared in its `/.well-known/openid-configuration`.
+  # The consumption service only accepts tokens with this `iss` claim. Comma-separated when
+  # Platform has several. Evaluated as a template
+  # @section -- Platform
+  issuers: '{{ printf "https://%s/api" (tpl .Values.global.platformExternalDomain .) }}'
+
+service:
+  # -- Service type
+  # @section -- Service
+  type: ClusterIP
+  http:
+    # -- Service port name
+    # @section -- Service
+    name: http
+    # @schema
+    # type: [integer, string]
+    # @schema
+    # -- Service port
+    # @section -- Service
+    port: 80
+    # @schema
+    # type: [integer, string]
+    # @schema
+    # -- Port on the pod/container that the Service forwards traffic to
+    # @section -- Service
+    targetPort: 8085
+    # @schema
+    # type: [integer, null]
+    # @schema
+    # -- Service node port, only used when service.type is NodePort or LoadBalancer
+    # @section -- Service
+    nodePort: null
+  # -- Extra Service options to place under .spec (e.g. clusterIP, loadBalancerIP, etc).
+  # Evaluated as a template
+  # @section -- Service
+  extraOptions: {}
+
+# -- Additional init containers for the pod. Evaluated as a template
+# @section -- Deployment
+initContainers: []
+
+# -- Override default container command
+# @section -- Deployment
+command: []
+# -- Override default container args
+# @section -- Deployment
+args: []
+
+# -- Additional labels for the pod. Evaluated as a template
+# @section -- Deployment
+podLabels: {}
+# -- Additional annotations for the pod. Evaluated as a template
+# @section -- Deployment
+podAnnotations: {}
+
+# -- Extra options to place under .spec (e.g. replicas, strategy, revisionHistoryLimit, etc).
+# Evaluated as a template
+# @section -- Deployment
+extraOptionsSpec: {}
+# extraOptionsSpec:
+#   replicas: 2
+
+# -- Extra options to place under .spec.template.spec (e.g. nodeSelector, affinity,
+# restartPolicy, etc). Evaluated as a template
+# @section -- Deployment
+extraOptionsTemplateSpec: {}
+
+# -- Extra environment variables to set on the consumption service and its database migration init
+# container, so an override such as `CONSUMPTION_DB_URL` applies to both
+# @section -- Deployment
+extraEnvVars: []
+# extraEnvVars:
+#   - name: "CUSTOM_ENV_VAR"
+#     value: "set-a-value-here"
+
+# -- List of ConfigMaps containing extra env vars, for the service and its database migration
+# @section -- Deployment
+extraEnvVarsCMs: []
+# -- List of Secrets containing extra env vars, for the service and its database migration
+# @section -- Deployment
+extraEnvVarsSecrets: []
+
+# -- List of volumes to add to the deployment (evaluated as template). Requires setting
+# `extraVolumeMounts`
+# @section -- Deployment
+extraVolumes: []
+# -- List of volume mounts to add to the container (evaluated as template). Normally used with
+# `extraVolumes`
+# @section -- Deployment
+extraVolumeMounts: []
+
+# Configure Pods Security Context.
+# Ref: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-pod
+podSecurityContext:
+  # -- Enable pod Security Context
+  # @section -- Deployment: Pod Security Context
+  enabled: true
+  # -- Sets the GID that Kubernetes will apply to mounted volumes and created files so processes
+  # in the pod can share group-owned access
+  # @section -- Deployment: Pod Security Context
+  fsGroup: 101
+
+# Configure Container Security Context.
+# Ref: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-container
+containerSecurityContext:
+  # -- Enable container Security Context
+  # @section -- Deployment: Container Security Context
+  enabled: true
+  # -- UID the container processes run as (overrides container image default)
+  # @section -- Deployment: Container Security Context
+  runAsUser: 101
+  # -- Require the container to run as a non-root UID (prevents starting if UID is 0)
+  # @section -- Deployment: Container Security Context
+  runAsNonRoot: true
+  # -- Mount the container root filesystem read-only to prevent in-place writes or tampering
+  # @section -- Deployment: Container Security Context
+  readOnlyRootFilesystem: true
+  # -- Disallow a process from gaining more privileges than its parent
+  # @section -- Deployment: Container Security Context
+  allowPrivilegeEscalation: false
+  # -- Fine-grained Linux kernel privileges to add or drop for the container
+  # @section -- Deployment: Container Security Context
+  capabilities:
+    drop:
+      - ALL
+
+# -- Container requests and limits for different resources like CPU or memory
+# @section -- Deployment
+resources: {}
+# `.requests` are the minimum CPU/memory resources the scheduler uses to place a pod;
+# the kubelet then guarantees at least these resources to the pod. `.limits` are the
+# maximum resources a container is allowed to use
+# Ref: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+# Seqera recommends tuning resources to match the expected workload. The following are
+# sensible defaults to start with:
+#
+# resources:
+#   requests:
+#     cpu: "100m"
+#     memory: "1024Mi"
+#   limits:
+#     memory: "1024Mi"
+
+initContainerDependencies:
+  # -- Enable init containers that coordinate startup dependencies
+  # @section -- Init Container Dependencies
+  enabled: true
+
+
+  waitForMySQL:
+    # -- Enable wait for the MySQL or MariaDB database before migrating it and starting the main
+    # container
+    # @section -- Init Container Dependencies: Wait for MySQL
+    enabled: true
+    image:
+      # -- Override default wait for MySQL init container image
+      # @section -- Init Container Dependencies: Wait for MySQL
+      registry: ""
+      # -- Init container image repository
+      # @section -- Init Container Dependencies: Wait for MySQL
+      repository: mysql
+      # @schema
+      # type: [string, number]
+      # @schema
+      # -- Init container image tag
+      # @section -- Init Container Dependencies: Wait for MySQL
+      tag: "8.4"
+      # -- Init container image digest in the format `sha256:1234abcdef`
+      # @section -- Init Container Dependencies: Wait for MySQL
+      digest: ""
+      # -- imagePullPolicy for the init container
+      # @section -- Init Container Dependencies: Wait for MySQL
+      pullPolicy: IfNotPresent
+
+    securityContext:
+      # -- UID the container processes run as (overrides container image default)
+      # @section -- Init Container Dependencies: Wait for MySQL
+      runAsUser: 101
+      # -- Require the container to run as a non-root UID (prevents starting if UID is 0)
+      # @section -- Init Container Dependencies: Wait for MySQL
+      runAsNonRoot: true
+      # -- Mount the container root filesystem read-only to prevent in-place writes or tampering
+      # @section -- Init Container Dependencies: Wait for MySQL
+      readOnlyRootFilesystem: true
+      # -- Fine-grained Linux kernel privileges to add or drop for the container
+      # @section -- Init Container Dependencies: Wait for MySQL
+      capabilities:
+        drop:
+          - ALL
+
+    # -- Container requests and limits for different resources like CPU or memory
+    # @section -- Init Container Dependencies: Wait for MySQL
+    resources:
+      requests:
+        cpu: "0.5"
+        memory: "50Mi"
+      limits:
+        memory: "100Mi"
+
+    # -- Additional environment variables for the init container.
+    # The special variable `MYSQL_EXTRA_ARGS` is appended verbatim to the `mysql` readiness check
+    # command, and can be used to pass TLS flags when connecting to managed MySQL services such as
+    # AWS RDS or Azure Database for MySQL that require certificate verification.
+    # Pair with `extraVolumeMounts` to mount the CA certificate into the container.
+    # Example (TLS with CA certificate mounted from a volume):
+    # extraEnvVars:
+    #   - name: MYSQL_EXTRA_ARGS
+    #     value: "--ssl-ca=/certs/ca.pem --ssl-mode=VERIFY_IDENTITY"
+    # @section -- Init Container Dependencies: Wait for MySQL
+    extraEnvVars: []
+    # -- Additional volume mounts for the init container. Use this to mount CA certificates
+    # (e.g. from a Secret or ConfigMap populated by an extraInitContainer) so that
+    # `MYSQL_EXTRA_ARGS` can reference them.
+    # @section -- Init Container Dependencies: Wait for MySQL
+    extraVolumeMounts: []
+
+# Configure extra options for the startup probe
+startupProbe:
+  # -- Enable startup probe
+  # @section -- Startup Probe
+  enabled: false
+  httpGet:
+    # -- HTTP GET path for startup probe
+    # @section -- Startup Probe
+    path: "/health"
+    # -- HTTP GET port for startup probe. Evaluated as a template
+    # @section -- Startup Probe
+    port: "{{ .Values.service.http.targetPort }}"
+  # -- Longer initial wait to accommodate slow-starting apps
+  # @section -- Startup Probe
+  initialDelaySeconds: 5
+  # -- Often set longer to avoid frequent checks while starting
+  # @section -- Startup Probe
+  periodSeconds: 10
+  # -- Can be longer to allow slow initialization responses
+  # @section -- Startup Probe
+  timeoutSeconds: 3
+  # -- Consecutive failures during startup before killing the container (instead of immediate
+  # restarts)
+  # @section -- Startup Probe
+  failureThreshold: 5
+  # -- Number of consecutive successes required to consider startup complete and enable
+  # liveness/readiness
+  # @section -- Startup Probe
+  successThreshold: 1
+
+# Configure extra options for the readiness probe
+readinessProbe:
+  # -- Enable readiness probe
+  # @section -- Readiness Probe
+  enabled: true
+  httpGet:
+    # -- HTTP GET path for readiness probe
+    # @section -- Readiness Probe
+    path: "/health"
+    # -- HTTP GET port for readiness probe. Evaluated as a template
+    # @section -- Readiness Probe
+    port: "{{ .Values.service.http.targetPort }}"
+  # -- Delay before first check (normal start timing)
+  # @section -- Readiness Probe
+  initialDelaySeconds: 5
+  # -- Regular check interval during normal operation
+  # @section -- Readiness Probe
+  periodSeconds: 5
+  # -- Short timeout to detect unresponsive containers for readiness
+  # @section -- Readiness Probe
+  timeoutSeconds: 3
+  # -- Consecutive failures before marking the container Unready (no restart)
+  # @section -- Readiness Probe
+  failureThreshold: 5
+  # -- Number of consecutive successes required to mark the container Ready after failures
+  # @section -- Readiness Probe
+  successThreshold: 1
+
+# Configure extra options for the liveness probe
+livenessProbe:
+  # -- Enable liveness probe
+  # @section -- Liveness Probe
+  enabled: true
+  httpGet:
+    # -- HTTP GET path for liveness probe
+    # @section -- Liveness Probe
+    path: "/health"
+    # -- HTTP GET port for liveness probe. Evaluated as a template
+    # @section -- Liveness Probe
+    port: "{{ .Values.service.http.targetPort }}"
+  # -- Delay before first check (normal start timing)
+  # @section -- Liveness Probe
+  initialDelaySeconds: 5
+  # -- Regular check interval during normal operation
+  # @section -- Liveness Probe
+  periodSeconds: 10
+  # -- Short timeout to detect hung containers quickly
+  # @section -- Liveness Probe
+  timeoutSeconds: 3
+  # -- Consecutive failures before restarting the container
+  # @section -- Liveness Probe
+  failureThreshold: 10
+  # -- Typically 1 (usually ignored)
+  # @section -- Liveness Probe
+  successThreshold: 1
+
+# -- Service account configuration
+# @section -- Service Account
+serviceAccount:
+  # -- Whether to create a ServiceAccount. When `true`, the ServiceAccount named by
+  # `serviceAccount.name` is created (a `<release>-<chart>-sa` name is generated when it is unset).
+  # Set to `false` to use an existing, externally-managed ServiceAccount referenced by
+  # `serviceAccount.name`.
+  # @section -- Service Account
+  create: true
+  # -- Name of the ServiceAccount used by this chart's workloads. When empty, a name is generated
+  # from the release name. Applies whether the ServiceAccount is created by this chart
+  # (`create: true`) or managed externally (`create: false`).
+  # @section -- Service Account
+  name: ""
+  # -- Service account annotations
+  # @section -- Service Account
+  annotations: {}
+  # -- Names of Secrets containing credentials to pull images from registries
+  # @section -- Service Account
+  imagePullSecretNames: []
+  # @schema
+  # type: [boolean, string]
+  # @schema
+  # -- Automatically mount service account token
+  # @section -- Service Account
+  automountServiceAccountToken: true
+
+# -- Array of extra objects to deploy with the release
+# @section -- Extra Deploy
+extraDeploy: []
+# extraDeploy:
+#   - apiVersion: v1
+#     kind: MyExtraObjectKind
+#     ...
+#   - apiVersion: v1
+#     kind: AnotherExtraObjectKind
+#     ...
+
+# -- Annotations to add to all deployed objects
+# @section -- Common Metadata
+commonAnnotations: {}
+# -- Labels to add to all deployed objects
+# @section -- Common Metadata
+commonLabels: {}
+# -- Additional labels for the Secret objects. Evaluated as a template
+# @section -- Common Metadata
+secretLabels: {}
+# -- Additional annotations for the Secret objects. Evaluated as a template
+# @section -- Common Metadata
+secretAnnotations: {}
+# -- Additional labels for the ConfigMap objects. Evaluated as a template
+# @section -- Common Metadata
+configMapLabels: {}
+# -- Additional annotations for the ConfigMap objects. Evaluated as a template
+# @section -- Common Metadata
+configMapAnnotations: {}

@@ -1,0 +1,23 @@
+should render the default Service:
+  1: |
+    apiVersion: v1
+    kind: Service
+    metadata:
+      annotations: {}
+      labels:
+        app.kubernetes.io/component: consumption-service
+        app.kubernetes.io/instance: RELEASE-NAME
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: consumption-service
+        app.kubernetes.io/version: v9.9.9
+        helm.sh/chart: consumption-service-1.2.3
+      name: release-name-consumption-service
+      namespace: NAMESPACE
+    spec:
+      ports:
+        - name: http
+          port: 80
+          targetPort: 8085
+      selector:
+        app.kubernetes.io/component: consumption-service
+      type: ClusterIP

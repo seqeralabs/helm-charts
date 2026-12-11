@@ -196,3 +196,377 @@ tests:
     asserts:
       - hasDocuments:
           count: 1
+
+  - it: should fail when the agent backend uses consumption without the consumption service
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      agent-backend:
+        consumption:
+          enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "'agent-backend.consumption.enabled' requires the consumption service: set 'consumption-service.enabled' to true."
+
+  - it: should pass when the agent backend uses consumption with the consumption service
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      agent-backend:
+        consumption:
+          enabled: true
+      consumption-service:
+        enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: should fail when both a Seqera AI backend client secret and a secret name are provided
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        seqeraAiBackendClientSecret: "0123456789abcdef0123456789abcdef"
+        seqeraAiBackendClientSecretSecretName: "my-secret"
+    asserts:
+      - failedTemplate:
+          errorPattern: "Either a string version of the Seqera AI backend client secret at platform.seqeraAiBackendClientSecret or a secret name at platform.seqeraAiBackendClientSecretSecretName are needed, not both."
+
+  - it: should fail when the Seqera AI backend client secret is too short or has other characters
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        seqeraAiBackendClientSecret: "short+secret"
+    asserts:
+      - failedTemplate:
+          errorPattern: "must be comma-separated, each at least 32 characters from A-Z, a-z, 0-9, '_' and '-'."
+
+  - it: should fail when one of several Seqera AI backend client secrets is too short
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        seqeraAiBackendClientSecret: "0123456789abcdef0123456789abcdef,short"
+    asserts:
+      - failedTemplate:
+          errorPattern: "must be comma-separated, each at least 32 characters"
+
+  - it: should accept several Seqera AI backend client secrets, for a rotation
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        seqeraAiBackendClientSecret: "0123456789abcdef0123456789abcdef,fedcba9876543210fedcba9876543210"
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should fail when the agent backend still expects the chart's client secret next to an existing Secret
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        seqeraAiBackendClientSecretSecretName: my-ai-client-secret
+      consumption-service:
+        enabled: true
+        database:
+          host: mysql
+          password: whatever
+      agent-backend:
+        consumption:
+          enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "platform.seqeraAiBackendClientSecretSecretName is set, so the chart stores no client secret for the agent backend"
+
+  - it: should accept an existing Secret when the agent backend is pointed at it
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        seqeraAiBackendClientSecretSecretName: my-ai-client-secret
+      consumption-service:
+        enabled: true
+        database:
+          host: mysql
+          password: whatever
+      agent-backend:
+        consumption:
+          enabled: true
+          existingSecretName: my-ai-client-secret
+          existingSecretKey: AGENT_BACKEND_SECRET
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should warn that renders without cluster access need a stable OIDC key once consumption turns on RS256
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      consumption-service:
+        enabled: true
+        database:
+          host: mysql
+          password: whatever
+    asserts:
+      - matchRegexRaw:
+          pattern: "NOTE: The consumption service turns on RS256 token signing"
+
+  - it: should not warn about the OIDC key when one is provided
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        oidcPrivateKeySecretName: my-oidc
+      consumption-service:
+        enabled: true
+        database:
+          host: mysql
+          password: whatever
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "turns on RS256 token signing"
+
+  - it: should not warn about the OIDC key without the consumption service
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "turns on RS256 token signing"
+
+  - it: should print the agent backend restart while a client secret rotation is in progress
+    release:
+      name: my-release
+      namespace: my-ns
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        oidcPrivateKeySecretName: my-oidc
+        seqeraAiBackendClientSecret: "oldoldoldoldoldoldoldoldoldoldold,newnewnewnewnewnewnewnewnewnewnew"
+      consumption-service:
+        enabled: true
+        database:
+          host: mysql
+          password: whatever
+      agent-backend:
+        enabled: true
+        consumption:
+          enabled: true
+    asserts:
+      - matchRegexRaw:
+          pattern: "a rotation is in progress"
+      - matchRegexRaw:
+          pattern: "kubectl --namespace my-ns rollout restart deployment/my-release-agent-backend\n"
+      - matchRegexRaw:
+          pattern: "kubectl --namespace my-ns rollout status deployment/my-release-agent-backend\n"
+
+  - it: should not print the agent backend restart with a single client secret
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        oidcPrivateKeySecretName: my-oidc
+        seqeraAiBackendClientSecret: "newnewnewnewnewnewnewnewnewnewnew"
+      consumption-service:
+        enabled: true
+        database:
+          host: mysql
+          password: whatever
+      agent-backend:
+        enabled: true
+        consumption:
+          enabled: true
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "rotation is in progress"
+
+  - it: should say Seqera AI usage isn't reported with the agent backend on and the consumption service off
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      agent-backend:
+        enabled: true
+    asserts:
+      - matchRegexRaw:
+          pattern: "NOTE: Platform's telemetry doesn't report Seqera AI usage for this release"
+
+  - it: should not say Seqera AI usage isn't reported once the consumption service turns RS256 on
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+        oidcPrivateKeySecretName: my-oidc
+      agent-backend:
+        enabled: true
+      consumption-service:
+        enabled: true
+        database:
+          host: mysql
+          password: whatever
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "doesn't report Seqera AI usage"
+
+  - it: should not say Seqera AI usage isn't reported without the agent backend
+    set:
+      platformDatabase:
+        host: "whatever"
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      agent-backend:
+        enabled: false
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "doesn't report Seqera AI usage"
+
+  - it: should fail when the consumption service is given Platform's own database
+    set:
+      platformDatabase:
+        host: db.example.com
+        name: tower
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      consumption-service:
+        enabled: true
+        database:
+          host: db.example.com
+          name: tower
+          username: consumption
+          password: whatever
+    asserts:
+      - failedTemplate:
+          errorPattern: "'consumption-service.database' names Platform's own database: the consumption service needs a database of its own, which can be on the same server"
+
+  - it: should accept a consumption database of its own on Platform's database server
+    set:
+      platformDatabase:
+        host: db.example.com
+        name: tower
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      consumption-service:
+        enabled: true
+        database:
+          host: db.example.com
+          name: consumption
+          username: consumption
+          password: whatever
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should accept a consumption database named like Platform's on another server
+    set:
+      platformDatabase:
+        host: db.example.com
+        name: tower
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      consumption-service:
+        enabled: true
+        database:
+          host: consumption-db.example.com
+          name: tower
+          username: consumption
+          password: whatever
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should accept a consumption database named like Platform's on another port of the same host
+    set:
+      platformDatabase:
+        host: db.example.com
+        port: 3306
+        name: tower
+        password: "whatever"
+      redis:
+        host: "whatever"
+      platform:
+        licenseString: "whatever"
+      consumption-service:
+        enabled: true
+        database:
+          host: db.example.com
+          port: 3307
+          name: tower
+          username: consumption
+          password: whatever
+    asserts:
+      - notFailedTemplate: {}

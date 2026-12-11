@@ -1,0 +1,300 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+#
+# Copyright (c) 2026 Seqera Labs
+# All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# How the parent chart wires the consumption-service subchart into Platform and the agent backend.
+suite: test consumption service wiring (parent defaults)
+templates:
+  - configmap.yaml
+  - deployment-backend.yaml
+  - secret.yaml
+  - charts/consumption-service/templates/configmap.yaml
+  - charts/consumption-service/templates/service.yaml
+  - charts/agent-backend/templates/configmap.yaml
+  - charts/agent-backend/templates/deployment.yaml
+  - charts/agent-backend/templates/secret.yaml
+chart:
+  version: 9.8.7
+  appVersion: 1.2.3-asdf
+set:
+  platform:
+    oidcPrivateKeyBase64: "LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlCb3dJQkFBS0JBUUVBMQ=="
+  consumption-service:
+    enabled: true
+    database:
+      host: mysql.example.com
+      username: consumption
+      password: s3cret
+  agent-backend:
+    inference:
+      provider: bedrock
+    database:
+      host: mysql.example.com
+      name: agent_backend
+      username: agent_backend
+      password: s3cret
+    tokenEncryptionKey: test-token-encryption-key
+tests:
+  - it: should add the consumption-service environment to the backend
+    template: configmap.yaml
+    documentSelector:
+      path: metadata.name
+      value: release-name-platform-backend
+    asserts:
+      - equal:
+          path: data.MICRONAUT_ENVIRONMENTS
+          value: prod,redis,ha,oauth-client,wave,groundswell,consumption-service
+
+  - it: should add the consumption-service environment to cron
+    template: configmap.yaml
+    documentSelector:
+      path: metadata.name
+      value: release-name-platform-cron
+    asserts:
+      - equal:
+          path: data.MICRONAUT_ENVIRONMENTS
+          value: prod,redis,cron,wave,consumption-service
+
+  - it: should leave both environments alone without the consumption service
+    template: configmap.yaml
+    set:
+      consumption-service:
+        enabled: false
+    documentSelector:
+      path: metadata.name
+      value: release-name-platform-backend
+    asserts:
+      - equal:
+          path: data.MICRONAUT_ENVIRONMENTS
+          value: prod,redis,ha,oauth-client,wave,groundswell
+
+  - it: should point Platform at the consumption service, sign RS256 and enable budgets for all organizations
+    template: configmap.yaml
+    documentSelector:
+      path: metadata.name
+      value: release-name-platform-shared-backend-cron
+    asserts:
+      - isSubset:
+          path: data
+          content:
+            CONSUMPTION_SERVICE_INTERNAL_URL: http://release-name-consumption-service:80
+            TOWER_AUTH_TOKEN_SIGNING_RS256_ENABLED: "true"
+            TOWER_BUDGETS_ALLOWED_ORGANIZATIONS: ""
+
+  - it: should not configure the consumption service in Platform when it is disabled
+    template: configmap.yaml
+    set:
+      consumption-service:
+        enabled: false
+    documentSelector:
+      path: metadata.name
+      value: release-name-platform-shared-backend-cron
+    asserts:
+      - notExists:
+          path: data.CONSUMPTION_SERVICE_INTERNAL_URL
+      - notExists:
+          path: data.TOWER_AUTH_TOKEN_SIGNING_RS256_ENABLED
+      - notExists:
+          path: data.TOWER_BUDGETS_ALLOWED_ORGANIZATIONS
+
+  - it: should name the same Service the consumption-service subchart creates
+    template: charts/consumption-service/templates/service.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: release-name-consumption-service
+      - equal:
+          path: spec.ports[0].port
+          value: 80
+
+  - it: should follow a custom consumption service port
+    template: configmap.yaml
+    set:
+      consumption-service:
+        service:
+          http:
+            port: 8080
+    documentSelector:
+      path: metadata.name
+      value: release-name-platform-shared-backend-cron
+    asserts:
+      - equal:
+          path: data.CONSUMPTION_SERVICE_INTERNAL_URL
+          value: http://release-name-consumption-service:8080
+
+  - it: should pass the Seqera AI backend client secret to the Platform backend
+    template: deployment-backend.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS
+            valueFrom:
+              secretKeyRef:
+                name: release-name-platform-backend
+                key: TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS
+
+  - it: should read the Seqera AI backend client secret from an existing Secret
+    template: deployment-backend.yaml
+    set:
+      platform:
+        seqeraAiBackendClientSecretSecretName: ai-client
+        seqeraAiBackendClientSecretSecretKey: secret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS
+            valueFrom:
+              secretKeyRef:
+                name: ai-client
+                key: secret
+
+  - it: should not pass the Seqera AI backend client secret without the consumption service
+    template: deployment-backend.yaml
+    set:
+      consumption-service:
+        enabled: false
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS
+          any: true
+
+  - it: should let the consumption service verify tokens against the Platform backend
+    template: charts/consumption-service/templates/configmap.yaml
+    asserts:
+      - isSubset:
+          path: data
+          content:
+            PLATFORM_JWKS_URL: http://release-name-platform-backend:8080/.well-known/jwks.json
+            PLATFORM_JWT_ISSUERS: https://example.com/api
+
+  - it: should keep the agent backend off consumption by default
+    template: charts/agent-backend/templates/configmap.yaml
+    asserts:
+      - equal:
+          path: data.CONSUMPTION_ENABLED
+          value: "false"
+
+  - it: should point the agent backend at the URL Platform renders for the consumption service
+    template: charts/agent-backend/templates/deployment.yaml
+    set:
+      agent-backend:
+        consumption:
+          enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONSUMPTION_API_URL
+            valueFrom:
+              configMapKeyRef:
+                name: release-name-platform-shared-backend-cron
+                key: CONSUMPTION_SERVICE_INTERNAL_URL
+
+  - it: should turn consumption on in the agent backend without a URL of its own
+    template: charts/agent-backend/templates/configmap.yaml
+    set:
+      agent-backend:
+        consumption:
+          enabled: true
+    asserts:
+      - equal:
+          path: data.CONSUMPTION_ENABLED
+          value: "true"
+      - notExists:
+          path: data.CONSUMPTION_API_URL
+
+  - it: should give the agent backend the client secret Platform generates
+    template: charts/agent-backend/templates/deployment.yaml
+    set:
+      agent-backend:
+        consumption:
+          enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONSUMPTION_CLIENT_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: release-name-platform-backend
+                key: CONSUMPTION_CLIENT_SECRET
+
+  # common.names.fullname collapses a release name that already contains the chart name, so check
+  # the agent backend still finds both the Service and the Secret
+  - it: should point the agent backend at the collapsed Platform ConfigMap name when the release contains it
+    template: charts/agent-backend/templates/deployment.yaml
+    release:
+      name: seqera-platform
+    set:
+      agent-backend:
+        consumption:
+          enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONSUMPTION_API_URL
+            valueFrom:
+              configMapKeyRef:
+                name: seqera-platform-shared-backend-cron
+                key: CONSUMPTION_SERVICE_INTERNAL_URL
+
+  - it: should name the Platform ConfigMap holding the URL after the collapsed release name
+    template: configmap.yaml
+    documentSelector:
+      path: metadata.name
+      value: seqera-platform-shared-backend-cron
+    release:
+      name: seqera-platform
+    set:
+      consumption-service:
+        enabled: true
+    asserts:
+      - exists:
+          path: data.CONSUMPTION_SERVICE_INTERNAL_URL
+
+  - it: should name the consumption service Service after the collapsed release name
+    template: charts/consumption-service/templates/service.yaml
+    release:
+      name: seqera-consumption-service
+    asserts:
+      - equal:
+          path: metadata.name
+          value: seqera-consumption-service
+
+  - it: should give the agent backend the collapsed platform Secret name when the release contains it
+    template: charts/agent-backend/templates/deployment.yaml
+    release:
+      name: seqera-platform
+    set:
+      agent-backend:
+        consumption:
+          enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONSUMPTION_CLIENT_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: seqera-platform-backend
+                key: CONSUMPTION_CLIENT_SECRET

@@ -472,6 +472,19 @@ tests:
       path: data.TOWER_OIDC_PEM_PATH
       value: /data/certs/oidc.pem
 
+- it: should read the OIDC key from the file named after its key in an existing Secret
+  documentSelector:
+    path: metadata.name
+    value: release-name-platform-shared-backend-cron
+  set:
+    platform:
+      oidcPrivateKeySecretName: my-oidc
+      oidcPrivateKeySecretKey: private.pem
+  asserts:
+  - equal:
+      path: data.TOWER_OIDC_PEM_PATH
+      value: /data/certs/private.pem
+
 - it: should not render TOWER_OIDC_PEM_PATH in the backend-only configmap
   documentSelector:
     path: metadata.name

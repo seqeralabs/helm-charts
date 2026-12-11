@@ -1,0 +1,128 @@
+should render the default Deployment:
+  1: |
+    selector:
+      matchLabels:
+        app.kubernetes.io/component: consumption-service
+        app.kubernetes.io/instance: RELEASE-NAME
+        app.kubernetes.io/name: consumption-service
+    template:
+      metadata:
+        annotations:
+          checksum/configmap: 948647dd23ab4de9fd3803e0512a5c252771994334422d0ca30b7f20b7fd1e24
+          checksum/secret: b122a90065d1ecc93961a1ce6b24dd1ecf67fce63d7275cd774da7706e8559ed
+        labels:
+          app.kubernetes.io/component: consumption-service
+          app.kubernetes.io/instance: RELEASE-NAME
+          app.kubernetes.io/managed-by: Helm
+          app.kubernetes.io/name: consumption-service
+          app.kubernetes.io/version: v9.9.9
+          helm.sh/chart: consumption-service-1.2.3
+      spec:
+        containers:
+          - env:
+              - name: CONSUMPTION_DB_PASSWORD
+                valueFrom:
+                  secretKeyRef:
+                    key: CONSUMPTION_DB_PASSWORD
+                    name: release-name-consumption-service
+            envFrom:
+              - configMapRef:
+                  name: release-name-consumption-service
+            image: enterprise/consumption-service/server:v9.9.9
+            imagePullPolicy: IfNotPresent
+            livenessProbe:
+              failureThreshold: 10
+              httpGet:
+                path: /health
+                port: 8085
+              initialDelaySeconds: 5
+              periodSeconds: 10
+              successThreshold: 1
+              timeoutSeconds: 3
+            name: consumption-service
+            ports:
+              - containerPort: 8085
+                name: http
+            readinessProbe:
+              failureThreshold: 5
+              httpGet:
+                path: /health
+                port: 8085
+              initialDelaySeconds: 5
+              periodSeconds: 5
+              successThreshold: 1
+              timeoutSeconds: 3
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+              runAsNonRoot: true
+              runAsUser: 101
+        initContainers:
+          - command:
+              - sh
+              - -c
+              - |
+                echo "$(date): starting check for db $DB_HOST:$DB_PORT"
+                until mysql -h "$DB_HOST" -P "$DB_PORT" -D "$DB_NAME" -u"$DB_USERNAME" -p"$DB_PASSWORD" $MYSQL_EXTRA_ARGS -e "SELECT VERSION()"; do
+                  echo "$(date): see you in $SLEEP_PERIOD_SECONDS seconds"
+                  sleep $SLEEP_PERIOD_SECONDS
+                done
+                echo "$(date): db server ready"
+            env:
+              - name: SLEEP_PERIOD_SECONDS
+                value: "5"
+              - name: DB_HOST
+                value: mysql.example.com
+              - name: DB_PORT
+                value: "3306"
+              - name: DB_NAME
+                value: consumption
+              - name: DB_USERNAME
+                value: consumption_user
+              - name: DB_PASSWORD
+                valueFrom:
+                  secretKeyRef:
+                    key: CONSUMPTION_DB_PASSWORD
+                    name: release-name-consumption-service
+            image: mysql:8.4
+            imagePullPolicy: IfNotPresent
+            name: wait-for-db
+            resources:
+              limits:
+                memory: 100Mi
+              requests:
+                cpu: "0.5"
+                memory: 50Mi
+            securityContext:
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+              runAsNonRoot: true
+              runAsUser: 101
+          - env:
+              - name: CONSUMPTION_DB_PASSWORD
+                valueFrom:
+                  secretKeyRef:
+                    key: CONSUMPTION_DB_PASSWORD
+                    name: release-name-consumption-service
+            envFrom:
+              - configMapRef:
+                  name: release-name-consumption-service
+            image: enterprise/consumption-service/migrate-db:v9.9.9
+            imagePullPolicy: IfNotPresent
+            name: migrate-db
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+              runAsNonRoot: true
+              runAsUser: 101
+        securityContext:
+          fsGroup: 101
+        serviceAccountName: release-name-consumption-service-sa
