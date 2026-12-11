@@ -3,6 +3,51 @@ entries:
   agent-backend:
   - annotations:
       artifacthub.io/changes: |-
+        - kind: added
+          description: '`consumption` values to send Seqera AI usage records, metering events and budget checks to the consumption service: `consumption.enabled`, its URL at `consumption.apiUrl` or in an existing ConfigMap at `consumption.apiUrlConfigMapName` / `consumption.apiUrlConfigMapKey`, and the `seqera_ai_backend` client secret at `consumption.clientSecret` or `consumption.existingSecretName` / `consumption.existingSecretKey`. When deployed through the parent `platform` chart, the URL is read from the Platform ConfigMap that holds the consumption service''s, and the secret from the one Platform generates. The URL and the secret go to the migrations init container too, since the migrations load the same settings, which refuse consumption without them.'
+        - kind: added
+          description: '`platform.jwksUrl` and `platform.issuers`, rendered as `PLATFORM_JWKS_URL` and `PLATFORM_JWT_ISSUERS`, so the agent backend accepts the service token Platform signs for it. Platform''s telemetry uses it to read each organization''s AI usage report. They default to Platform''s in-cluster JWKS endpoint and public issuer; leave both empty to refuse the token. Needs an agent backend that reads them (seqeralabs/portal#1826) and Platform signing with RS256.'
+        - kind: changed
+          description: 'Updated `appVersion` to `2.11.0`, the first agent backend that can send usage to the consumption service.'
+        - kind: changed
+          description: '`CONSUMPTION_ENABLED` is now always set, to `false` unless `consumption.enabled` is true. The agent backend refuses to start with consumption on and no URL or client secret, so the chart states the setting instead of leaving it to the image default.'
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/links: |
+        - name: Seqera Docs
+          url: https://docs.seqera.io
+        - name: Helm charts repository
+          url: https://github.com/seqeralabs/helm-charts/
+      artifacthub.io/signKey: |
+        fingerprint: F69F12932C6F3E0EED47964BCE031B0C243F50E0
+        url: https://keybase.io/seqeradevops/pgp_keys.asc
+    apiVersion: v2
+    appVersion: 2.11.0
+    created: "2026-12-11T12:03:05.326571585Z"
+    dependencies:
+    - name: common
+      repository: oci://registry-1.docker.io/bitnamicharts
+      tags:
+      - bitnami-common
+      version: 2.x.x
+    - name: seqera-common
+      repository: file://../../../seqera-common
+      tags:
+      - seqera-common
+      version: 3.x.x
+    description: Backend service for Seqera CLI AI capabilities
+    digest: 5c11be87a935fd59ac63d2970f9a255ee50a2d0834a32af478303eb9ce635a6c
+    icon: https://raw.githubusercontent.com/seqeralabs/helm-charts/master/media/seqera-icon-light.svg
+    maintainers:
+    - email: devops@seqera.io
+      name: Seqera Labs
+      url: https://seqera.io
+    name: agent-backend
+    type: application
+    urls:
+    - https://github.com/seqeralabs/helm-charts/releases/download/agent-backend-1.8.0/agent-backend-1.8.0.tgz
+    version: 1.8.0
+  - annotations:
+      artifacthub.io/changes: |-
         - kind: changed
           description: 'Updated `appVersion` to `2.5.0`.'
       artifacthub.io/license: Apache-2.0
@@ -644,6 +689,50 @@ entries:
     urls:
     - https://github.com/seqeralabs/helm-charts/releases/download/agent-backend-0.4.7/agent-backend-0.4.7.tgz
     version: 0.4.7
+  consumption-service:
+  - annotations:
+      artifacthub.io/changes: |-
+        - kind: added
+          description: 'Initial release of the `consumption-service` chart, deploying the Seqera consumption service (`appVersion` `v1.1.0`) against an external MySQL 8.0.24+ or MariaDB 10.11+ database, as Seqera Platform supports. `database.dialect` (`mysql` or `mariadb`) picks the JDBC URL scheme and the Micronaut environment. The database at `database.name` must exist beforehand, separate from Platform''s; it is also the schema the service qualifies its SQL with. A wait-for-MySQL init container, then a `migrate-db` init container, which applies the database migrations, run before the service starts. `migrate-db` gets the same `extraEnvVars`, `extraEnvVarsCMs` and `extraEnvVarsSecrets` as the service, so a database override migrates where the service runs. `database.connectionOptions` adds options to the JDBC URL, such as TLS settings.'
+        - kind: added
+          description: 'The service verifies Platform''s tokens against Platform''s JWKS endpoint (`platform.jwksUrl`) and accepts only Platform''s issuer (`platform.issuers`), both derived from the `global` values by default.'
+        - kind: added
+          description: 'Metronome billing is not configured. Usage is still recorded and budgets work, but the metering service still tries Metronome: each Seqera AI usage record logs an error for the organization''s missing Metronome customer, and the call still succeeds.'
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/links: |
+        - name: Seqera Docs
+          url: https://docs.seqera.io
+        - name: Helm charts repository
+          url: https://github.com/seqeralabs/helm-charts/
+      artifacthub.io/signKey: |
+        fingerprint: F69F12932C6F3E0EED47964BCE031B0C243F50E0
+        url: https://keybase.io/seqeradevops/pgp_keys.asc
+    apiVersion: v2
+    appVersion: v1.1.0
+    created: "2026-12-11T12:03:05.644300754Z"
+    dependencies:
+    - name: common
+      repository: oci://registry-1.docker.io/bitnamicharts
+      tags:
+      - bitnami-common
+      version: 2.x.x
+    - name: seqera-common
+      repository: file://../../../seqera-common
+      tags:
+      - seqera-common
+      version: 3.x.x
+    description: Consumption service for Seqera Platform budgets and Seqera AI usage
+    digest: ad81882477516cdf2f0e0800872c262aa2f20c8ce57e058fc5f547dbae157f8d
+    icon: https://raw.githubusercontent.com/seqeralabs/helm-charts/master/media/seqera-icon-light.svg
+    maintainers:
+    - email: devops@seqera.io
+      name: Seqera Labs
+      url: https://seqera.io
+    name: consumption-service
+    type: application
+    urls:
+    - https://github.com/seqeralabs/helm-charts/releases/download/consumption-service-1.0.0/consumption-service-1.0.0.tgz
+    version: 1.0.0
   mcp:
   - annotations:
       artifacthub.io/changes: |-
@@ -1487,6 +1576,94 @@ entries:
     - https://github.com/seqeralabs/helm-charts/releases/download/pipeline-optimization-2.0.3/pipeline-optimization-2.0.3.tgz
     version: 2.0.3
   platform:
+  - annotations:
+      artifacthub.io/changes: |-
+        - kind: added
+          description: '`consumption-service` subchart (`1.0.0`, `appVersion` `v1.1.0`), off by default. It deploys the consumption service, which records usage and enforces budgets, against a MySQL or MariaDB database of its own, which can be on Platform''s database server. The install refuses a `consumption-service.database` that names Platform''s own database. Enabling it with `consumption-service.enabled` also configures Platform to use it: the `consumption-service` Micronaut environment on the backend and cron, `CONSUMPTION_SERVICE_INTERNAL_URL`, RS256 token signing (`TOWER_AUTH_TOKEN_SIGNING_RS256_ENABLED`) and budgets for every organization (`TOWER_BUDGETS_ALLOWED_ORGANIZATIONS`). Requires a Platform release that supports the `consumption-service` environment.'
+        - kind: added
+          description: '`platform.seqeraAiBackendClientSecret`, `platform.seqeraAiBackendClientSecretSecretName` and `platform.seqeraAiBackendClientSecretSecretKey` for the `seqera_ai_backend` OAuth client secret (`TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS`). The chart generates it in the backend Secret when the consumption service is enabled and none is provided. The string value may hold several comma-separated secrets, for a rotation: Platform accepts all of them, and the chart stores the first under `CONSUMPTION_CLIENT_SECRET` for the agent backend, which presents a single one. The agent backend reads it only at start, so a rotation restarts it by hand after changing the first secret; the install notes print the commands while several secrets are set. With an existing Secret, the chart refuses to install until `agent-backend.consumption.existingSecretName` points elsewhere than the chart''s backend Secret.'
+        - kind: added
+          description: '`agent-backend.consumption.*` defaults that point the agent backend at the `consumption-service` subchart and the generated client secret. The URL is read from Platform''s `<release>-platform-shared-backend-cron` ConfigMap (`CONSUMPTION_SERVICE_INTERNAL_URL`), so Platform and the agent backend follow the same `consumption-service` name and port overrides. Set `agent-backend.consumption.enabled` to use them; the chart refuses it without `consumption-service.enabled`.'
+        - kind: added
+          description: '`agent-backend.platform.jwksUrl` and `agent-backend.platform.issuers` (agent-backend subchart `1.8.0`): the agent backend trusts the service token Platform signs for it, which Platform''s telemetry uses to read each organization''s AI usage. They default to Platform''s in-cluster JWKS endpoint and public issuer, as the consumption service''s do. Only used when Platform signs with RS256 (`consumption-service.enabled`) and the agent backend image supports it. With the agent backend on and the consumption service off, the install notes say Seqera AI usage isn''t reported.'
+        - kind: changed
+          description: 'Bump agent-backend subchart to `1.8.0`, which updates its `appVersion` to `2.11.0` and always sets `CONSUMPTION_ENABLED` (`false` unless `agent-backend.consumption.enabled`).'
+        - kind: changed
+          description: 'The generated OIDC private key (`oidc.pem`) is now kept across upgrades, read from the chart''s backend Secret, instead of being regenerated on every render. A new key invalidates the tokens Platform signed with the old one, which with RS256 token signing includes every session and service token. As before, renders that can''t read the cluster (Kustomize, Argo CD, `helm template`) still generate a new key, so set `platform.oidcPrivateKeyBase64` or `platform.oidcPrivateKeySecretName` there; the release notes say so when the consumption service is enabled without either.'
+        - kind: fixed
+          description: '`platform.oidcPrivateKeySecretKey` is now honoured: `TOWER_OIDC_PEM_PATH` names the file of that key in the mounted Secret. It was fixed to `oidc.pem`, so an existing Secret storing the key under another name left Platform without its keypair, which stops backend and cron once RS256 signing is on.'
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/links: |
+        - name: Seqera Docs
+          url: https://docs.seqera.io
+        - name: Helm charts repository
+          url: https://github.com/seqeralabs/helm-charts/
+      artifacthub.io/signKey: |
+        fingerprint: F69F12932C6F3E0EED47964BCE031B0C243F50E0
+        url: https://keybase.io/seqeradevops/pgp_keys.asc
+    apiVersion: v2
+    appVersion: v26.2.3
+    created: "2026-12-11T12:03:05.965588943Z"
+    dependencies:
+    - name: common
+      repository: oci://registry-1.docker.io/bitnamicharts
+      tags:
+      - bitnami-common
+      version: 2.x.x
+    - name: seqera-common
+      repository: file://../seqera-common
+      tags:
+      - seqera-common
+      version: 3.x.x
+    - condition: pipeline-optimization.enabled
+      name: pipeline-optimization
+      repository: file://charts/pipeline-optimization
+      tags:
+      - pipeline-optimization
+      version: 2.x.x
+    - condition: studios.enabled
+      name: studios
+      repository: file://charts/studios
+      tags:
+      - studios
+      version: 1.x.x
+    - condition: wave.enabled
+      name: wave
+      repository: file://charts/wave
+      tags:
+      - wave
+      version: 0.6.x
+    - condition: mcp.enabled
+      name: mcp
+      repository: file://charts/mcp
+      tags:
+      - mcp
+      version: 1.x.x
+    - condition: agent-backend.enabled
+      name: agent-backend
+      repository: file://charts/agent-backend
+      tags:
+      - agent-backend
+      version: 1.x.x
+    - condition: consumption-service.enabled
+      name: consumption-service
+      repository: file://charts/consumption-service
+      tags:
+      - consumption-service
+      version: 1.x.x
+    description: A Helm chart to deploy Seqera Platform (also referred to as Tower)
+      on Kubernetes.
+    digest: 5fb7fbd762b96c2dc33e141d6f5e1d4673fba4ee59432146fbc8ab8de171684b
+    icon: https://raw.githubusercontent.com/seqeralabs/helm-charts/master/media/seqera-icon-light.svg
+    maintainers:
+    - email: devops@seqera.io
+      name: Seqera Labs
+      url: https://seqera.io
+    name: platform
+    type: application
+    urls:
+    - https://github.com/seqeralabs/helm-charts/releases/download/platform-1.1.0/platform-1.1.0.tgz
+    version: 1.1.0
   - annotations:
       artifacthub.io/changes: |-
         - kind: changed
@@ -5617,4 +5794,4 @@ entries:
     urls:
     - https://github.com/seqeralabs/helm-charts/releases/download/wave-0.1.0/wave-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-20T14:54:03.065841427Z"
+generated: "2026-12-11T12:03:05.965984611Z"
