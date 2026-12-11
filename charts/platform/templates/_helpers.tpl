@@ -91,6 +91,10 @@ Build the backend micronaut envs list: add envs if features are requested in oth
   {{- if (index .Values "consumption-service" "enabled") -}}
 {{- $list = append $list "consumption-service" -}}
   {{- end -}}
+  {{- /* Add sched to the list of microenvs if sched is enabled. */}}
+  {{- if .Values.sched.enabled -}}
+{{- $list = append $list "sched" -}}
+  {{- end -}}
 {{- uniq $list | join "," | quote -}}
 {{- end -}}
 
@@ -109,6 +113,10 @@ Build the cron micronaut envs list: add envs if features are requested in other 
   {{- /* Add consumption-service to the list of microenvs if the consumption service is enabled. */}}
   {{- if (index .Values "consumption-service" "enabled") -}}
 {{- $list = append $list "consumption-service" -}}
+  {{- end -}}
+  {{- /* Add sched to the list of microenvs if sched is enabled. */}}
+  {{- if .Values.sched.enabled -}}
+{{- $list = append $list "sched" -}}
   {{- end -}}
 {{- uniq $list | join "," | quote -}}
 {{- end -}}
@@ -352,6 +360,13 @@ Return the URL Platform reaches the consumption-service subchart at.
   (include "common.names.dependency.fullname" (dict "chartName" "consumption-service" "chartValues" $consumptionService "context" $) | lower)
   (tpl ($consumptionService.service.http.port | toString) .)
   -}}
+{{- end -}}
+
+{{/*
+Return Platform's URL for the sched subchart: Platform, task VMs and the head job all call it.
+*/}}
+{{- define "platform.sched.url" -}}
+  {{- printf "https://%s" (tpl .Values.global.schedDomain .) -}}
 {{- end -}}
 
 {{/*

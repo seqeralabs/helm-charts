@@ -5,6 +5,26 @@ All notable changes to this chart will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-11
+
+### Added
+
+- `sched` subchart (`1.0.0`, `appVersion` `v0.138.0`), off by default and a preview: Seqera doesn't
+  publish the sched image for self-hosted installs yet, and the `sched` values may still change in
+  a minor release. It deploys sched, the scheduler behind Seqera Intelligent Compute, against an
+  external PostgreSQL database and Redis instance and a bucket or container for its availability
+  history (`sched.lake.*`), with an Ingress for the new `global.schedDomain` (default
+  `sched.<platformExternalDomain>`). Enabling it with `sched.enabled` also configures Platform to
+  use it: the `sched` Micronaut environment on the backend and cron, `SCHED_SERVER_URL`, RS256
+  token signing (`TOWER_AUTH_TOKEN_SIGNING_RS256_ENABLED`) and Intelligent Compute for every
+  workspace (`TOWER_SEQERA_SCHEDULER_ENABLED_WORKSPACES`). Requires a Platform release that keeps a
+  token's audience when it refreshes it, which no 26.2.x release does: without one, Intelligent
+  Compute runs lose access to sched after an hour.
+- The OIDC key warning in the install notes also covers `sched.enabled`, and the notes warn when
+  sched's signing key is generated, since renders without cluster access regenerate it. The hint
+  that Platform's telemetry doesn't report Seqera AI usage no longer shows with `sched.enabled`,
+  which turns RS256 on too.
+
 ## [1.1.0] - 2026-11-27
 
 ### Added

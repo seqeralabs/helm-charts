@@ -1,0 +1,68 @@
+{{/*
+ Copyright (c) 2026 Seqera Labs
+ All rights reserved.
+
+ SPDX-License-Identifier: Apache-2.0
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+*/}}
+
+{{- $commonLabels := include "common.labels.standard" (dict "customLabels" .Values.commonLabels "context" $) | fromYaml -}}
+{{- $mergedlabels := include "common.tplvalues.merge" (dict "values" (list .Values.configMapLabels $commonLabels) "context" .) -}}
+{{- $labels := include "common.tplvalues.render" (dict "value" $mergedlabels "context" $) -}}
+{{- $mergedAnnotations := include "common.tplvalues.merge" (dict "values" (list .Values.configMapAnnotations .Values.commonAnnotations) "context" .) -}}
+{{- $annotations := include "common.tplvalues.render" (dict "value" $mergedAnnotations "context" $) -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "common.names.fullname" . }}
+  namespace: {{ include "common.names.namespace" . | quote }}
+  labels: {{- $labels | nindent 4 }}
+  annotations: {{- $annotations | nindent 4 }}
+data:
+  MICRONAUT_ENVIRONMENTS: {{ include "sched.micronautEnvs" . }}
+  MICRONAUT_SERVER_PORT: {{ .Values.service.http.targetPort | quote }}
+  SCHED_SERVER_URL: {{ include "sched.serverUrl" . | quote }}
+
+  SCHED_DB_URI: {{ include "sched.database.uri" . | quote }}
+  SCHED_DB_USERNAME: {{ tpl .Values.database.username . | quote }}
+  SCHED_DB_SCHEMA: {{ tpl .Values.database.schema . | quote }}
+  REDIS_URI: {{ include "sched.redis.uri" . | quote }}
+
+  SCHED_PLATFORM_URL: {{ tpl .Values.platform.url . | quote }}
+  MICRONAUT_SECURITY_TOKEN_JWT_SIGNATURES_JWKS_PLATFORM_URL: {{ tpl .Values.platform.jwksUrl . | quote }}
+  SCHED_SECURITY_BLOCK_LOCALHOST: {{ not .Values.platform.allowPrivateUrl | toString | quote }}
+
+  SCHED_LAKE_ENABLED: {{ .Values.lake.enabled | toString | quote }}
+{{- if .Values.lake.enabled }}
+  SCHED_LAKE_DATA_PATH: {{ tpl .Values.lake.dataPath . | quote }}
+{{- with .Values.lake.region }}
+  SCHED_LAKE_REGION: {{ . | quote }}
+{{- end }}
+{{- with .Values.lake.azureAccountName }}
+  SCHED_LAKE_AZURE_ACCOUNT_NAME: {{ . | quote }}
+{{- end }}
+{{- end }}
+{{- with .Values.cloudinfoEndpoint }}
+  SCHED_SCHEDULING_CLOUDINFO_ENDPOINT: {{ tpl . $ | quote }}
+{{- end }}
+{{- with .Values.vmAgentCdnBaseUrl }}
+  SCHED_VM_AGENT_CDN_BASE_URL: {{ tpl . $ | quote }}
+{{- end }}
+  # Off the Service port: sched answers its management endpoints without authentication
+  ENDPOINTS_ALL_PORT: {{ .Values.management.port | toString | quote }}
+{{- if not .Values.metrics.enabled }}
+  # Micronaut adds the k8s environment in a cluster, which serves both without authentication
+  ENDPOINTS_PROMETHEUS_ENABLED: "false"
+  ENDPOINTS_METRICS_ENABLED: "false"
+{{- end }}

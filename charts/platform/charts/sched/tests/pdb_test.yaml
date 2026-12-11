@@ -1,0 +1,112 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+#
+# Copyright (c) 2026 Seqera Labs
+# All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: test sched pdb
+templates:
+  - pdb.yaml
+chart:
+  version: 1.2.3
+  appVersion: "v0.134.0"
+tests:
+  - it: should render a PodDisruptionBudget by default
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: PodDisruptionBudget
+      - isAPIVersion:
+          of: policy/v1
+      - matchSnapshot: {}
+
+  # The selector must match the Deployment's pod selector (see deployment_test.yaml)
+  - it: should let one sched pod be unavailable at a time
+    asserts:
+      - equal:
+          path: spec
+          value:
+            maxUnavailable: 1
+            selector:
+              matchLabels:
+                app.kubernetes.io/component: sched
+                app.kubernetes.io/instance: RELEASE-NAME
+                app.kubernetes.io/name: sched
+
+  - it: should NOT render when pdb.create is false
+    set:
+      pdb.create: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should use a custom maxUnavailable count
+    set:
+      pdb.maxUnavailable: 0
+    asserts:
+      - equal:
+          path: spec.maxUnavailable
+          value: 0
+
+  - it: should accept maxUnavailable as a percentage
+    set:
+      pdb.maxUnavailable: 50%
+    asserts:
+      - equal:
+          path: spec.maxUnavailable
+          value: 50%
+
+  - it: should keep pod and common labels out of the selector
+    set:
+      podLabels:
+        custom-pod-label: custom-value
+      commonLabels:
+        custom-label: custom-value
+    asserts:
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/component: sched
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/name: sched
+
+  - it: should apply common labels and annotations
+    set:
+      commonLabels:
+        custom-label: custom-value
+      commonAnnotations:
+        custom-annotation: '{{ .Release.Name }}'
+    asserts:
+      - equal:
+          path: metadata.labels
+          value:
+            app.kubernetes.io/component: sched
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/managed-by: Helm
+            app.kubernetes.io/name: sched
+            app.kubernetes.io/version: v0.134.0
+            helm.sh/chart: sched-1.2.3
+            custom-label: custom-value
+      - equal:
+          path: metadata.annotations
+          value:
+            custom-annotation: RELEASE-NAME
+
+  - it: should not render annotations without commonAnnotations
+    asserts:
+      - notExists:
+          path: metadata.annotations

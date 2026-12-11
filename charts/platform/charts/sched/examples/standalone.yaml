@@ -1,0 +1,52 @@
+# sched - Standalone Deployment Example
+#
+# Use this file when deploying the sched chart independently,
+# without the parent platform chart.
+#
+# Prerequisites:
+# - PostgreSQL database provisioned
+# - Redis provisioned
+# - Seqera Platform reachable from sched, with RS256 token signing on
+#
+# Deploy with:
+#   helm repo add seqera https://seqeralabs.github.io/helm-charts
+#   helm show values seqera/sched > values.yaml  # pull full defaults to customise
+
+global:
+  platformExternalDomain: platform.example.com
+
+  # schedDomain: sched.platform.example.com  # default: sched.<platformExternalDomain>
+
+  # Where sched fetches Platform's token signing keys, inside the cluster
+  platformServiceAddress: platform-backend
+  platformServicePort: 8080
+
+database:
+  host: postgres.example.com
+  # port: 5432  # default
+  name: sched
+  username: sched
+  existingSecretName: sched-db-credentials
+  existingSecretKey: password
+
+redis:
+  host: redis.example.com
+  # port: 6379  # default
+  # database: 1  # optional: set if sharing a Redis instance with other services
+  existingSecretName: sched-redis-credentials
+  existingSecretKey: password
+
+# Availability history; sched's service account needs read, write, list and delete on the bucket
+lake:
+  dataPath: s3://my-sched-lake/
+  region: eu-west-1
+  # enabled: false  # for an install with no bucket or container
+
+serviceAccount:
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/sched-lake
+
+# Signs the VM agent tokens: set it so a render without cluster access does not replace it
+jwt:
+  existingSecretName: sched-jwt
+  existingSecretKey: secret
