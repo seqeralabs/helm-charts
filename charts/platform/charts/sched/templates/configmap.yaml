@@ -46,15 +46,12 @@ data:
   SCHED_LAKE_ENABLED: {{ .Values.lake.enabled | toString | quote }}
 {{- if .Values.lake.enabled }}
   SCHED_LAKE_DATA_PATH: {{ tpl .Values.lake.dataPath . | quote }}
-{{- with .Values.lake.region }}
+  {{- with .Values.lake.region }}
   SCHED_LAKE_REGION: {{ . | quote }}
-{{- end }}
-{{- with .Values.lake.azureAccountName }}
+  {{- end }}
+  {{- with .Values.lake.azureAccountName }}
   SCHED_LAKE_AZURE_ACCOUNT_NAME: {{ . | quote }}
-{{- end }}
-{{- end }}
-{{- with .Values.cloudinfoEndpoint }}
-  SCHED_SCHEDULING_CLOUDINFO_ENDPOINT: {{ tpl . $ | quote }}
+  {{- end }}
 {{- end }}
 {{- with .Values.vmAgentCdnBaseUrl }}
   SCHED_VM_AGENT_CDN_BASE_URL: {{ tpl . $ | quote }}

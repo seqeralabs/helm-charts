@@ -246,15 +246,12 @@ tests:
       - notExists:
           path: data.SCHED_VM_AGENT_CDN_BASE_URL
 
-  - it: should set the CloudInfo endpoint, evaluated as a template
+  - it: should not offer a CloudInfo endpoint, since Seqera doesn't ship CloudInfo to self-host
     set:
       cloudinfoEndpoint: 'http://{{ .Release.Name }}-cloudinfo:8080'
     asserts:
-      - equal:
-          path: data.SCHED_SCHEDULING_CLOUDINFO_ENDPOINT
-          value: "http://RELEASE-NAME-cloudinfo:8080"
       - notExists:
-          path: data.SCHED_VM_AGENT_CDN_BASE_URL
+          path: data.SCHED_SCHEDULING_CLOUDINFO_ENDPOINT
 
   - it: should set the VM agent CDN base URL, evaluated as a template
     set:

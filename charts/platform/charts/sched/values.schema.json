@@ -14,12 +14,6 @@
       "title": "args",
       "type": "array"
     },
-    "cloudinfoEndpoint": {
-      "default": "",
-      "description": "URL of the CloudInfo service, which sched reads cloud instance types and prices from. When\nempty, sched uses `https://cloudinfo.seqera.io`. Evaluated as a template",
-      "title": "cloudinfoEndpoint",
-      "type": "string"
-    },
     "command": {
       "description": "Override default container command (useful when using custom images)",
       "items": {
@@ -1823,7 +1817,6 @@
     "micronautEnvironments",
     "platform",
     "jwt",
-    "cloudinfoEndpoint",
     "vmAgentCdnBaseUrl",
     "lake",
     "metrics",

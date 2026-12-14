@@ -5,6 +5,14 @@ All notable changes to this chart will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-14
+
+### Removed
+
+- `sched.cloudinfoEndpoint`, with the `sched` subchart `1.1.0`: Seqera doesn't ship CloudInfo for
+  customers to host, so the chart no longer offers pointing sched at another one. sched reads
+  instance types and prices from `https://cloudinfo.seqera.io`, like Platform.
+
 ## [1.2.0] - 2026-12-11
 
 ### Added
