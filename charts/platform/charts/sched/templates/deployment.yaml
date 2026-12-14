@@ -54,17 +54,26 @@ spec:
 
     spec:
       serviceAccountName: {{ include "sched.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
 {{- if .Values.podSecurityContext.enabled }}
-      securityContext: {{- omit .Values.podSecurityContext "enabled" | toYaml | nindent 8 }}
+      securityContext: {{- include "common.compatibility.renderSecurityContext" (dict "secContext" .Values.podSecurityContext "context" $) | nindent 8 }}
 {{- end }}
-{{- $extraOptionsTemplateSpec := omit .Values.extraOptionsTemplateSpec "serviceAccountName" "serviceAccount" "securityContext" "initContainers" "containers" "volumes" "imagePullSecrets" "terminationGracePeriodSeconds" }}
+{{- $extraOptionsTemplateSpec := omit .Values.extraOptionsTemplateSpec "serviceAccountName" "serviceAccount" "automountServiceAccountToken" "securityContext" "initContainers" "containers" "volumes" "imagePullSecrets" "terminationGracePeriodSeconds" }}
 {{- if $extraOptionsTemplateSpec }}
       {{- include "seqera.tplvalues.render" (dict "value" $extraOptionsTemplateSpec "context" $) | nindent 6 }}
+{{- end }}
+{{- if and .Values.podAntiAffinityPreset (not (hasKey .Values.extraOptionsTemplateSpec "affinity")) }}
+      affinity:
+        podAntiAffinity: {{- include "common.affinities.pods" (dict "type" .Values.podAntiAffinityPreset "component" "sched" "customLabels" $podLabels "context" $) | nindent 10 }}
 {{- end }}
 
 {{- $waitForPostgres := and .Values.initContainerDependencies.enabled .Values.initContainerDependencies.waitForPostgres.enabled }}
 {{- $waitForRedis := and .Values.initContainerDependencies.enabled .Values.initContainerDependencies.waitForRedis.enabled }}
+{{- $postgresWait := deepCopy .Values.initContainerDependencies.waitForPostgres }}
+{{- $_ := set $postgresWait "securityContext" (include "common.compatibility.renderSecurityContext" (dict "secContext" $postgresWait.securityContext "context" $) | fromYaml) }}
+{{- $redisWait := deepCopy .Values.initContainerDependencies.waitForRedis }}
+{{- $_ = set $redisWait "securityContext" (include "common.compatibility.renderSecurityContext" (dict "secContext" $redisWait.securityContext "context" $) | fromYaml) }}
 {{- if or .Values.initContainers $waitForPostgres $waitForRedis }}
       initContainers:
   {{- with .Values.initContainers }}
@@ -72,10 +81,10 @@ spec:
   {{- end }}
   {{- if .Values.initContainerDependencies.enabled }}
     {{- if .Values.initContainerDependencies.waitForPostgres.enabled }}
-        {{- include "seqera.initContainers.waitForPostgres" (dict "name" "db" "waitValues" .Values.initContainerDependencies.waitForPostgres "connDetails" .Values.database "secretNameTemplate" "sched.database.existingSecret.secretName" "secretKeyTemplate" "sched.database.existingSecret.secretKey" "context" $) | nindent 8 }}
+        {{- include "seqera.initContainers.waitForPostgres" (dict "name" "db" "waitValues" $postgresWait "connDetails" .Values.database "secretNameTemplate" "sched.database.existingSecret.secretName" "secretKeyTemplate" "sched.database.existingSecret.secretKey" "context" $) | nindent 8 }}
     {{- end }}
     {{- if .Values.initContainerDependencies.waitForRedis.enabled }}
-        {{- include "seqera.initContainers.waitForRedis" (dict "name" "redis" "waitValues" .Values.initContainerDependencies.waitForRedis "uriTemplate" "sched.redis.uri" "secretNameTemplate" "sched.redis.existingSecret.secretName" "secretKeyTemplate" "sched.redis.existingSecret.secretKey" "context" $) | nindent 8 }}
+        {{- include "seqera.initContainers.waitForRedis" (dict "name" "redis" "waitValues" $redisWait "uriTemplate" "sched.redis.uri" "secretNameTemplate" "sched.redis.existingSecret.secretName" "secretKeyTemplate" "sched.redis.existingSecret.secretKey" "context" $) | nindent 8 }}
     {{- end }}
   {{- end }}
 {{- end }}
@@ -141,7 +150,7 @@ spec:
             {{- include "seqera.tplvalues.render" (dict "value" . "context" $) | nindent 12 }}
 {{- end }}
 {{- if .Values.containerSecurityContext.enabled }}
-          securityContext: {{- omit .Values.containerSecurityContext "enabled" | toYaml | nindent 12 }}
+          securityContext: {{- include "common.compatibility.renderSecurityContext" (dict "secContext" .Values.containerSecurityContext "context" $) | nindent 12 }}
 {{- end }}
 {{- with .Values.lifecycleHooks }}
           lifecycle: {{- toYaml . | nindent 12 }}

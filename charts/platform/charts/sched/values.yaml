@@ -97,6 +97,17 @@ global:
   #   kubectl create secret docker-registry mycreds --docker-server='cr.example.com' --docker-username='robot$robotnamehere' --docker-password='passwordhere' --dry-run=client -o yaml
   # https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/#create-a-secret-by-providing-credentials-on-the-command-line
 
+  compatibility:
+    openshift:
+      # @schema
+      # enum: [auto, force, disabled]
+      # @schema
+      # -- Drop `runAsUser`, `runAsGroup` and `fsGroup` from the security contexts, so OpenShift's
+      # `restricted-v2` SCC can assign its own: `auto` on OpenShift only, `force` always,
+      # `disabled` never
+      # @section -- Global
+      adaptSecurityContext: auto
+
 # -- Extra Micronaut environments to enable. The chart always adds `auth`, `k8s`, `redis` and
 # `self-hosted`
 # @section -- Application
@@ -170,14 +181,35 @@ lake:
 
 metrics:
   # -- Serve sched's metrics at `/prometheus` and `/metrics` on `management.port`. Scrape them from
-  # the pod: neither the Service nor the Ingress routes that port
-  # @section -- Application
+  # the pod, or with `metrics.serviceMonitor.enabled`: the Ingress never routes that port
+  # @section -- Metrics
   enabled: false
+  serviceMonitor:
+    # -- Create a Prometheus Operator ServiceMonitor that scrapes `/prometheus`, and a headless
+    # Service that exposes only `management.port` for it. Requires `metrics.enabled` and the
+    # ServiceMonitor CRD. With `networkPolicy.enabled`, also admit Prometheus in
+    # `networkPolicy.managementFrom`
+    # @section -- Metrics
+    enabled: false
+    # -- Namespace of the ServiceMonitor. When empty, the release namespace
+    # @section -- Metrics
+    namespace: ""
+    # -- Scrape interval, such as `30s`. When empty, Prometheus's default
+    # @section -- Metrics
+    interval: ""
+    # -- Scrape timeout, such as `10s`. When empty, Prometheus's default
+    # @section -- Metrics
+    scrapeTimeout: ""
+    # -- Extra labels for the ServiceMonitor, such as the one your Prometheus selects them by
+    # @section -- Metrics
+    labels: {}
 
 management:
   # -- Port of sched's management endpoints: health checks, metrics and endpoints that describe its
-  # internals, all served without authentication. Neither the Service nor the Ingress routes it, so
-  # they can't be reached from outside the cluster: the probes call the pod on it directly
+  # internals, all served without authentication. Neither sched's Service nor the Ingress routes it,
+  # so they can't be reached from outside the cluster: the probes call the pod on it directly, and
+  # only the metrics Service of `metrics.serviceMonitor` exposes it. Inside the cluster,
+  # `networkPolicy` limits who can reach it
   # @section -- Application
   port: 7071
 
@@ -313,6 +345,25 @@ service:
   # @section -- Service
   extraOptions: {}
 
+networkPolicy:
+  # -- Create a NetworkPolicy that admits traffic to sched's API (`service.http.targetPort` and the
+  # `service.extraServices` ports) from anywhere, and to `management.port` only from
+  # `networkPolicy.managementFrom`. The kubelet's probes come from the node, which a NetworkPolicy
+  # doesn't block. Takes effect only with a network plugin that enforces NetworkPolicy
+  # @section -- Network Policy
+  enabled: true
+  # -- Peers admitted to `management.port`, as NetworkPolicy `from` entries, such as the namespace
+  # Prometheus runs in. Evaluated as a template
+  # @section -- Network Policy
+  managementFrom: []
+  # managementFrom:
+  #   - namespaceSelector:
+  #       matchLabels:
+  #         kubernetes.io/metadata.name: monitoring
+  # -- Extra NetworkPolicy ingress rules. Evaluated as a template
+  # @section -- Network Policy
+  extraIngress: []
+
 # -- Additional init containers for the pod. Evaluated as a template
 # @section -- Deployment
 initContainers: []
@@ -349,6 +400,15 @@ extraOptionsTemplateSpec: {}
 # extraOptionsTemplateSpec:
 #   nodeSelector:
 #     service: myspecialnodegroup
+
+# @schema
+# enum: ["", soft, hard]
+# @schema
+# -- Spread sched's pods across nodes, so losing a node doesn't take every replica: `soft` prefers
+# different nodes, `hard` requires them, and an empty value turns it off. Ignored when
+# `extraOptionsTemplateSpec.affinity` is set
+# @section -- Deployment
+podAntiAffinityPreset: soft
 
 # -- Seconds Kubernetes waits for a pod to stop before killing it. Covers the preStop wait plus
 # sched's 35-second graceful shutdown
@@ -418,9 +478,18 @@ containerSecurityContext:
   # -- UID the container processes run as (overrides container image default)
   # @section -- Security Context
   runAsUser: 101
+  # -- GID the container processes run as
+  # @section -- Security Context
+  runAsGroup: 101
   # -- Boolean that requires the container to run as a non-root UID (prevents starting if UID 0)
   # @section -- Security Context
   runAsNonRoot: true
+  # -- Run the container unprivileged
+  # @section -- Security Context
+  privileged: false
+  # -- Stop processes from gaining more privileges than their parent
+  # @section -- Security Context
+  allowPrivilegeEscalation: false
   # -- Mounts the container root filesystem read-only to prevent in-place writes or tampering
   # @section -- Security Context
   readOnlyRootFilesystem: true
@@ -429,23 +498,21 @@ containerSecurityContext:
   capabilities:
     drop:
       - ALL
+  # -- Seccomp profile of the container. `RuntimeDefault`, with the settings above, meets the
+  # `restricted` Pod Security Standard
+  # @section -- Security Context
+  seccompProfile:
+    type: RuntimeDefault
 
-# -- Container requests and limits for different resources like CPU or memory
+# -- Container requests and limits. The defaults are what Seqera runs sched with: its memory settles
+# at about 1.5 GiB and peaks below 2 GiB
 # @section -- Resources
-resources: {}
-# `.requests` are the minimum CPU/memory resources the scheduler uses to place a pod;
-# the kubelet then guarantees at least these resources to the pod. `.limits` are the
-# maximum resources a container is allowed to use
-# Ref: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
-# Seqera recommends tuning resources to match the expected workload. The following are
-# sensible defaults to start with:
-#
-# resources:
-#   requests:
-#     cpu: "200m"
-#     memory: "1536Mi"
-#   limits:
-#     memory: "2Gi"
+resources:
+  requests:
+    cpu: 200m
+    memory: 1536Mi
+  limits:
+    memory: 2Gi
 
 initContainerDependencies:
   # -- Enable init containers that coordinate startup dependencies
@@ -480,9 +547,18 @@ initContainerDependencies:
       # -- UID the container processes run as (overrides container image default)
       # @section -- Init Container Dependencies: Wait for Redis
       runAsUser: 101
+      # -- GID the container processes run as
+      # @section -- Init Container Dependencies: Wait for Redis
+      runAsGroup: 101
       # -- Require the container to run as a non-root UID (prevents starting if UID is 0)
       # @section -- Init Container Dependencies: Wait for Redis
       runAsNonRoot: true
+      # -- Run the container unprivileged
+      # @section -- Init Container Dependencies: Wait for Redis
+      privileged: false
+      # -- Stop processes from gaining more privileges than their parent
+      # @section -- Init Container Dependencies: Wait for Redis
+      allowPrivilegeEscalation: false
       # -- Mount the container root filesystem read-only to prevent in-place writes or tampering
       # @section -- Init Container Dependencies: Wait for Redis
       readOnlyRootFilesystem: true
@@ -491,6 +567,10 @@ initContainerDependencies:
       capabilities:
         drop:
           - ALL
+      # -- Seccomp profile of the container
+      # @section -- Init Container Dependencies: Wait for Redis
+      seccompProfile:
+        type: RuntimeDefault
 
     # -- Container requests and limits for different resources like CPU or memory
     # @section -- Init Container Dependencies: Wait for Redis
@@ -536,9 +616,18 @@ initContainerDependencies:
       # -- UID the container processes run as (overrides container image default)
       # @section -- Init Container Dependencies: Wait for PostgreSQL
       runAsUser: 101
+      # -- GID the container processes run as
+      # @section -- Init Container Dependencies: Wait for PostgreSQL
+      runAsGroup: 101
       # -- Require the container to run as a non-root UID (prevents starting if UID is 0)
       # @section -- Init Container Dependencies: Wait for PostgreSQL
       runAsNonRoot: true
+      # -- Run the container unprivileged
+      # @section -- Init Container Dependencies: Wait for PostgreSQL
+      privileged: false
+      # -- Stop processes from gaining more privileges than their parent
+      # @section -- Init Container Dependencies: Wait for PostgreSQL
+      allowPrivilegeEscalation: false
       # -- Mount the container root filesystem read-only to prevent in-place writes or tampering
       # @section -- Init Container Dependencies: Wait for PostgreSQL
       readOnlyRootFilesystem: true
@@ -547,6 +636,10 @@ initContainerDependencies:
       capabilities:
         drop:
           - ALL
+      # -- Seccomp profile of the container
+      # @section -- Init Container Dependencies: Wait for PostgreSQL
+      seccompProfile:
+        type: RuntimeDefault
 
     # -- Container requests and limits for different resources like CPU or memory
     # @section -- Init Container Dependencies: Wait for PostgreSQL
@@ -669,9 +762,10 @@ serviceAccount:
   # @schema
   # type: [boolean, string]
   # @schema
-  # -- Automatically mount service account token
+  # -- Mount the ServiceAccount token in sched's pods. sched never calls the Kubernetes API, and the
+  # lake's pod identity (IRSA, EKS Pod Identity, GKE or Azure Workload Identity) doesn't need it
   # @section -- Service Account
-  automountServiceAccountToken: true
+  automountServiceAccountToken: false
 
 ingress:
   # -- Enable ingress for sched

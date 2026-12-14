@@ -118,12 +118,25 @@ tests:
                           values:
                             - sched
                     topologyKey: kubernetes.io/hostname
+      - equal:
+          path: spec.template.spec.affinity
+          value:
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchExpressions:
+                      - key: app
+                        operator: In
+                        values:
+                          - sched
+                  topologyKey: kubernetes.io/hostname
 
   - it: should ignore managed fields in extraOptionsTemplateSpec
     template: deployment.yaml
     set:
       extraOptionsTemplateSpec:
         serviceAccountName: some-other-sa
+        automountServiceAccountToken: true
         terminationGracePeriodSeconds: 5
         dnsPolicy: ClusterFirstWithHostNet
     asserts:
@@ -131,8 +144,69 @@ tests:
           path: spec.template.spec
           content:
             serviceAccountName: release-name-sched-sa
+            automountServiceAccountToken: false
             terminationGracePeriodSeconds: 65
             dnsPolicy: ClusterFirstWithHostNet
+
+  # Pod spreading
+  - it: should prefer spreading the pods across nodes by default
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.affinity
+          value:
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - podAffinityTerm:
+                    labelSelector:
+                      matchLabels:
+                        app.kubernetes.io/instance: RELEASE-NAME
+                        app.kubernetes.io/name: sched
+                        app.kubernetes.io/component: sched
+                    topologyKey: kubernetes.io/hostname
+                  weight: 1
+
+  - it: should require spreading the pods across nodes with the hard preset
+    template: deployment.yaml
+    set:
+      podAntiAffinityPreset: hard
+    asserts:
+      - equal:
+          path: spec.template.spec.affinity
+          value:
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/instance: RELEASE-NAME
+                      app.kubernetes.io/name: sched
+                      app.kubernetes.io/component: sched
+                  topologyKey: kubernetes.io/hostname
+
+  - it: should render no affinity with an empty preset
+    template: deployment.yaml
+    set:
+      podAntiAffinityPreset: ""
+    asserts:
+      - notExists:
+          path: spec.template.spec.affinity
+
+  # Service account token
+  - it: should not mount the ServiceAccount token by default
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+
+  - it: should mount the ServiceAccount token when enabled
+    template: deployment.yaml
+    set:
+      serviceAccount.automountServiceAccountToken: true
+    asserts:
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: true
 
   # Shutdown
   - it: should wait 65 seconds for the pod to stop by default
@@ -252,24 +326,36 @@ tests:
             args:
               - "echo hello"
 
+  - it: should request what Seqera runs sched with by default
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources
+          value:
+            requests:
+              cpu: 200m
+              memory: 1536Mi
+            limits:
+              memory: 2Gi
+
   - it: should apply custom resources
     template: deployment.yaml
     set:
       resources:
         limits:
-          memory: 2Gi
+          memory: 4Gi
         requests:
-          cpu: 200m
-          memory: 1536Mi
+          cpu: "1"
+          memory: 3Gi
     asserts:
       - equal:
           path: spec.template.spec.containers[0].resources
           value:
             limits:
-              memory: 2Gi
+              memory: 4Gi
             requests:
-              cpu: 200m
-              memory: 1536Mi
+              cpu: "1"
+              memory: 3Gi
 
   # Environment
   - it: should read the pod name and every secret from Secrets by default
@@ -801,7 +887,7 @@ tests:
           path: spec.template.spec.containers[0].readinessProbe
 
   # Security contexts
-  - it: should run as a non-root user with a read-only root filesystem by default
+  - it: should meet the restricted Pod Security Standard by default
     template: deployment.yaml
     asserts:
       - equal:
@@ -812,11 +898,122 @@ tests:
           path: spec.template.spec.containers[0].securityContext
           value:
             runAsUser: 101
+            runAsGroup: 101
             runAsNonRoot: true
+            privileged: false
+            allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL
+            seccompProfile:
+              type: RuntimeDefault
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext
+          value:
+            runAsUser: 101
+            runAsGroup: 101
+            runAsNonRoot: true
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+      - equal:
+          path: spec.template.spec.initContainers[1].securityContext
+          value:
+            runAsUser: 101
+            runAsGroup: 101
+            runAsNonRoot: true
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+
+  - it: should leave the user and group to OpenShift when it detects OpenShift
+    template: deployment.yaml
+    capabilities:
+      apiVersions:
+        - security.openshift.io/v1
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext
+          value: {}
+      - equal:
+          path: spec.template.spec.containers[0].securityContext
+          value:
+            runAsNonRoot: true
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext
+          value:
+            runAsNonRoot: true
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+      - equal:
+          path: spec.template.spec.initContainers[1].securityContext
+          value:
+            runAsNonRoot: true
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+
+  - it: should keep the user and group on OpenShift when adaptation is disabled
+    template: deployment.yaml
+    capabilities:
+      apiVersions:
+        - security.openshift.io/v1
+    set:
+      global.compatibility.openshift.adaptSecurityContext: disabled
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext
+          value:
+            fsGroup: 101
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.runAsUser
+          value: 101
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext.runAsUser
+          value: 101
+
+  - it: should drop the user and group everywhere when adaptation is forced
+    template: deployment.yaml
+    set:
+      global.compatibility.openshift.adaptSecurityContext: force
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext
+          value: {}
+      - notExists:
+          path: spec.template.spec.containers[0].securityContext.runAsUser
+      - notExists:
+          path: spec.template.spec.initContainers[1].securityContext.runAsGroup
 
   - it: should not render the security contexts when disabled
     template: deployment.yaml

@@ -32,6 +32,18 @@ should render a Deployment with default values:
             app.kubernetes.io/version: v0.134.0
             helm.sh/chart: sched-1.2.3
         spec:
+          affinity:
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - podAffinityTerm:
+                    labelSelector:
+                      matchLabels:
+                        app.kubernetes.io/component: sched
+                        app.kubernetes.io/instance: RELEASE-NAME
+                        app.kubernetes.io/name: sched
+                    topologyKey: kubernetes.io/hostname
+                  weight: 1
+          automountServiceAccountToken: false
           containers:
             - env:
                 - name: APP_INSTANCE_ID
@@ -81,13 +93,24 @@ should render a Deployment with default values:
                 periodSeconds: 5
                 successThreshold: 1
                 timeoutSeconds: 5
+              resources:
+                limits:
+                  memory: 2Gi
+                requests:
+                  cpu: 200m
+                  memory: 1536Mi
               securityContext:
+                allowPrivilegeEscalation: false
                 capabilities:
                   drop:
                     - ALL
+                privileged: false
                 readOnlyRootFilesystem: true
+                runAsGroup: 101
                 runAsNonRoot: true
                 runAsUser: 101
+                seccompProfile:
+                  type: RuntimeDefault
               startupProbe:
                 failureThreshold: 36
                 httpGet:
@@ -139,12 +162,17 @@ should render a Deployment with default values:
                   cpu: "0.5"
                   memory: 50Mi
               securityContext:
+                allowPrivilegeEscalation: false
                 capabilities:
                   drop:
                     - ALL
+                privileged: false
                 readOnlyRootFilesystem: true
+                runAsGroup: 101
                 runAsNonRoot: true
                 runAsUser: 101
+                seccompProfile:
+                  type: RuntimeDefault
             - command:
                 - sh
                 - -c
@@ -170,12 +198,17 @@ should render a Deployment with default values:
                   cpu: "0.5"
                   memory: 50Mi
               securityContext:
+                allowPrivilegeEscalation: false
                 capabilities:
                   drop:
                     - ALL
+                privileged: false
                 readOnlyRootFilesystem: true
+                runAsGroup: 101
                 runAsNonRoot: true
                 runAsUser: 101
+                seccompProfile:
+                  type: RuntimeDefault
           securityContext:
             fsGroup: 101
           serviceAccountName: release-name-sched-sa

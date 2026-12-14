@@ -54,6 +54,11 @@
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
 {{- end -}}
 
+{{- if and .Values.metrics.serviceMonitor.enabled (not .Values.metrics.enabled) -}}
+{{- $message := "'metrics.serviceMonitor.enabled' requires 'metrics.enabled': sched serves no metrics without it." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
 {{- if not (tpl .Values.global.schedDomain .) -}}
 {{- $message := "Define the domain sched listens on at 'global.schedDomain'." -}}
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
@@ -122,6 +127,10 @@ To check the status of your release, try:
   $ helm --namespace {{ include "common.names.namespace" . }} get all {{ .Release.Name }}
 
 PREVIEW: Seqera doesn't publish the sched image for self-hosted installs yet, and this chart's values may still change in a minor release. sched also needs a Platform release that keeps a token's audience when it refreshes it, and no 26.2.x release does: on 26.2.x, Intelligent Compute runs lose access to sched after about an hour.
+{{- if and .Values.metrics.enabled .Values.networkPolicy.enabled (not .Values.networkPolicy.managementFrom) }}
+
+NOTE: The NetworkPolicy admits no one to sched's management port, so Prometheus can't scrape it. Admit Prometheus in 'networkPolicy.managementFrom', such as with a namespaceSelector for the namespace it runs in.
+{{- end }}
 {{- if and (not .Values.jwt.secret) (not .Values.jwt.existingSecretName) }}
 
 NOTE: This release keeps the signing key Helm generated in its Secret, which only works when Helm can read the cluster. If you render this chart without access to the cluster (Kustomize, Argo CD, helm template), set 'jwt.secret' or 'jwt.existingSecretName', or every render generates a new key and disconnects every running VM.

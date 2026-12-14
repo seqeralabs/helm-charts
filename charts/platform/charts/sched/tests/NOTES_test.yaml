@@ -262,6 +262,46 @@ tests:
       - failedTemplate:
           errorPattern: "'management.port' must differ from 'service.http.targetPort'"
 
+  - it: should fail when the ServiceMonitor is enabled without metrics
+    set:
+      metrics.serviceMonitor.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "'metrics.serviceMonitor.enabled' requires 'metrics.enabled'"
+
+  - it: should warn that the NetworkPolicy blocks Prometheus when no one is admitted to the management port
+    set:
+      metrics.enabled: true
+    asserts:
+      - matchRegexRaw:
+          pattern: "Prometheus can't scrape it. Admit Prometheus in 'networkPolicy.managementFrom'"
+
+  - it: should not warn about Prometheus when it is admitted to the management port
+    set:
+      metrics.enabled: true
+      metrics.serviceMonitor.enabled: true
+      networkPolicy.managementFrom:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "Prometheus can't scrape"
+
+  - it: should not warn about Prometheus without metrics
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "Prometheus can't scrape"
+
+  - it: should not warn about Prometheus without the NetworkPolicy
+    set:
+      metrics.enabled: true
+      metrics.serviceMonitor.enabled: true
+      networkPolicy.enabled: false
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "Prometheus can't scrape"
+
   - it: should fail when jwt.secret is shorter than 32 characters
     set:
       jwt.secret: abcdefghijklmnopqrstuvwxyz01234

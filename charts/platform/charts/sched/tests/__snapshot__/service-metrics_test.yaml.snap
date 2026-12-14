@@ -1,0 +1,25 @@
+should render a headless Service on the management port with the ServiceMonitor:
+  1: |
+    apiVersion: v1
+    kind: Service
+    metadata:
+      labels:
+        app.kubernetes.io/component: sched-metrics
+        app.kubernetes.io/instance: RELEASE-NAME
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: sched
+        app.kubernetes.io/version: v0.134.0
+        helm.sh/chart: sched-1.2.3
+      name: release-name-sched-metrics
+      namespace: NAMESPACE
+    spec:
+      clusterIP: None
+      ports:
+        - name: management
+          port: 7071
+          targetPort: management
+      selector:
+        app.kubernetes.io/component: sched
+        app.kubernetes.io/instance: RELEASE-NAME
+        app.kubernetes.io/name: sched
+      type: ClusterIP

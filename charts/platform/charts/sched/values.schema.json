@@ -55,6 +55,12 @@
     "containerSecurityContext": {
       "description": "Configure Container Security Context.\nRef: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-container",
       "properties": {
+        "allowPrivilegeEscalation": {
+          "default": false,
+          "description": "Stop processes from gaining more privileges than their parent",
+          "title": "allowPrivilegeEscalation",
+          "type": "boolean"
+        },
         "capabilities": {
           "description": "Fine-grained Linux kernel privileges to add or drop for the container",
           "properties": {
@@ -83,11 +89,23 @@
           "title": "enabled",
           "type": "boolean"
         },
+        "privileged": {
+          "default": false,
+          "description": "Run the container unprivileged",
+          "title": "privileged",
+          "type": "boolean"
+        },
         "readOnlyRootFilesystem": {
           "default": true,
           "description": "Mounts the container root filesystem read-only to prevent in-place writes or tampering",
           "title": "readOnlyRootFilesystem",
           "type": "boolean"
+        },
+        "runAsGroup": {
+          "default": 101,
+          "description": "GID the container processes run as",
+          "title": "runAsGroup",
+          "type": "integer"
         },
         "runAsNonRoot": {
           "default": true,
@@ -100,14 +118,33 @@
           "description": "UID the container processes run as (overrides container image default)",
           "title": "runAsUser",
           "type": "integer"
+        },
+        "seccompProfile": {
+          "description": "Seccomp profile of the container. `RuntimeDefault`, with the settings above, meets the\n`restricted` Pod Security Standard",
+          "properties": {
+            "type": {
+              "default": "RuntimeDefault",
+              "title": "type",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "seccompProfile",
+          "type": "object"
         }
       },
       "required": [
         "enabled",
         "runAsUser",
+        "runAsGroup",
         "runAsNonRoot",
+        "privileged",
+        "allowPrivilegeEscalation",
         "readOnlyRootFilesystem",
-        "capabilities"
+        "capabilities",
+        "seccompProfile"
       ],
       "title": "containerSecurityContext",
       "type": "object"
@@ -266,6 +303,33 @@
     "global": {
       "description": "Values in the .global section can be accessed by both parent and child subcharts as\n.Values.global.*: https://helm.sh/docs/chart_template_guide/subcharts_and_globals/",
       "properties": {
+        "compatibility": {
+          "properties": {
+            "openshift": {
+              "properties": {
+                "adaptSecurityContext": {
+                  "default": "auto",
+                  "description": "Drop `runAsUser`, `runAsGroup` and `fsGroup` from the security contexts, so OpenShift's\n`restricted-v2` SCC can assign its own: `auto` on OpenShift only, `force` always,\n`disabled` never",
+                  "enum": [
+                    "auto",
+                    "force",
+                    "disabled"
+                  ],
+                  "required": [],
+                  "title": "adaptSecurityContext"
+                }
+              },
+              "required": [],
+              "title": "openshift",
+              "type": "object"
+            }
+          },
+          "required": [
+            "openshift"
+          ],
+          "title": "compatibility",
+          "type": "object"
+        },
         "imageCredentials": {
           "description": "Optional credentials to log in and fetch images from a private registry. These credentials\nare shared with all the subcharts automatically",
           "items": {
@@ -385,7 +449,8 @@
         "platformServiceAddress",
         "ingress",
         "imageCredentials",
-        "imageCredentialsSecrets"
+        "imageCredentialsSecrets",
+        "compatibility"
       ],
       "title": "global",
       "type": "object"
@@ -645,6 +710,12 @@
             },
             "securityContext": {
               "properties": {
+                "allowPrivilegeEscalation": {
+                  "default": false,
+                  "description": "Stop processes from gaining more privileges than their parent",
+                  "title": "allowPrivilegeEscalation",
+                  "type": "boolean"
+                },
                 "capabilities": {
                   "description": "Fine-grained Linux kernel privileges to add or drop for the container",
                   "properties": {
@@ -667,11 +738,23 @@
                   "title": "capabilities",
                   "type": "object"
                 },
+                "privileged": {
+                  "default": false,
+                  "description": "Run the container unprivileged",
+                  "title": "privileged",
+                  "type": "boolean"
+                },
                 "readOnlyRootFilesystem": {
                   "default": true,
                   "description": "Mount the container root filesystem read-only to prevent in-place writes or tampering",
                   "title": "readOnlyRootFilesystem",
                   "type": "boolean"
+                },
+                "runAsGroup": {
+                  "default": 101,
+                  "description": "GID the container processes run as",
+                  "title": "runAsGroup",
+                  "type": "integer"
                 },
                 "runAsNonRoot": {
                   "default": true,
@@ -684,13 +767,32 @@
                   "description": "UID the container processes run as (overrides container image default)",
                   "title": "runAsUser",
                   "type": "integer"
+                },
+                "seccompProfile": {
+                  "description": "Seccomp profile of the container",
+                  "properties": {
+                    "type": {
+                      "default": "RuntimeDefault",
+                      "title": "type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "title": "seccompProfile",
+                  "type": "object"
                 }
               },
               "required": [
                 "runAsUser",
+                "runAsGroup",
                 "runAsNonRoot",
+                "privileged",
+                "allowPrivilegeEscalation",
                 "readOnlyRootFilesystem",
-                "capabilities"
+                "capabilities",
+                "seccompProfile"
               ],
               "title": "securityContext",
               "type": "object"
@@ -824,6 +926,12 @@
             },
             "securityContext": {
               "properties": {
+                "allowPrivilegeEscalation": {
+                  "default": false,
+                  "description": "Stop processes from gaining more privileges than their parent",
+                  "title": "allowPrivilegeEscalation",
+                  "type": "boolean"
+                },
                 "capabilities": {
                   "description": "Fine-grained Linux kernel privileges to add or drop for the container",
                   "properties": {
@@ -846,11 +954,23 @@
                   "title": "capabilities",
                   "type": "object"
                 },
+                "privileged": {
+                  "default": false,
+                  "description": "Run the container unprivileged",
+                  "title": "privileged",
+                  "type": "boolean"
+                },
                 "readOnlyRootFilesystem": {
                   "default": true,
                   "description": "Mount the container root filesystem read-only to prevent in-place writes or tampering",
                   "title": "readOnlyRootFilesystem",
                   "type": "boolean"
+                },
+                "runAsGroup": {
+                  "default": 101,
+                  "description": "GID the container processes run as",
+                  "title": "runAsGroup",
+                  "type": "integer"
                 },
                 "runAsNonRoot": {
                   "default": true,
@@ -863,13 +983,32 @@
                   "description": "UID the container processes run as (overrides container image default)",
                   "title": "runAsUser",
                   "type": "integer"
+                },
+                "seccompProfile": {
+                  "description": "Seccomp profile of the container",
+                  "properties": {
+                    "type": {
+                      "default": "RuntimeDefault",
+                      "title": "type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "title": "seccompProfile",
+                  "type": "object"
                 }
               },
               "required": [
                 "runAsUser",
+                "runAsGroup",
                 "runAsNonRoot",
+                "privileged",
+                "allowPrivilegeEscalation",
                 "readOnlyRootFilesystem",
-                "capabilities"
+                "capabilities",
+                "seccompProfile"
               ],
               "title": "securityContext",
               "type": "object"
@@ -1082,7 +1221,7 @@
       "properties": {
         "port": {
           "default": 7071,
-          "description": "Port of sched's management endpoints: health checks, metrics and endpoints that describe its\ninternals, all served without authentication. Neither the Service nor the Ingress routes it, so\nthey can't be reached from outside the cluster: the probes call the pod on it directly",
+          "description": "Port of sched's management endpoints: health checks, metrics and endpoints that describe its\ninternals, all served without authentication. Neither sched's Service nor the Ingress routes it,\nso they can't be reached from outside the cluster: the probes call the pod on it directly, and\nonly the metrics Service of `metrics.serviceMonitor` exposes it. Inside the cluster,\n`networkPolicy` limits who can reach it",
           "title": "port",
           "type": "integer"
         }
@@ -1097,13 +1236,57 @@
       "properties": {
         "enabled": {
           "default": false,
-          "description": "Serve sched's metrics at `/prometheus` and `/metrics` on `management.port`. Scrape them from\nthe pod: neither the Service nor the Ingress routes that port",
+          "description": "Serve sched's metrics at `/prometheus` and `/metrics` on `management.port`. Scrape them from\nthe pod, or with `metrics.serviceMonitor.enabled`: the Ingress never routes that port",
           "title": "enabled",
           "type": "boolean"
+        },
+        "serviceMonitor": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Create a Prometheus Operator ServiceMonitor that scrapes `/prometheus`, and a headless\nService that exposes only `management.port` for it. Requires `metrics.enabled` and the\nServiceMonitor CRD. With `networkPolicy.enabled`, also admit Prometheus in\n`networkPolicy.managementFrom`",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "interval": {
+              "default": "",
+              "description": "Scrape interval, such as `30s`. When empty, Prometheus's default",
+              "title": "interval",
+              "type": "string"
+            },
+            "labels": {
+              "description": "Extra labels for the ServiceMonitor, such as the one your Prometheus selects them by",
+              "required": [],
+              "title": "labels",
+              "type": "object"
+            },
+            "namespace": {
+              "default": "",
+              "description": "Namespace of the ServiceMonitor. When empty, the release namespace",
+              "title": "namespace",
+              "type": "string"
+            },
+            "scrapeTimeout": {
+              "default": "",
+              "description": "Scrape timeout, such as `10s`. When empty, Prometheus's default",
+              "title": "scrapeTimeout",
+              "type": "string"
+            }
+          },
+          "required": [
+            "enabled",
+            "namespace",
+            "interval",
+            "scrapeTimeout",
+            "labels"
+          ],
+          "title": "serviceMonitor",
+          "type": "object"
         }
       },
       "required": [
-        "enabled"
+        "enabled",
+        "serviceMonitor"
       ],
       "title": "metrics",
       "type": "object"
@@ -1115,6 +1298,39 @@
       },
       "title": "micronautEnvironments",
       "type": "array"
+    },
+    "networkPolicy": {
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "Create a NetworkPolicy that admits traffic to sched's API (`service.http.targetPort` and the\n`service.extraServices` ports) from anywhere, and to `management.port` only from\n`networkPolicy.managementFrom`. The kubelet's probes come from the node, which a NetworkPolicy\ndoesn't block. Takes effect only with a network plugin that enforces NetworkPolicy",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "extraIngress": {
+          "description": "managementFrom:\n  - namespaceSelector:\n      matchLabels:\n        kubernetes.io/metadata.name: monitoring\nExtra NetworkPolicy ingress rules. Evaluated as a template",
+          "items": {
+            "required": []
+          },
+          "title": "extraIngress",
+          "type": "array"
+        },
+        "managementFrom": {
+          "description": "Peers admitted to `management.port`, as NetworkPolicy `from` entries, such as the namespace\nPrometheus runs in. Evaluated as a template",
+          "items": {
+            "required": []
+          },
+          "title": "managementFrom",
+          "type": "array"
+        }
+      },
+      "required": [
+        "enabled",
+        "managementFrom",
+        "extraIngress"
+      ],
+      "title": "networkPolicy",
+      "type": "object"
     },
     "pdb": {
       "description": "Pod disruption budget, so voluntary disruptions such as a node drain leave a replica running",
@@ -1176,6 +1392,17 @@
       "required": [],
       "title": "podAnnotations",
       "type": "object"
+    },
+    "podAntiAffinityPreset": {
+      "default": "soft",
+      "description": "Spread sched's pods across nodes, so losing a node doesn't take every replica: `soft` prefers\ndifferent nodes, `hard` requires them, and an empty value turns it off. Ignored when\n`extraOptionsTemplateSpec.affinity` is set",
+      "enum": [
+        "",
+        "soft",
+        "hard"
+      ],
+      "required": [],
+      "title": "podAntiAffinityPreset"
     },
     "podLabels": {
       "description": "Additional labels for the pod. Evaluated as a template",
@@ -1331,8 +1558,47 @@
       "type": "object"
     },
     "resources": {
-      "description": "Container requests and limits for different resources like CPU or memory",
-      "required": [],
+      "description": "Container requests and limits. The defaults are what Seqera runs sched with: its memory settles\nat about 1.5 GiB and peaks below 2 GiB",
+      "properties": {
+        "limits": {
+          "properties": {
+            "memory": {
+              "default": "2Gi",
+              "title": "memory",
+              "type": "string"
+            }
+          },
+          "required": [
+            "memory"
+          ],
+          "title": "limits",
+          "type": "object"
+        },
+        "requests": {
+          "properties": {
+            "cpu": {
+              "default": "200m",
+              "title": "cpu",
+              "type": "string"
+            },
+            "memory": {
+              "default": "1536Mi",
+              "title": "memory",
+              "type": "string"
+            }
+          },
+          "required": [
+            "cpu",
+            "memory"
+          ],
+          "title": "requests",
+          "type": "object"
+        }
+      },
+      "required": [
+        "requests",
+        "limits"
+      ],
       "title": "resources",
       "type": "object"
     },
@@ -1433,8 +1699,8 @@
           "type": "object"
         },
         "automountServiceAccountToken": {
-          "default": true,
-          "description": "Automatically mount service account token",
+          "default": false,
+          "description": "Mount the ServiceAccount token in sched's pods. sched never calls the Kubernetes API, and the\nlake's pod identity (IRSA, EKS Pod Identity, GKE or Azure Workload Identity) doesn't need it",
           "required": [],
           "title": "automountServiceAccountToken",
           "type": [
@@ -1566,6 +1832,7 @@
     "redis",
     "image",
     "service",
+    "networkPolicy",
     "initContainers",
     "command",
     "args",

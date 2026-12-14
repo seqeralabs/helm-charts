@@ -31,9 +31,11 @@ The required values to set in order to have a working installation are:
   * Multiple credentials can be specified to cover different registries or repositories within the same registry, e.g. you can set credentials for `cr.seqera.io/enterprise` (where Platform images are located) and `cr.seqera.io/ai` (where Seqera AI products are located).
   * Additional pull secrets can be defined in each `.image` section to extend the global credentials, if that image is located in a different registry.
   * Image pull secrets defined in the specific `.image` section will be added to the global ones, they won't replace them.
-- Define appropriate resources for each component, look for `resources` sections in the `values.yaml` file, sane defaults are recommended in a comment; more details [here](https://github.com/seqeralabs/helm-charts/blob/master/charts/platform/docs/resources.md).
+- Size sched for your workload: `resources` defaults to what Seqera runs sched with (200m CPU and 1.5 GiB requested, a 2 GiB memory limit); more details [here](https://github.com/seqeralabs/helm-charts/blob/master/charts/platform/docs/resources.md).
 
 The Helm chart comes with several requirement checks that will validate the provided configuration before proceeding with the installation.
+
+The pods meet the `restricted` Pod Security Standard. On OpenShift, `global.compatibility.openshift.adaptSecurityContext: auto` leaves their user and group to the `restricted-v2` SCC. A NetworkPolicy admits anyone to sched's API and only `networkPolicy.managementFrom` to its management port, whose endpoints answer without authentication; add Prometheus there when you scrape sched's metrics.
 
 By default the chart selects the application images defined in the `appVersion` field of the `Chart.yaml` file, currently set as `v0.138.0`.
 
@@ -102,6 +104,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | global.schedDomain | string | `"{{ printf \"sched.%s\" .Values.global.platformExternalDomain }}"` | Domain where sched listens. Platform, task VMs and the Nextflow head job in your cloud account call sched at `https://<schedDomain>`, so it must resolve and be reachable from all of them. Evaluated as a template |
 | global.platformServiceAddress | string | `""` | Seqera Platform Service address, used to fetch Platform's token signing keys inside the cluster. Evaluated as a template |
 | global.platformServicePort | int | `nil` | Seqera Platform Service port |
+| global.compatibility.openshift.adaptSecurityContext | string | `"auto"` | Drop `runAsUser`, `runAsGroup` and `fsGroup` from the security contexts, so OpenShift's `restricted-v2` SCC can assign its own: `auto` on OpenShift only, `force` always, `disabled` never |
 
 ### Global: Ingress
 
@@ -129,8 +132,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | micronautEnvironments | list | `[]` | Extra Micronaut environments to enable. The chart always adds `auth`, `k8s`, `redis` and `self-hosted` |
 | cloudinfoEndpoint | string | `""` | URL of the CloudInfo service, which sched reads cloud instance types and prices from. When empty, sched uses `https://cloudinfo.seqera.io`. Evaluated as a template |
 | vmAgentCdnBaseUrl | string | `""` | Base URL task VMs download the sched VM agent from. When empty, they download it from `https://fusionfs.seqera.io`. Evaluated as a template |
-| metrics.enabled | bool | `false` | Serve sched's metrics at `/prometheus` and `/metrics` on `management.port`. Scrape them from the pod: neither the Service nor the Ingress routes that port |
-| management.port | int | `7071` | Port of sched's management endpoints: health checks, metrics and endpoints that describe its internals, all served without authentication. Neither the Service nor the Ingress routes it, so they can't be reached from outside the cluster: the probes call the pod on it directly |
+| management.port | int | `7071` | Port of sched's management endpoints: health checks, metrics and endpoints that describe its internals, all served without authentication. Neither sched's Service nor the Ingress routes it, so they can't be reached from outside the cluster: the probes call the pod on it directly, and only the metrics Service of `metrics.serviceMonitor` exposes it. Inside the cluster, `networkPolicy` limits who can reach it |
 
 ### Platform
 
@@ -156,6 +158,17 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | lake.dataPath | string | `""` | Bucket or container the lake writes to, such as `s3://my-bucket/`, `az://my-container/` or `gs://my-bucket/` (Google Cloud Storage is a preview). Required when `lake.enabled`. sched's pod identity needs to read, write, list and delete in it: see `serviceAccount.annotations`. Evaluated as a template |
 | lake.region | string | `""` | Region of an `s3://` bucket. Required for `s3://` |
 | lake.azureAccountName | string | `""` | Storage account of an `az://` container. Required for `az://` |
+
+### Metrics
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| metrics.enabled | bool | `false` | Serve sched's metrics at `/prometheus` and `/metrics` on `management.port`. Scrape them from the pod, or with `metrics.serviceMonitor.enabled`: the Ingress never routes that port |
+| metrics.serviceMonitor.enabled | bool | `false` | Create a Prometheus Operator ServiceMonitor that scrapes `/prometheus`, and a headless Service that exposes only `management.port` for it. Requires `metrics.enabled` and the ServiceMonitor CRD. With `networkPolicy.enabled`, also admit Prometheus in `networkPolicy.managementFrom` |
+| metrics.serviceMonitor.namespace | string | `""` | Namespace of the ServiceMonitor. When empty, the release namespace |
+| metrics.serviceMonitor.interval | string | `""` | Scrape interval, such as `30s`. When empty, Prometheus's default |
+| metrics.serviceMonitor.scrapeTimeout | string | `""` | Scrape timeout, such as `10s`. When empty, Prometheus's default |
+| metrics.serviceMonitor.labels | object | `{}` | Extra labels for the ServiceMonitor, such as the one your Prometheus selects them by |
 
 ### Database
 
@@ -207,6 +220,14 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | service.extraServices | list | `[]` | Other services that should live in the Service object https://kubernetes.io/docs/concepts/services-networking/service/#defining-a-service |
 | service.extraOptions | object | `{}` | Extra Service options to place under .spec (for example, clusterIP, loadBalancerIP, externalTrafficPolicy, externalIPs). Evaluated as a template |
 
+### Network Policy
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| networkPolicy.enabled | bool | `true` | Create a NetworkPolicy that admits traffic to sched's API (`service.http.targetPort` and the `service.extraServices` ports) from anywhere, and to `management.port` only from `networkPolicy.managementFrom`. The kubelet's probes come from the node, which a NetworkPolicy doesn't block. Takes effect only with a network plugin that enforces NetworkPolicy |
+| networkPolicy.managementFrom | list | `[]` | Peers admitted to `management.port`, as NetworkPolicy `from` entries, such as the namespace Prometheus runs in. Evaluated as a template |
+| networkPolicy.extraIngress | list | `[]` | Extra NetworkPolicy ingress rules. Evaluated as a template |
+
 ### Deployment
 
 | Key | Type | Default | Description |
@@ -218,6 +239,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | podAnnotations | object | `{}` | Additional annotations for the pod. Evaluated as a template |
 | extraOptionsSpec | object | `{"replicas":2}` | Extra options to place under .spec (e.g. replicas, strategy, revisionHistoryLimit, etc). Evaluated as a template |
 | extraOptionsTemplateSpec | object | `{}` | Extra options to place under .spec.template.spec (e.g. nodeSelector, affinity, restartPolicy, etc). Evaluated as a template |
+| podAntiAffinityPreset | string | `"soft"` | Spread sched's pods across nodes, so losing a node doesn't take every replica: `soft` prefers different nodes, `hard` requires them, and an empty value turns it off. Ignored when `extraOptionsTemplateSpec.affinity` is set |
 | terminationGracePeriodSeconds | int | `65` | Seconds Kubernetes waits for a pod to stop before killing it. Covers the preStop wait plus sched's 35-second graceful shutdown |
 | lifecycleHooks | object | `{"preStop":{"exec":{"command":["sleep","15"]}}}` | Lifecycle hooks for the sched container. The preStop wait lets the load balancer stop sending requests before sched shuts down |
 | pdb.create | bool | `true` | Create a PodDisruptionBudget for sched |
@@ -246,15 +268,19 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | podSecurityContext.fsGroup | int | `101` | Sets the GID that Kubernetes will apply to mounted volumes and created files so processes in the pod can share group-owned access |
 | containerSecurityContext.enabled | bool | `true` | Enable container Security Context |
 | containerSecurityContext.runAsUser | int | `101` | UID the container processes run as (overrides container image default) |
+| containerSecurityContext.runAsGroup | int | `101` | GID the container processes run as |
 | containerSecurityContext.runAsNonRoot | bool | `true` | Boolean that requires the container to run as a non-root UID (prevents starting if UID 0) |
+| containerSecurityContext.privileged | bool | `false` | Run the container unprivileged |
+| containerSecurityContext.allowPrivilegeEscalation | bool | `false` | Stop processes from gaining more privileges than their parent |
 | containerSecurityContext.readOnlyRootFilesystem | bool | `true` | Mounts the container root filesystem read-only to prevent in-place writes or tampering |
 | containerSecurityContext.capabilities | object | `{"drop":["ALL"]}` | Fine-grained Linux kernel privileges to add or drop for the container |
+| containerSecurityContext.seccompProfile | object | `{"type":"RuntimeDefault"}` | Seccomp profile of the container. `RuntimeDefault`, with the settings above, meets the `restricted` Pod Security Standard |
 
 ### Resources
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| resources | object | `{}` | Container requests and limits for different resources like CPU or memory |
+| resources | object | `{"limits":{"memory":"2Gi"},"requests":{"cpu":"200m","memory":"1536Mi"}}` | Container requests and limits. The defaults are what Seqera runs sched with: its memory settles at about 1.5 GiB and peaks below 2 GiB |
 
 ### Init Container Dependencies
 
@@ -273,9 +299,13 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | initContainerDependencies.waitForRedis.image.digest | string | `""` | Init container image digest in the format `sha256:1234abcdef` |
 | initContainerDependencies.waitForRedis.image.pullPolicy | string | `"IfNotPresent"` | imagePullPolicy for the init container |
 | initContainerDependencies.waitForRedis.securityContext.runAsUser | int | `101` | UID the container processes run as (overrides container image default) |
+| initContainerDependencies.waitForRedis.securityContext.runAsGroup | int | `101` | GID the container processes run as |
 | initContainerDependencies.waitForRedis.securityContext.runAsNonRoot | bool | `true` | Require the container to run as a non-root UID (prevents starting if UID is 0) |
+| initContainerDependencies.waitForRedis.securityContext.privileged | bool | `false` | Run the container unprivileged |
+| initContainerDependencies.waitForRedis.securityContext.allowPrivilegeEscalation | bool | `false` | Stop processes from gaining more privileges than their parent |
 | initContainerDependencies.waitForRedis.securityContext.readOnlyRootFilesystem | bool | `true` | Mount the container root filesystem read-only to prevent in-place writes or tampering |
 | initContainerDependencies.waitForRedis.securityContext.capabilities | object | `{"drop":["ALL"]}` | Fine-grained Linux kernel privileges to add or drop for the container |
+| initContainerDependencies.waitForRedis.securityContext.seccompProfile | object | `{"type":"RuntimeDefault"}` | Seccomp profile of the container |
 | initContainerDependencies.waitForRedis.resources | object | `{"limits":{"memory":"100Mi"},"requests":{"cpu":"0.5","memory":"50Mi"}}` | Container requests and limits for different resources like CPU or memory |
 | initContainerDependencies.waitForRedis.extraEnvVars | list | `[]` | Additional environment variables for the init container |
 | initContainerDependencies.waitForRedis.extraVolumeMounts | list | `[]` | Additional volume mounts for the init container (e.g. to mount a CA certificate) |
@@ -291,9 +321,13 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | initContainerDependencies.waitForPostgres.image.digest | string | `""` | Init container image digest in the format `sha256:1234abcdef` |
 | initContainerDependencies.waitForPostgres.image.pullPolicy | string | `"IfNotPresent"` | imagePullPolicy for the init container |
 | initContainerDependencies.waitForPostgres.securityContext.runAsUser | int | `101` | UID the container processes run as (overrides container image default) |
+| initContainerDependencies.waitForPostgres.securityContext.runAsGroup | int | `101` | GID the container processes run as |
 | initContainerDependencies.waitForPostgres.securityContext.runAsNonRoot | bool | `true` | Require the container to run as a non-root UID (prevents starting if UID is 0) |
+| initContainerDependencies.waitForPostgres.securityContext.privileged | bool | `false` | Run the container unprivileged |
+| initContainerDependencies.waitForPostgres.securityContext.allowPrivilegeEscalation | bool | `false` | Stop processes from gaining more privileges than their parent |
 | initContainerDependencies.waitForPostgres.securityContext.readOnlyRootFilesystem | bool | `true` | Mount the container root filesystem read-only to prevent in-place writes or tampering |
 | initContainerDependencies.waitForPostgres.securityContext.capabilities | object | `{"drop":["ALL"]}` | Fine-grained Linux kernel privileges to add or drop for the container |
+| initContainerDependencies.waitForPostgres.securityContext.seccompProfile | object | `{"type":"RuntimeDefault"}` | Seccomp profile of the container |
 | initContainerDependencies.waitForPostgres.resources | object | `{"limits":{"memory":"100Mi"},"requests":{"cpu":"0.5","memory":"50Mi"}}` | Container requests and limits for different resources like CPU or memory |
 | initContainerDependencies.waitForPostgres.extraEnvVars | list | `[]` | Additional environment variables for the init container. `PSQL_EXTRA_ARGS` is appended verbatim to the `psql` readiness check command |
 | initContainerDependencies.waitForPostgres.extraVolumeMounts | list | `[]` | Additional volume mounts for the init container (e.g. to mount a CA certificate) |
@@ -338,12 +372,12 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| serviceAccount | object | `{"annotations":{},"automountServiceAccountToken":true,"create":true,"imagePullSecretNames":[],"name":""}` | Service account configuration |
+| serviceAccount | object | `{"annotations":{},"automountServiceAccountToken":false,"create":true,"imagePullSecretNames":[],"name":""}` | Service account configuration |
 | serviceAccount.create | bool | `true` | Whether to create a ServiceAccount. When `true`, the ServiceAccount named by `serviceAccount.name` is created (a `<release>-<chart>-sa` name is generated when it is unset). Set to `false` to use an existing, externally-managed ServiceAccount referenced by `serviceAccount.name`. |
 | serviceAccount.name | string | `""` | Name of the ServiceAccount used by this chart's workloads. When empty, a name is generated from the release name. Applies whether the ServiceAccount is created by this chart (`create: true`) or managed externally (`create: false`). |
 | serviceAccount.annotations | object | `{}` | Service account annotations |
 | serviceAccount.imagePullSecretNames | list | `[]` | Names of Secrets containing credentials to pull images from registries |
-| serviceAccount.automountServiceAccountToken | bool | `true` | Automatically mount service account token |
+| serviceAccount.automountServiceAccountToken | bool | `false` | Mount the ServiceAccount token in sched's pods. sched never calls the Kubernetes API, and the lake's pod identity (IRSA, EKS Pod Identity, GKE or Azure Workload Identity) doesn't need it |
 
 ### Ingress
 

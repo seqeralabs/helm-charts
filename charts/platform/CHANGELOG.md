@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   workspace (`TOWER_SEQERA_SCHEDULER_ENABLED_WORKSPACES`). Requires a Platform release that keeps a
   token's audience when it refreshes it, which no 26.2.x release does: without one, Intelligent
   Compute runs lose access to sched after an hour.
+  The sched pods meet the `restricted` Pod Security Standard and come with a NetworkPolicy that
+  keeps their unauthenticated management port to `sched.networkPolicy.managementFrom`.
 - The OIDC key warning in the install notes also covers `sched.enabled`, and the notes warn when
   sched's signing key is generated, since renders without cluster access regenerate it. The hint
   that Platform's telemetry doesn't report Seqera AI usage no longer shows with `sched.enabled`,

@@ -20,6 +20,8 @@ should render a Service with default values:
           targetPort: 7070
       selector:
         app.kubernetes.io/component: sched
+        app.kubernetes.io/instance: RELEASE-NAME
+        app.kubernetes.io/name: sched
       type: ClusterIP
 should render complete service with all options using matchSnapshot:
   1: |
@@ -53,5 +55,7 @@ should render complete service with all options using matchSnapshot:
           targetPort: 8889
       selector:
         app.kubernetes.io/component: sched
+        app.kubernetes.io/instance: RELEASE-NAME
+        app.kubernetes.io/name: sched
       sessionAffinity: ClientIP
       type: NodePort
