@@ -1,0 +1,57 @@
+{{/*
+ Copyright (c) 2026 Seqera Labs
+ All rights reserved.
+
+ SPDX-License-Identifier: Apache-2.0
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+*/}}
+
+{{- if .Values.networkPolicy.enabled }}
+  {{- $podLabels := include "common.tplvalues.merge" (dict "values" (list .Values.podLabels .Values.commonLabels) "context" .) }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "common.names.fullname" . }}
+  namespace: {{ include "common.names.namespace" . | quote }}
+  labels: {{- include "common.labels.standard" (dict "customLabels" .Values.commonLabels "context" $) | nindent 4 }}
+    app.kubernetes.io/component: sched
+  {{- with .Values.commonAnnotations }}
+  annotations: {{- include "common.tplvalues.render" (dict "value" . "context" $) | nindent 4 }}
+  {{- end }}
+spec:
+  podSelector:
+    matchLabels: {{- include "common.labels.matchLabels" (dict "customLabels" $podLabels "context" $) | nindent 6 }}
+      app.kubernetes.io/component: sched
+  policyTypes:
+    - Ingress
+  ingress:
+    # sched's API, which the Service routes: open to anyone, as the Ingress and the VMs call it
+    - ports:
+        - port: {{ tpl (toString .Values.service.http.targetPort) . | int }}
+          protocol: TCP
+  {{- range .Values.service.extraServices }}
+    {{- $extraTargetPort := tpl (toString .targetPort) $ }}
+        - port: {{ if regexMatch "^[0-9]+$" $extraTargetPort }}{{ $extraTargetPort | int }}{{ else }}{{ $extraTargetPort }}{{ end }}
+          protocol: TCP
+  {{- end }}
+  {{- with .Values.networkPolicy.managementFrom }}
+    - from: {{- include "common.tplvalues.render" (dict "value" . "context" $) | nindent 8 }}
+      ports:
+        - port: {{ $.Values.management.port | int }}
+          protocol: TCP
+  {{- end }}
+  {{- with .Values.networkPolicy.extraIngress }}
+    {{- include "common.tplvalues.render" (dict "value" . "context" $) | nindent 4 }}
+  {{- end }}
+{{- end }}

@@ -1,0 +1,340 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+#
+# Copyright (c) 2026 Seqera Labs
+# All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: test sched ingress
+templates:
+  - ingress.yaml
+chart:
+  version: 1.2.3
+  appVersion: "v0.134.0"
+tests:
+  - it: should NOT render by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should render when ingress.enabled is true
+    set:
+      ingress.enabled: true
+    asserts:
+      - isKind:
+          of: Ingress
+      - matchSnapshot: {}
+
+  - it: should render when global.ingress.enabled is true
+    set:
+      global.ingress.enabled: true
+    asserts:
+      - isKind:
+          of: Ingress
+
+  - it: should route the sched domain to the sched Service by default
+    set:
+      ingress.enabled: true
+    asserts:
+      - equal:
+          path: spec.rules
+          value:
+            - host: sched.example.com
+              http:
+                paths:
+                  - path: /
+                    pathType: Prefix
+                    backend:
+                      service:
+                        name: release-name-sched
+                        port:
+                          number: 80
+
+  - it: should derive the host from the Platform domain
+    set:
+      global.platformExternalDomain: platform.acme.com
+      ingress.enabled: true
+    asserts:
+      - equal:
+          path: spec.rules[0].host
+          value: sched.platform.acme.com
+
+  - it: should template global.schedDomain
+    set:
+      global.schedDomain: "{{ .Release.Name }}-sched.example.com"
+      ingress.enabled: true
+    asserts:
+      - equal:
+          path: spec.rules[0].host
+          value: RELEASE-NAME-sched.example.com
+
+  - it: should use the local path and path type over the global ones
+    set:
+      global.ingress.path: /global
+      global.ingress.defaultPathType: ImplementationSpecific
+      ingress.enabled: true
+      ingress.path: /*
+      ingress.defaultPathType: Prefix
+    asserts:
+      - equal:
+          path: spec.rules[0].http.paths
+          value:
+            - path: /*
+              pathType: Prefix
+              backend:
+                service:
+                  name: release-name-sched
+                  port:
+                    number: 80
+
+  - it: should fall back to the global path and path type
+    set:
+      global.ingress.path: /*
+      global.ingress.defaultPathType: ImplementationSpecific
+      ingress.enabled: true
+    asserts:
+      - equal:
+          path: spec.rules[0].http.paths
+          value:
+            - path: /*
+              pathType: ImplementationSpecific
+              backend:
+                service:
+                  name: release-name-sched
+                  port:
+                    number: 80
+
+  - it: should set ingressClassName
+    set:
+      ingress.enabled: true
+      ingress.ingressClassName: nginx
+    asserts:
+      - equal:
+          path: spec.ingressClassName
+          value: nginx
+
+  - it: should fall back to the global ingressClassName
+    set:
+      ingress.enabled: true
+      global.ingress.ingressClassName: alb
+    asserts:
+      - equal:
+          path: spec.ingressClassName
+          value: alb
+
+  - it: should not set ingressClassName when empty
+    set:
+      ingress.enabled: true
+      ingress.ingressClassName: ""
+    asserts:
+      - notExists:
+          path: spec.ingressClassName
+
+  - it: should concatenate local and global TLS entries
+    set:
+      ingress.enabled: true
+      ingress.tls:
+        - hosts:
+            - '{{ tpl .Values.global.schedDomain . }}'
+          secretName: sched-tls
+      global.ingress.tls:
+        - hosts:
+            - example.com
+          secretName: platform-tls
+    asserts:
+      - equal:
+          path: spec.tls
+          value:
+            - hosts:
+                - sched.example.com
+              secretName: sched-tls
+            - hosts:
+                - example.com
+              secretName: platform-tls
+
+  - it: should handle service.http.port as integer
+    set:
+      ingress.enabled: true
+      service.http.port: 8888
+    asserts:
+      - equal:
+          path: spec.rules[0].http.paths[0].backend.service.port.number
+          value: 8888
+
+  - it: should handle service.http.port as template string
+    set:
+      ingress.enabled: true
+      service.http.port: "{{ .Release.Namespace | len | add 8000 }}"
+    asserts:
+      - equal:
+          path: spec.rules[0].http.paths[0].backend.service.port.number
+          value: 8009
+
+  - it: should include both default rule and extraHosts
+    set:
+      ingress.enabled: true
+      ingress.extraHosts:
+        - host: custom.example.com
+          paths:
+            - path: /api
+              pathType: Prefix
+              serviceName: api-service
+              portNumber: 8080
+    asserts:
+      - equal:
+          path: spec.rules
+          value:
+            - host: sched.example.com
+              http:
+                paths:
+                  - path: /
+                    pathType: Prefix
+                    backend:
+                      service:
+                        name: release-name-sched
+                        port:
+                          number: 80
+            - host: custom.example.com
+              http:
+                paths:
+                  - path: /api
+                    pathType: Prefix
+                    backend:
+                      service:
+                        name: api-service
+                        port:
+                          number: 8080
+
+  - it: should handle portNumber as string integer
+    set:
+      ingress.enabled: true
+      ingress.extraHosts:
+        - host: test.example.com
+          paths:
+            - path: /api
+              serviceName: api-service
+              portNumber: "9000"
+    asserts:
+      - equal:
+          path: spec.rules[1].http.paths[0].backend.service.port.number
+          value: 9000
+
+  - it: should handle portNumber as template string
+    set:
+      ingress.enabled: true
+      service.http.port: 7777
+      ingress.extraHosts:
+        - host: test.example.com
+          paths:
+            - path: /api
+              serviceName: api-service
+              portNumber: "{{ .Values.service.http.port }}"
+    asserts:
+      - equal:
+          path: spec.rules[1].http.paths[0].backend.service.port.number
+          value: 7777
+
+  - it: should use portName instead of portNumber when provided in extraHosts
+    set:
+      ingress.enabled: true
+      ingress.extraHosts:
+        - host: redirect.example.com
+          paths:
+            - path: /*
+              serviceName: redirect-to-service
+              portName: use-annotation
+    asserts:
+      - equal:
+          path: spec.rules[1].http.paths[0].backend.service
+          value:
+            name: redirect-to-service
+            port:
+              name: use-annotation
+
+  - it: should fail when extraHosts path defines neither portName nor portNumber
+    set:
+      ingress.enabled: true
+      ingress.extraHosts:
+        - host: test.example.com
+          paths:
+            - path: /api
+              serviceName: api-service
+    asserts:
+      - failedTemplate:
+          errorMessage: ingress.extraHosts path entry must define either portName or portNumber
+
+  - it: should merge local, global and common labels and annotations
+    set:
+      ingress.enabled: true
+      ingress.annotations:
+        nginx.ingress.kubernetes.io/proxy-body-size: 10m
+      global.ingress.annotations:
+        external-dns.alpha.kubernetes.io/hostname: '{{ include "seqera.ingress.host" . }}'
+      commonAnnotations:
+        custom-annotation: custom-value
+      ingress.extraLabels:
+        ingress-label: ingress-value
+      global.ingress.extraLabels:
+        global-label: global-value
+      commonLabels:
+        custom-label: custom-value
+    asserts:
+      - equal:
+          path: metadata.annotations
+          value:
+            nginx.ingress.kubernetes.io/proxy-body-size: 10m
+            external-dns.alpha.kubernetes.io/hostname: sched.example.com
+            custom-annotation: custom-value
+      - equal:
+          path: metadata.labels
+          value:
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/managed-by: Helm
+            app.kubernetes.io/name: sched
+            app.kubernetes.io/version: v0.134.0
+            helm.sh/chart: sched-1.2.3
+            ingress-label: ingress-value
+            global-label: global-value
+            custom-label: custom-value
+
+  - it: should prefer local annotations over global ones on key collision
+    set:
+      ingress.enabled: true
+      ingress.annotations:
+        alb.ingress.kubernetes.io/group.name: sched
+      global.ingress.annotations:
+        alb.ingress.kubernetes.io/group.name: platform
+    asserts:
+      - equal:
+          path: metadata.annotations
+          value:
+            alb.ingress.kubernetes.io/group.name: sched
+
+  - it: should render defaultBackend when configured
+    set:
+      ingress.enabled: true
+      ingress.defaultBackend:
+        service:
+          name: default-backend
+          port:
+            number: 80
+    asserts:
+      - equal:
+          path: spec.defaultBackend
+          value:
+            service:
+              name: default-backend
+              port:
+                number: 80

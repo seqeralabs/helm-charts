@@ -23,5 +23,8 @@ dependencies:
 - name: consumption-service
   repository: file://charts/consumption-service
   version: 1.0.0
-digest: sha256:b967f53123559055fc2e72e22d499714c4a3877d1cb91a76b9371af452398f42
-generated: "2026-12-03T10:46:15.692485+01:00"
+- name: sched
+  repository: file://charts/sched
+  version: 1.0.0
+digest: sha256:f339af6087510ac9c9416cd534e11b2e00d3d073d034a7b0b14787d0696668e9
+generated: "2026-12-03T17:27:50.585937+01:00"
