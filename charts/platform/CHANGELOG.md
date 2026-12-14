@@ -23,7 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The OIDC key warning in the install notes also covers `sched.enabled`, and the notes warn when
   sched's signing key is generated, since renders without cluster access regenerate it. The hint
   that Platform's telemetry doesn't report Seqera AI usage no longer shows with `sched.enabled`,
-  which turns RS256 on too.
+  which turns RS256 on too. With `sched.enabled`, the notes also say that no 26.2.x release keeps a token's
+  audience on refresh.
 
 ## [1.1.0] - 2026-11-27
 

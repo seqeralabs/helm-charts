@@ -150,7 +150,7 @@ NOTE: 'platform.seqeraAiBackendClientSecret' holds several secrets, so a rotatio
 
 {{ end -}}
 {{ if .Values.sched.enabled -}}
-PREVIEW: Seqera doesn't publish the sched image for self-hosted installs yet, and the 'sched' values may still change in a minor release.
+PREVIEW: Seqera doesn't publish the sched image for self-hosted installs yet, and the 'sched' values may still change in a minor release. sched also needs a Platform release that keeps a token's audience when it refreshes it, and no 26.2.x release does: on 26.2.x, Intelligent Compute runs lose access to sched after about an hour.
 {{ end -}}
 {{ if and .Values.sched.enabled (not .Values.sched.jwt.secret) (not .Values.sched.jwt.existingSecretName) -}}
 NOTE: This release keeps the sched signing key Helm generated in its Secret, which only works when Helm can read the cluster. If you render this chart without access to the cluster (Kustomize, Argo CD, helm template), set 'sched.jwt.secret' or 'sched.jwt.existingSecretName', or every render generates a new key and disconnects every running Intelligent Compute VM.

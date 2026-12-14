@@ -121,7 +121,7 @@ To check the status of your release, try:
   $ helm --namespace {{ include "common.names.namespace" . }} status {{ .Release.Name }}
   $ helm --namespace {{ include "common.names.namespace" . }} get all {{ .Release.Name }}
 
-PREVIEW: Seqera doesn't publish the sched image for self-hosted installs yet, and this chart's values may still change in a minor release.
+PREVIEW: Seqera doesn't publish the sched image for self-hosted installs yet, and this chart's values may still change in a minor release. sched also needs a Platform release that keeps a token's audience when it refreshes it, and no 26.2.x release does: on 26.2.x, Intelligent Compute runs lose access to sched after about an hour.
 {{- if and (not .Values.jwt.secret) (not .Values.jwt.existingSecretName) }}
 
 NOTE: This release keeps the signing key Helm generated in its Secret, which only works when Helm can read the cluster. If you render this chart without access to the cluster (Kustomize, Argo CD, helm template), set 'jwt.secret' or 'jwt.existingSecretName', or every render generates a new key and disconnects every running VM.

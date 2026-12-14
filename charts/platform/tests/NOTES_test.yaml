@@ -430,6 +430,8 @@ tests:
     asserts:
       - matchRegexRaw:
           pattern: "PREVIEW: Seqera doesn't publish the sched image for self-hosted installs yet"
+      - matchRegexRaw:
+          pattern: "sched also needs a Platform release that keeps a token's audience when it refreshes it, and no 26\\.2\\.x release does"
 
   - it: should not say sched is a preview without sched
     set:
