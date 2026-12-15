@@ -1578,6 +1578,88 @@ entries:
   platform:
   - annotations:
       artifacthub.io/changes: |-
+        - kind: removed
+          description: '`sched.cloudinfoEndpoint`, with the `sched` subchart `1.1.0`: Seqera doesn''t ship CloudInfo for customers to host, so the chart no longer offers pointing sched at another one. sched reads instance types and prices from `https://cloudinfo.seqera.io`, like Platform.'
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/links: |
+        - name: Seqera Docs
+          url: https://docs.seqera.io
+        - name: Helm charts repository
+          url: https://github.com/seqeralabs/helm-charts/
+      artifacthub.io/signKey: |
+        fingerprint: F69F12932C6F3E0EED47964BCE031B0C243F50E0
+        url: https://keybase.io/seqeradevops/pgp_keys.asc
+    apiVersion: v2
+    appVersion: v26.2.3
+    created: "2026-12-15T13:49:05.2957983Z"
+    dependencies:
+    - name: common
+      repository: oci://registry-1.docker.io/bitnamicharts
+      tags:
+      - bitnami-common
+      version: 2.x.x
+    - name: seqera-common
+      repository: file://../seqera-common
+      tags:
+      - seqera-common
+      version: 3.x.x
+    - condition: pipeline-optimization.enabled
+      name: pipeline-optimization
+      repository: file://charts/pipeline-optimization
+      tags:
+      - pipeline-optimization
+      version: 2.x.x
+    - condition: studios.enabled
+      name: studios
+      repository: file://charts/studios
+      tags:
+      - studios
+      version: 1.x.x
+    - condition: wave.enabled
+      name: wave
+      repository: file://charts/wave
+      tags:
+      - wave
+      version: 0.6.x
+    - condition: mcp.enabled
+      name: mcp
+      repository: file://charts/mcp
+      tags:
+      - mcp
+      version: 1.x.x
+    - condition: agent-backend.enabled
+      name: agent-backend
+      repository: file://charts/agent-backend
+      tags:
+      - agent-backend
+      version: 1.x.x
+    - condition: consumption-service.enabled
+      name: consumption-service
+      repository: file://charts/consumption-service
+      tags:
+      - consumption-service
+      version: 1.x.x
+    - condition: sched.enabled
+      name: sched
+      repository: file://charts/sched
+      tags:
+      - sched
+      version: 1.x.x
+    description: A Helm chart to deploy Seqera Platform (also referred to as Tower)
+      on Kubernetes.
+    digest: cabf8c4bde94ed20ac9906a66ff8fa5921bbfe85bcb90c5a4b8dd3ad87e228b6
+    icon: https://raw.githubusercontent.com/seqeralabs/helm-charts/master/media/seqera-icon-light.svg
+    maintainers:
+    - email: devops@seqera.io
+      name: Seqera Labs
+      url: https://seqera.io
+    name: platform
+    type: application
+    urls:
+    - https://github.com/seqeralabs/helm-charts/releases/download/platform-1.3.0/platform-1.3.0.tgz
+    version: 1.3.0
+  - annotations:
+      artifacthub.io/changes: |-
         - kind: added
           description: '`sched` subchart (`1.0.0`, `appVersion` `v0.138.0`), off by default and a preview: Seqera doesn''t publish the sched image for self-hosted installs yet, and the `sched` values may still change in a minor release. It deploys sched, the scheduler behind Seqera Intelligent Compute, against an external PostgreSQL database and Redis instance and a bucket or container for its availability history (`sched.lake.*`), with an Ingress for the new `global.schedDomain` (default `sched.<platformExternalDomain>`). Enabling it with `sched.enabled` also configures Platform to use it: the `sched` Micronaut environment on the backend and cron, `SCHED_SERVER_URL`, RS256 token signing (`TOWER_AUTH_TOKEN_SIGNING_RS256_ENABLED`) and Intelligent Compute for every workspace (`TOWER_SEQERA_SCHEDULER_ENABLED_WORKSPACES`). Requires a Platform release that keeps a token''s audience when it refreshes it, which no 26.2.x release does: without one, Intelligent Compute runs lose access to sched after an hour. The sched pods meet the `restricted` Pod Security Standard and come with a NetworkPolicy that keeps their unauthenticated management port to `sched.networkPolicy.managementFrom`.'
         - kind: added
@@ -4567,6 +4649,46 @@ entries:
   sched:
   - annotations:
       artifacthub.io/changes: |-
+        - kind: removed
+          description: '`cloudinfoEndpoint`: Seqera doesn''t ship CloudInfo for customers to host, so the chart no longer offers pointing sched at another one. sched reads instance types and prices from `https://cloudinfo.seqera.io`.'
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/links: |
+        - name: Seqera Docs
+          url: https://docs.seqera.io
+        - name: Helm charts repository
+          url: https://github.com/seqeralabs/helm-charts/
+      artifacthub.io/signKey: |
+        fingerprint: F69F12932C6F3E0EED47964BCE031B0C243F50E0
+        url: https://keybase.io/seqeradevops/pgp_keys.asc
+    apiVersion: v2
+    appVersion: v0.138.0
+    created: "2026-12-15T13:49:05.593461108Z"
+    dependencies:
+    - name: common
+      repository: oci://registry-1.docker.io/bitnamicharts
+      tags:
+      - bitnami-common
+      version: 2.x.x
+    - name: seqera-common
+      repository: file://../../../seqera-common
+      tags:
+      - seqera-common
+      version: 3.x.x
+    description: Seqera Intelligent Compute scheduler (sched), which places Nextflow
+      tasks on cloud VMs it manages
+    digest: 66e17386c0be2ad2c4d48bb644bc61e42eb1d9f322108fddc6c1717c8362aefd
+    icon: https://raw.githubusercontent.com/seqeralabs/helm-charts/master/media/seqera-icon-light.svg
+    maintainers:
+    - email: devops@seqera.io
+      name: Seqera Labs
+      url: https://seqera.io
+    name: sched
+    type: application
+    urls:
+    - https://github.com/seqeralabs/helm-charts/releases/download/sched-1.1.0/sched-1.1.0.tgz
+    version: 1.1.0
+  - annotations:
+      artifacthub.io/changes: |-
         - kind: added
           description: 'First release of the `sched` chart (`appVersion` `v0.138.0`), which deploys Seqera Intelligent Compute''s scheduler. It is usually deployed through the parent `platform` chart with `sched.enabled`. Preview: Seqera doesn''t publish the sched image for self-hosted installs yet, and the chart''s values may still change in a minor release.'
         - kind: added
@@ -5941,4 +6063,4 @@ entries:
     urls:
     - https://github.com/seqeralabs/helm-charts/releases/download/wave-0.1.0/wave-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-14T12:42:05.569270031Z"
+generated: "2026-12-15T13:49:05.593797588Z"
