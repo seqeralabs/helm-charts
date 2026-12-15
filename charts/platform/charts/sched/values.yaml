@@ -150,11 +150,6 @@ jwt:
   # @section -- Session
   existingSecretKey: ""
 
-# -- URL of the CloudInfo service, which sched reads cloud instance types and prices from. When
-# empty, sched uses `https://cloudinfo.seqera.io`. Evaluated as a template
-# @section -- Application
-cloudinfoEndpoint: ""
-
 # -- Base URL task VMs download the sched VM agent from. When empty, they download it from
 # `https://fusionfs.seqera.io`. Evaluated as a template
 # @section -- Application

@@ -2,7 +2,7 @@
 
 Seqera Intelligent Compute scheduler (sched), which places Nextflow tasks on cloud VMs it manages
 
-![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v0.138.0](https://img.shields.io/badge/AppVersion-v0.138.0-informational?style=flat-square)
+![Version: 1.1.0](https://img.shields.io/badge/Version-1.1.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v0.138.0](https://img.shields.io/badge/AppVersion-v0.138.0-informational?style=flat-square)
 
 sched is the scheduler behind Seqera Intelligent Compute: it places the Nextflow tasks of Intelligent Compute runs on cloud VMs it creates and manages in your cloud account. It is usually deployed through the parent `platform` chart by setting `sched.enabled: true`, which also configures Platform to use it.
 
@@ -49,13 +49,13 @@ To install the chart:
 
 1. Download the default values file:
    ```console
-   helm show values oci://public.cr.seqera.io/charts/sched --version 1.0.0 > values.yaml
+   helm show values oci://public.cr.seqera.io/charts/sched --version 1.1.0 > values.yaml
    ```
 2. Edit `values.yaml` to match your environment. We recommend removing entries whose defaults you don't need to override — this keeps your configuration file focused and easier to maintain across upgrades.
 3. Install the chart with the release name `my-release`:
    ```console
    helm install my-release oci://public.cr.seqera.io/charts/sched \
-     --version 1.0.0 \
+     --version 1.1.0 \
      --namespace my-namespace \
      --create-namespace \
      -f values.yaml
@@ -71,7 +71,7 @@ Charts are also published to a traditional Helm repository. This can be useful i
 helm repo add seqeralabs https://seqeralabs.github.io/helm-charts
 helm repo update
 helm install my-release seqeralabs/sched \
-  --version 1.0.0 \
+  --version 1.1.0 \
   --namespace my-namespace \
   --create-namespace \
   -f values.yaml
@@ -130,7 +130,6 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | micronautEnvironments | list | `[]` | Extra Micronaut environments to enable. The chart always adds `auth`, `k8s`, `redis` and `self-hosted` |
-| cloudinfoEndpoint | string | `""` | URL of the CloudInfo service, which sched reads cloud instance types and prices from. When empty, sched uses `https://cloudinfo.seqera.io`. Evaluated as a template |
 | vmAgentCdnBaseUrl | string | `""` | Base URL task VMs download the sched VM agent from. When empty, they download it from `https://fusionfs.seqera.io`. Evaluated as a template |
 | management.port | int | `7071` | Port of sched's management endpoints: health checks, metrics and endpoints that describe its internals, all served without authentication. Neither sched's Service nor the Ingress routes it, so they can't be reached from outside the cluster: the probes call the pod on it directly, and only the metrics Service of `metrics.serviceMonitor` exposes it. Inside the cluster, `networkPolicy` limits who can reach it |
 

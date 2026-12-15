@@ -25,6 +25,6 @@ dependencies:
   version: 1.0.0
 - name: sched
   repository: file://charts/sched
-  version: 1.0.0
-digest: sha256:f339af6087510ac9c9416cd534e11b2e00d3d073d034a7b0b14787d0696668e9
-generated: "2026-12-03T17:27:50.585937+01:00"
+  version: 1.1.0
+digest: sha256:ebbb6251d9819693300f7d3f1b4975b4aa66b5b129b07f5fca6ed65246a31573
+generated: "2026-12-14T17:18:49.194555+01:00"
