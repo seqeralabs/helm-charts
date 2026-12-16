@@ -70,6 +70,12 @@
           "description": "Secret key of the blob cache bucket. Stored in a Secret created by the chart. Required when the\nblob cache is enabled, unless `existingSecretName` is set",
           "title": "secretKey",
           "type": "string"
+        },
+        "signingStrategy": {
+          "default": "",
+          "description": "URL signing strategy of the cached blobs, set as `wave.blob-cache.signing-strategy`. Use\n`aws-presigned-url` for a private S3 bucket, or `cloudflare-waf-token` for Cloudflare. Without a\nstrategy (and without a public endpoint in front of the bucket) Wave redirects clients to an\n`s3://` URI they can't download. Wave only caches blobs of registries that don't redirect blob\ndownloads: Docker Hub, Quay.io and Amazon ECR do, so nothing is cached for them",
+          "title": "signingStrategy",
+          "type": "string"
         }
       },
       "required": [
@@ -77,6 +83,7 @@
         "bucket",
         "region",
         "endpoint",
+        "signingStrategy",
         "accessKey",
         "secretKey",
         "existingSecretName",
@@ -614,7 +621,7 @@
         },
         "tag": {
           "default": "",
-          "description": "Container image tag. Defaults to the chart's appVersion (the `appVersion` field in\nChart.yaml)",
+          "description": "Container image tag. Defaults to the chart's appVersion (the `appVersion` field in\nChart.yaml). Wave `v1.47.0` or later is required for the blob cache (`blobCache.enabled`) to work:\nearlier versions ignore the settings the chart sets as environment variables",
           "required": [],
           "title": "tag",
           "type": [

@@ -76,6 +76,10 @@ requires additional AWS infrastructure: see
   chart Secret, or an existing Secret with `blobCache.existingSecretName` (and optionally
   `existingSecretAccessKeyKey` and `existingSecretSecretKeyKey`). The credentials reach Wave as
   environment variables read from a Secret, and are never stored in the ConfigMap.
+- `blobCache.signingStrategy` to set `wave.blob-cache.signing-strategy` (`aws-presigned-url` for a
+  private S3 bucket). Without it, Wave redirects clients to an `s3://` URI they can't download. Wave
+  only caches blobs of registries that serve them directly: Docker Hub, Quay.io and Amazon ECR
+  redirect blob downloads, so nothing is cached for them.
 - `mirror.enabled` and `scan.enabled` now enable mirroring and security scanning, both of which
   require `build.enabled`. The chart always sets both flags explicitly in build mode, because Wave
   enables mirroring by default. The scan reports are stored under `<build.s3.prefix>/scan-reports` in
@@ -90,7 +94,9 @@ requires additional AWS infrastructure: see
 
 ### Changed
 
-- Updated `appVersion` to `v1.45.1`.
+- Updated `appVersion` to `v1.48.1`. **Wave `v1.47.0` or later is required for the blob cache to work**:
+  earlier versions ignore the blob cache settings that the chart sets as environment variables, so
+  with an older `image.tag` the blob cache is silently not enabled.
 - Documented the AWS identity the Wave pod needs in build mode, with IRSA (through
   `serviceAccount.annotations`) or EKS Pod Identity, in the README, the `serviceAccount.annotations`
   value and the standalone example.

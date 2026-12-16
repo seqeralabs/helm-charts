@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The `wave` dependency constraint is now `1.x.x`, and the Wave image is updated to `v1.45.1`
+- The `wave` dependency constraint is now `1.x.x`, and the Wave image is updated to `v1.48.1`
   (`wave` chart `1.0.0`). It adds the opt-in
   [Wave build features](https://docs.seqera.io/wave/install/aws-build), configured under
   `wave.build`, `wave.mirror`, `wave.scan` and `wave.blobCache`:
@@ -50,6 +50,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     release namespace.
   - `wave.mirror.enabled`, `wave.scan.enabled` and `wave.blobCache.enabled` require
     `wave.build.enabled`. The blob cache also needs its S3 bucket, region and static credentials.
+  - **Wave `v1.47.0` or later is required for the blob cache to work**: earlier versions ignore the blob
+    cache settings that the chart sets as environment variables. The default image is `v1.48.1`, so
+    this only matters if you pin `wave.image.tag` to an older version.
+  - `wave.blobCache.signingStrategy` sets the URL signing strategy of the cached blobs
+    (`aws-presigned-url` for a private S3 bucket). Wave only caches blobs of registries that serve
+    them directly: Docker Hub, Quay.io and Amazon ECR redirect blob downloads, so nothing is cached
+    for them.
   - The default `wave.micronautEnvironments` keeps `lite`, which is replaced by `k8s` and `rate-limit`
     in build mode.
   - The Wave memory `resources` should be raised in build mode, see the `wave.resources` comment

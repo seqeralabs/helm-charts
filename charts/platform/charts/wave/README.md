@@ -2,7 +2,7 @@
 
 On-demand containers provisioning service
 
-![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v1.45.1](https://img.shields.io/badge/AppVersion-v1.45.1-informational?style=flat-square)
+![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v1.48.1](https://img.shields.io/badge/AppVersion-v1.48.1-informational?style=flat-square)
 
 Some basic familiarity with Helm is assumed. If you are new to Helm, please refer to the [Helm documentation](https://helm.sh/docs/).
 We recommend reading through the `values.yaml` file to understand the configuration options available for the chart. Each entry is documented with `# --` comments describing its purpose and usage. Other annotations are used to automatically generate the README files and can be ignored:
@@ -39,7 +39,7 @@ The chart does not create the AWS infrastructure: you must provide the EFS file 
 
 The Helm chart comes with several requirement checks that will validate the provided configuration before proceeding with the installation.
 
-By default the chart selects the application images defined in the `appVersion` field of the `Chart.yaml` file, currently set as `v1.45.1`.
+By default the chart selects the application images defined in the `appVersion` field of the `Chart.yaml` file, currently set as `v1.48.1`.
 
 When a sensitive value is required (e.g. the database password, the Seqera license key), you can either provide it directly in the values file or reference an existing Kubernetes Secret containing the value. The key names to use in the provided Secret are specified in the values file comments.
 Sensitive values provided as plain text by the user are always stored in a Kubernetes Secret created by the chart. When an external Secret is used instead, the chart instructs the components to read the sensitive value from the external Secret directly, without further storing copies of the sensitive value in the chart-created Secret.
@@ -152,6 +152,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 | blobCache.bucket | string | `""` | Name of the S3 bucket (without `s3://`) where Wave stores the blob cache. Required when the blob cache is enabled |
 | blobCache.region | string | `""` | AWS region of the blob cache bucket. Required when the blob cache is enabled |
 | blobCache.endpoint | string | `""` | Custom S3 endpoint, for S3-compatible storage. Optional |
+| blobCache.signingStrategy | string | `""` | URL signing strategy of the cached blobs, set as `wave.blob-cache.signing-strategy`. Use `aws-presigned-url` for a private S3 bucket, or `cloudflare-waf-token` for Cloudflare. Without a strategy (and without a public endpoint in front of the bucket) Wave redirects clients to an `s3://` URI they can't download. Wave only caches blobs of registries that don't redirect blob downloads: Docker Hub, Quay.io and Amazon ECR do, so nothing is cached for them |
 | blobCache.accessKey | string | `""` | Access key of the blob cache bucket. Wave requires static credentials for the blob cache: IAM based authentication (IRSA or EKS Pod Identity) is not supported yet. Stored in a Secret created by the chart. Required when the blob cache is enabled, unless `existingSecretName` is set |
 | blobCache.secretKey | string | `""` | Secret key of the blob cache bucket. Stored in a Secret created by the chart. Required when the blob cache is enabled, unless `existingSecretName` is set |
 | blobCache.existingSecretName | string | `""` | Name of an existing Secret containing the blob cache credentials, as an alternative to `accessKey` and `secretKey`. Note: the Secret must already exist in the same namespace at the time of deployment. Evaluated as a template |
@@ -195,7 +196,7 @@ When upgrading between versions, please refer to the [CHANGELOG.md](CHANGELOG.md
 |-----|------|---------|-------------|
 | image.registry | string | `""` | Container image registry |
 | image.repository | string | `"enterprise/wave/server"` | Container image repository |
-| image.tag | string | `"{{ .chart.AppVersion }}"` | Container image tag. Defaults to the chart's appVersion (the `appVersion` field in Chart.yaml) |
+| image.tag | string | `"{{ .chart.AppVersion }}"` | Container image tag. Defaults to the chart's appVersion (the `appVersion` field in Chart.yaml). Wave `v1.47.0` or later is required for the blob cache (`blobCache.enabled`) to work: earlier versions ignore the settings the chart sets as environment variables |
 | image.digest | string | `""` | Container image digest in the format `sha256:1234abcdef` |
 | image.pullPolicy | string | `"IfNotPresent"` | imagePullPolicy for the container Ref: https://kubernetes.io/docs/concepts/containers/images/#pre-pulled-images |
 | image.pullSecrets | list | `[]` | List of imagePullSecrets Secrets must be created in the same namespace, for example using the .extraDeploy array Ref: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/ |

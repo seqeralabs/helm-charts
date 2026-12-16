@@ -582,6 +582,50 @@ tests:
     asserts:
       - matchSnapshot: {}
 
+  - it: should set the blob cache signing strategy when defined
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+      blobCache.enabled: true
+      blobCache.bucket: wave-blob-cache
+      blobCache.region: eu-west-1
+      blobCache.existingSecretName: wave-blob-cache
+      blobCache.signingStrategy: aws-presigned-url
+    asserts:
+      - equal:
+          path: data.WAVE_BLOB_CACHE_SIGNING_STRATEGY
+          value: aws-presigned-url
+
+  - it: should NOT set the blob cache signing strategy by default
+    set:
+      database.host: db.example.com
+      database.name: wavedb
+      database.username: waveuser
+      build.enabled: true
+      build.awsEfsId: fs-0123456789abcdef0
+      build.repo: 123456789012.dkr.ecr.us-east-1.amazonaws.com/wave/build
+      build.s3.bucket: my-wave-bucket
+      build.registries:
+        123456789012.dkr.ecr.us-east-1.amazonaws.com:
+          username: AKIAEXAMPLE
+          password: secret
+      blobCache.enabled: true
+      blobCache.bucket: wave-blob-cache
+      blobCache.region: eu-west-1
+      blobCache.existingSecretName: wave-blob-cache
+    asserts:
+      - notExists:
+          path: data.WAVE_BLOB_CACHE_SIGNING_STRATEGY
+
   - it: should set the blob cache endpoint when defined
     set:
       database.host: db.example.com

@@ -54,6 +54,9 @@ data:
     {{- with .Values.blobCache.endpoint }}
   WAVE_BLOB_CACHE_STORAGE_ENDPOINT: {{ tpl . $ | quote }}
     {{- end }}
+    {{- with .Values.blobCache.signingStrategy }}
+  WAVE_BLOB_CACHE_SIGNING_STRATEGY: {{ . | quote }}
+    {{- end }}
   {{- end }}
   WAVE_BUILD_REPO: {{ tpl .Values.build.repo $ | quote }}
   {{- with .Values.build.cache }}

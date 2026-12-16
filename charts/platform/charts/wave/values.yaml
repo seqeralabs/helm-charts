@@ -276,6 +276,13 @@ blobCache:
   # -- Custom S3 endpoint, for S3-compatible storage. Optional
   # @section -- Build
   endpoint: ""
+  # -- URL signing strategy of the cached blobs, set as `wave.blob-cache.signing-strategy`. Use
+  # `aws-presigned-url` for a private S3 bucket, or `cloudflare-waf-token` for Cloudflare. Without a
+  # strategy (and without a public endpoint in front of the bucket) Wave redirects clients to an
+  # `s3://` URI they can't download. Wave only caches blobs of registries that don't redirect blob
+  # downloads: Docker Hub, Quay.io and Amazon ECR do, so nothing is cached for them
+  # @section -- Build
+  signingStrategy: ""
   # -- Access key of the blob cache bucket. Wave requires static credentials for the blob cache: IAM
   # based authentication (IRSA or EKS Pod Identity) is not supported yet. Stored in a Secret created
   # by the chart. Required when the blob cache is enabled, unless `existingSecretName` is set
@@ -383,7 +390,8 @@ image:
   # type: [string, number]
   # @schema
   # -- Container image tag. Defaults to the chart's appVersion (the `appVersion` field in
-  # Chart.yaml)
+  # Chart.yaml). Wave `v1.47.0` or later is required for the blob cache (`blobCache.enabled`) to work:
+  # earlier versions ignore the settings the chart sets as environment variables
   # @default -- `"{{ .chart.AppVersion }}"`
   # @section -- Image
   tag: ""
