@@ -1,0 +1,54 @@
+{{/*
+ Copyright (c) 2026 Seqera Labs
+ All rights reserved.
+
+ SPDX-License-Identifier: Apache-2.0
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+*/}}
+
+{{- if .Values.build.enabled }}
+  {{- /*
+  The PersistentVolumeClaim must exist in both the Wave and the build namespaces (a claim only in the
+  Wave namespace leaves build, scan and mirror pods Pending), and a PersistentVolume binds to a single
+  claim, so one PersistentVolume per namespace is created, all backed by the same EFS file system.
+  */}}
+  {{- $namespaces := uniq (list (include "common.names.namespace" .) (include "wave.build.namespace" .)) }}
+  {{- range $index, $namespace := $namespaces }}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ include "wave.build.persistentVolumeName" (dict "index" $index "context" $) }}
+  labels: {{- include "common.labels.standard" (dict "customLabels" $.Values.commonLabels "context" $) | nindent 4 }}
+    {{- with $.Values.commonAnnotations }}
+  annotations: {{- include "common.tplvalues.render" (dict "value" . "context" $) | nindent 4 }}
+    {{- end }}
+spec:
+  capacity:
+    # EFS is elastic and does not enforce a capacity, but Kubernetes requires a value (it must match the claim).
+    storage: 500Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  # The volume is bound to its claim explicitly: an empty class keeps the default StorageClass out of it.
+  storageClassName: ""
+  claimRef:
+    namespace: {{ $namespace | quote }}
+    name: {{ include "wave.build.pvcName" $ }}
+  csi:
+    driver: efs.csi.aws.com
+    volumeHandle: {{ include "wave.build.efsVolumeHandle" $ | quote }}
+  {{- end }}
+{{- end }}

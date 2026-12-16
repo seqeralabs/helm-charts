@@ -1,0 +1,107 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+#
+# Copyright (c) 2026 Seqera Labs
+# All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: test Wave build namespace
+templates:
+  - namespace.yaml
+chart:
+  version: 1.2.3
+  appVersion: "v1.32.4"
+tests:
+  - it: should NOT render when build.enabled is false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should NOT render when createNamespace is false
+    set:
+      build.enabled: true
+      build.createNamespace: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should render the build Namespace
+    set:
+      build.enabled: true
+    asserts:
+      - isKind:
+          of: Namespace
+      - matchSnapshot: {}
+
+  - it: should default the name to <release namespace>-build
+    set:
+      build.enabled: true
+    asserts:
+      - equal:
+          path: metadata.name
+          value: NAMESPACE-build
+
+  - it: should default to a name derived from the release namespace
+    release:
+      namespace: team-b
+    set:
+      build.enabled: true
+    asserts:
+      - equal:
+          path: metadata.name
+          value: team-b-build
+
+  - it: should NOT render when the build namespace is the release namespace
+    set:
+      build.enabled: true
+      build.namespace: "{{ .Release.Namespace }}"
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should derive the default name from namespaceOverride
+    set:
+      build.enabled: true
+      namespaceOverride: custom
+    asserts:
+      - equal:
+          path: metadata.name
+          value: custom-build
+
+  - it: should render the namespace name as a template
+    set:
+      build.enabled: true
+      build.namespace: "{{ .Release.Namespace }}-build"
+    asserts:
+      - equal:
+          path: metadata.name
+          value: NAMESPACE-build
+
+  - it: should apply commonLabels and commonAnnotations
+    set:
+      build.enabled: true
+      commonLabels:
+        custom-label: custom-value
+      commonAnnotations:
+        custom-annotation: custom-value
+    asserts:
+      - isSubset:
+          path: metadata.labels
+          content:
+            custom-label: custom-value
+      - equal:
+          path: metadata.annotations
+          value:
+            custom-annotation: custom-value

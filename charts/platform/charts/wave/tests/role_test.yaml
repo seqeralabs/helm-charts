@@ -1,0 +1,93 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+#
+# Copyright (c) 2026 Seqera Labs
+# All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: test Wave role
+templates:
+  - role.yaml
+chart:
+  version: 1.2.3
+  appVersion: "v1.32.4"
+tests:
+  - it: should NOT render when build.enabled is false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should render a Role when build.enabled is true
+    set:
+      build.enabled: true
+    asserts:
+      - isKind:
+          of: Role
+      - matchSnapshot: {}
+
+  - it: should be named after the release and live in the build namespace
+    set:
+      build.enabled: true
+    asserts:
+      - isSubset:
+          path: metadata
+          content:
+            name: release-name-wave-build
+            namespace: NAMESPACE-build
+
+  - it: should render the build namespace as a template
+    set:
+      build.enabled: true
+      build.namespace: "{{ .Release.Namespace }}-jobs"
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: NAMESPACE-jobs
+
+  - it: should have correct RBAC rules
+    set:
+      build.enabled: true
+    asserts:
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: [pods, pods/status, pods/log, pods/exec]
+              verbs: [get, list, watch, create, delete]
+            - apiGroups: ["batch"]
+              resources: [jobs, jobs/status]
+              verbs: [get, list, watch, create, delete]
+
+  - it: should apply commonLabels
+    set:
+      build.enabled: true
+      commonLabels:
+        custom-label: custom-value
+    asserts:
+      - isSubset:
+          path: metadata.labels
+          content:
+            custom-label: custom-value
+
+  - it: should apply commonAnnotations
+    set:
+      build.enabled: true
+      commonAnnotations:
+        custom-annotation: custom-value
+    asserts:
+      - isSubset:
+          path: metadata.annotations
+          content:
+            custom-annotation: custom-value

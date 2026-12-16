@@ -54,6 +54,93 @@
 {{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
 {{- end -}}
 
+{{- if and (not .Values.build.enabled) .Values.mirror.enabled -}}
+{{- $message := "'mirror.enabled' requires 'build.enabled'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
+{{- if and (not .Values.build.enabled) .Values.blobCache.enabled -}}
+{{- $message := "'blobCache.enabled' requires 'build.enabled'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
+{{- if and (not .Values.build.enabled) .Values.scan.enabled -}}
+{{- $message := "'scan.enabled' requires 'build.enabled'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
+{{- if and .Values.build.enabled .Values.blobCache.enabled -}}
+{{- if not .Values.blobCache.bucket -}}
+{{- $message := "Define the S3 bucket of the Wave blob cache at 'blobCache.bucket'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+{{- if not .Values.blobCache.region -}}
+{{- $message := "Define the AWS region of the Wave blob cache bucket at 'blobCache.region'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+{{- if and (not .Values.blobCache.existingSecretName) (or (not .Values.blobCache.accessKey) (not .Values.blobCache.secretKey)) -}}
+{{- $message := "Define the Wave blob cache credentials at 'blobCache.accessKey' and 'blobCache.secretKey', or provide an existing secret name at 'blobCache.existingSecretName'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+{{- if and .Values.blobCache.existingSecretName (or .Values.blobCache.accessKey .Values.blobCache.secretKey) -}}
+{{- $message := "Either provide 'blobCache.accessKey' and 'blobCache.secretKey', or an existing secret name in 'blobCache.existingSecretName', but not both." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+{{- end -}}
+
+{{- if .Values.build.enabled -}}
+{{- if and .Values.scan.enabled (not .Values.build.s3.bucket) (not .Values.scan.reportsPath) -}}
+{{- $message := "Define the S3 bucket for the Wave scan reports at 'build.s3.bucket', or set 'scan.reportsPath'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
+{{- if not .Values.build.repo -}}
+{{- $message := "Define the repository where Wave pushes the built images at 'build.repo'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
+{{- if and (not .Values.build.s3.bucket) (not (and .Values.build.logsPath .Values.build.locksPath)) -}}
+{{- $message := "Define the S3 bucket for the Wave build logs and locks at 'build.s3.bucket', or set both 'build.logsPath' and 'build.locksPath'." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
+{{- $nodeSelector := default dict .Values.build.nodeSelector -}}
+{{- if and $nodeSelector (not (index $nodeSelector "noarch")) -}}
+{{- $message := "Define the 'noarch' key of 'build.nodeSelector' (or leave it empty to disable node selection): mirror and blob cache pods get no node selector without it." -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+
+{{- range $host, $registry := .Values.build.registries -}}
+{{- if and $registry.existingSecretName (or $registry.username $registry.password) -}}
+{{- $message := printf "Either provide 'build.registries.%s.username' and 'password', or an existing secret name in 'build.registries.%s.existingSecretName', but not both." $host $host -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+{{- if and (not $registry.existingSecretName) (or (not $registry.username) (not $registry.password)) -}}
+{{- $message := printf "Define the credentials of the registry '%s': set 'build.registries.%s.username' and 'password', or 'existingSecretName'." $host $host -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+{{- end -}}
+
+{{- /* Wave authenticates to the registries of build.repo and build.cache with build.registries only */}}
+{{- $registryHosts := list -}}
+{{- range $host, $registry := .Values.build.registries -}}
+{{- $registryHosts = append $registryHosts (lower $host) -}}
+{{- end -}}
+{{- range $setting := list "repo" "cache" -}}
+{{- $value := tpl (get $.Values.build $setting | toString) $ -}}
+{{- /* build.cache can also be an S3 path */}}
+{{- if and $value (not (hasPrefix "s3://" $value)) -}}
+{{- $first := index (splitList "/" $value) 0 -}}
+{{- /* Without a host, the repository is in Docker Hub */}}
+{{- $host := ternary (lower $first) "docker.io" (or (contains "." $first) (contains ":" $first) (eq $first "localhost")) -}}
+{{- if not (has $host $registryHosts) -}}
+{{- $message := printf "Define the credentials of the registry '%s' of 'build.%s' at 'build.registries': Wave does not authenticate to it otherwise." $host $setting -}}
+{{- printf "\nVALUES VALIDATION:\n%s" $message | fail -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
 Thank you for installing {{ .Chart.Name | title }}!
 
 Your release is named '{{ .Release.Name }}' and was installed in the '{{ include "common.names.namespace" . }}' namespace.

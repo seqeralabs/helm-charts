@@ -7,9 +7,10 @@
 # - PostgreSQL database provisioned
 # - Redis provisioned
 #
-# Note: Wave can run independently of Seqera Platform. The platformExternalDomain
-# global value is used to derive the waveDomain default; set waveDomain explicitly
-# if your Wave instance lives on a different domain.
+# Note: Wave can run independently of Seqera Platform: set global.waveDomain to the domain
+# where Wave listens. Set global.platformExternalDomain only if you connect Wave to a
+# Seqera Platform: the Platform API endpoint Wave contacts (https://<platformExternalDomain>/api)
+# is derived from it.
 #
 # Deploy with:
 #   helm repo add seqera https://seqeralabs.github.io/helm-charts
@@ -19,9 +20,8 @@
 #     -n seqera
 
 global:
-  platformExternalDomain: platform.example.com
-
-  # waveDomain: wave.platform.example.com  # default: wave.<platformExternalDomain>
+  waveDomain: wave.example.com
+  # platformExternalDomain: platform.example.com  # only to connect Wave to a Seqera Platform
 
 database:
   host: postgres.example.com
@@ -56,3 +56,29 @@ redis:
 #     memory: "1400Mi"
 #   limits:
 #     memory: "1400Mi"
+
+# Wave build features (on-demand container builds, mirroring and scanning), instead of Wave Lite.
+# AWS only: they need an EKS cluster with the EFS CSI driver, an EFS file system, ECR repositories,
+# an S3 bucket, IAM permissions and a build node group. Follow
+# https://docs.seqera.io/wave/install/aws-build to prepare the infrastructure, then:
+#
+# build:
+#   enabled: true
+#   awsEfsId: fs-0123456789abcdef0  # required
+#   # namespace: wave-build  # default: <release namespace>-build
+#
+# In build mode the Wave pod also needs an AWS identity (S3 access and ECR token exchange): with
+# IRSA, annotate its ServiceAccount; with EKS Pod Identity, associate the role with the ServiceAccount
+# instead and add no annotation.
+#
+# serviceAccount:
+#   annotations:
+#     eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/wave
+#
+# Build mode needs more resources than Wave Lite, matching the default build.jvmOpts heap:
+# resources:
+#   requests:
+#     cpu: "1000m"
+#     memory: "4Gi"
+#   limits:
+#     memory: "4Gi"

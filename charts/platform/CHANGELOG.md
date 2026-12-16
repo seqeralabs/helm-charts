@@ -16,102 +16,66 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   collision. `global.podLabels` is applied to pod templates only, never to the immutable
   Deployment/StatefulSet selector, so it can be changed without breaking `helm upgrade`. Both values
   are evaluated as templates.
-- Bumped subcharts to propagate the new globals: `mcp` to `1.3.0`, `wave` to `0.7.0`,
+- Bumped subcharts to propagate the new globals: `mcp` to `1.3.0`, `wave` to `1.0.0`,
   `agent-backend` to `1.9.0`, `pipeline-optimization` to `2.3.0`, `studios` to `1.8.0`.
+- Documented the Wave build ServiceAccount and the AWS identity of the Wave Deployment in build mode
+  (IRSA or EKS Pod Identity, including the `sts:TagSession` statement the ECR role needs with Pod
+  Identity) in `docs/service-accounts.md`.
 
 ### Changed
 
+- The `wave` dependency constraint is now `1.x.x`, and the Wave image is updated to `v1.48.1`
+  (`wave` chart `1.0.0`). It adds the opt-in
+  [Wave build features](https://docs.seqera.io/wave/install/aws-build), configured under
+  `wave.build`, `wave.mirror`, `wave.scan` and `wave.blobCache`:
+  - `wave.build.awsEfsId`, `wave.build.repo` and `wave.build.s3.bucket` are required when
+    `wave.build.enabled` is `true`. Use a separate EFS file system for each installation.
+  - `wave.build.registries` must contain the credentials of the registries of `wave.build.repo` and
+    `wave.build.cache`. Wave receives them in `MICRONAUT_APPLICATION_JSON`, which also carries the
+    node selectors and is no longer set in the ConfigMap.
+    The credentials of other registries must be set there too, or come from Seqera Platform (the
+    credentials stored there for the user of the request).
+    For ECR, the role Wave assumes must trust the Wave role for `sts:AssumeRole` (with the external
+    ID) and `sts:TagSession` (in a separate statement, without the external ID condition). The Wave
+    role needs both actions in its own policy only when the ECR role is in another AWS account.
+  - `wave.build.awsEfsAccessPointId` mounts an EFS access point (POSIX user `101:101`) instead of
+    the root of the file system, which is owned by root and not writable by Wave.
+  - Only the `noarch` key of `wave.build.nodeSelector` is required: set `linux/amd64` or
+    `linux/arm64` to `null` for an architecture without build nodes.
+  - `wave.build.s3.bucket` and `wave.blobCache.bucket` accept a bucket name or an `s3://` URI.
+  - The build `Role` only allows managing pods and jobs in the build namespace.
+  - The build workspace is a static `PersistentVolume` and `PersistentVolumeClaim` per namespace, with
+    no `StorageClass`.
+  - The build namespace defaults to `<release namespace>-build`, and is not created when it is the
+    release namespace.
+  - `wave.mirror.enabled`, `wave.scan.enabled` and `wave.blobCache.enabled` require
+    `wave.build.enabled`. The blob cache also needs its S3 bucket, region and static credentials.
+  - **Wave `v1.47.0` or later is required for the blob cache to work**: earlier versions ignore the blob
+    cache settings that the chart sets as environment variables. The default image is `v1.48.1`, so
+    this only matters if you pin `wave.image.tag` to an older version.
+  - `wave.blobCache.signingStrategy` sets the URL signing strategy of the cached blobs
+    (`aws-presigned-url` for a private S3 bucket). Wave only caches blobs of registries that serve
+    them directly: Docker Hub, Quay.io and Amazon ECR redirect blob downloads, so nothing is cached
+    for them.
+  - The default `wave.micronautEnvironments` keeps `lite`, which is replaced by `k8s` and `rate-limit`
+    in build mode.
+  - The Wave memory `resources` should be raised in build mode, see the `wave.resources` comment
+    (a memory limit, no CPU limit).
+  - The standalone Wave example sets `global.waveDomain` only, and a new `examples/build` example
+    (Terraform and values) shows a full Wave build installation on AWS.
 - The Studios server `StatefulSet` now evaluates `server.podAnnotations` as templates (via
   `common.tplvalues.render`), consistent with every other component and with the documented
   behavior. Previously they were rendered verbatim, so `{{ ... }}` expressions were emitted as
   literal strings. Escape any literal `{{`/`}}` in `studios.server.podAnnotations` if you relied on
   the old raw behavior.
 
-## [1.3.0] - 2026-12-14
-
 ### Removed
 
-- `sched.cloudinfoEndpoint`, with the `sched` subchart `1.1.0`: Seqera doesn't ship CloudInfo for
-  customers to host, so the chart no longer offers pointing sched at another one. sched reads
-  instance types and prices from `https://cloudinfo.seqera.io`, like Platform.
-
-## [1.2.0] - 2026-12-11
-
-### Added
-
-- `sched` subchart (`1.0.0`, `appVersion` `v0.138.0`), off by default and a preview: Seqera doesn't
-  publish the sched image for self-hosted installs yet, and the `sched` values may still change in
-  a minor release. It deploys sched, the scheduler behind Seqera Intelligent Compute, against an
-  external PostgreSQL database and Redis instance and a bucket or container for its availability
-  history (`sched.lake.*`), with an Ingress for the new `global.schedDomain` (default
-  `sched.<platformExternalDomain>`). Enabling it with `sched.enabled` also configures Platform to
-  use it: the `sched` Micronaut environment on the backend and cron, `SCHED_SERVER_URL`, RS256
-  token signing (`TOWER_AUTH_TOKEN_SIGNING_RS256_ENABLED`) and Intelligent Compute for every
-  workspace (`TOWER_SEQERA_SCHEDULER_ENABLED_WORKSPACES`). Requires a Platform release that keeps a
-  token's audience when it refreshes it, which no 26.2.x release does: without one, Intelligent
-  Compute runs lose access to sched after an hour.
-  The sched pods meet the `restricted` Pod Security Standard and come with a NetworkPolicy that
-  keeps their unauthenticated management port to `sched.networkPolicy.managementFrom`.
-- The OIDC key warning in the install notes also covers `sched.enabled`, and the notes warn when
-  sched's signing key is generated, since renders without cluster access regenerate it. The hint
-  that Platform's telemetry doesn't report Seqera AI usage no longer shows with `sched.enabled`,
-  which turns RS256 on too. With `sched.enabled`, the notes also say that no 26.2.x release keeps a token's
-  audience on refresh.
-
-## [1.1.0] - 2026-11-27
-
-### Added
-
-- `consumption-service` subchart (`1.0.0`, `appVersion` `v1.1.0`), off by default. It deploys the
-  consumption service, which records usage and enforces budgets, against a MySQL or MariaDB
-  database of its own, which can be on Platform's database server. The install refuses a
-  `consumption-service.database` that names Platform's own database. Enabling it with `consumption-service.enabled` also configures Platform to use it: the
-  `consumption-service` Micronaut environment on the backend and cron, `CONSUMPTION_SERVICE_INTERNAL_URL`,
-  RS256 token signing (`TOWER_AUTH_TOKEN_SIGNING_RS256_ENABLED`) and budgets for every
-  organization (`TOWER_BUDGETS_ALLOWED_ORGANIZATIONS`). Requires a Platform release that supports
-  the `consumption-service` environment.
-- `platform.seqeraAiBackendClientSecret`, `platform.seqeraAiBackendClientSecretSecretName` and
-  `platform.seqeraAiBackendClientSecretSecretKey` for the `seqera_ai_backend` OAuth client secret
-  (`TOWER_SEQERA_AI_BACKEND_CLIENT_SECRETS`). The chart generates it in the backend Secret when the
-  consumption service is enabled and none is provided. The string value may hold several
-  comma-separated secrets, for a rotation: Platform accepts all of them, and the chart stores the
-  first under `CONSUMPTION_CLIENT_SECRET` for the agent backend, which presents a single one. The
-  agent backend reads it only at start, so a rotation restarts it by hand after changing the first
-  secret; the install notes print the commands while several secrets are set. With
-  an existing Secret, the chart refuses to install until `agent-backend.consumption.existingSecretName`
-  points elsewhere than the chart's backend Secret.
-- `agent-backend.consumption.*` defaults that point the agent backend at the `consumption-service`
-  subchart and the generated client secret. The URL is read from Platform's
-  `<release>-platform-shared-backend-cron` ConfigMap (`CONSUMPTION_SERVICE_INTERNAL_URL`), so
-  Platform and the agent backend follow the same `consumption-service` name and port overrides.
-  Set `agent-backend.consumption.enabled` to use them; the chart refuses it without
-  `consumption-service.enabled`.
-- `agent-backend.platform.jwksUrl` and `agent-backend.platform.issuers` (agent-backend subchart
-  `1.8.0`): the agent backend trusts the service token Platform signs for it, which Platform's
-  telemetry uses to read each organization's AI usage. They default to Platform's in-cluster JWKS
-  endpoint and public issuer, as the consumption service's do. Only used when Platform signs with
-  RS256 (`consumption-service.enabled`) and the agent backend image supports it. With the agent
-  backend on and the consumption service off, the install notes say Seqera AI usage isn't
-  reported.
-
-### Changed
-
-- Bump agent-backend subchart to `1.8.0`, which updates its `appVersion` to `2.11.0` and always sets
-  `CONSUMPTION_ENABLED` (`false` unless `agent-backend.consumption.enabled`).
-- The generated OIDC private key (`oidc.pem`) is now kept across upgrades, read from the chart's
-  backend Secret, instead of being regenerated on every render. A new key invalidates the tokens
-  Platform signed with the old one, which with RS256 token signing includes every session and
-  service token. As before, renders that can't read the cluster (Kustomize, Argo CD, `helm
-  template`) still generate a new key, so set `platform.oidcPrivateKeyBase64` or
-  `platform.oidcPrivateKeySecretName` there; the release notes say so when the consumption service
-  is enabled without either.
-
-### Fixed
-
-- `platform.oidcPrivateKeySecretKey` is now honoured: `TOWER_OIDC_PEM_PATH` names the file of that
-  key in the mounted Secret. It was fixed to `oidc.pem`, so an existing Secret storing the key under
-  another name left Platform without its keypair, which stops backend and cron once RS256 signing
-  is on.
+- **BREAKING**: `wave.database.enableTls` was removed in favor of the new
+  `wave.database.connectionOptions`, which sets the options of the Wave PostgreSQL JDBC URL. The old
+  value never had any effect, so a connection configured with it was not encrypted. Delete it from
+  your values: to encrypt the connection, set `wave.database.connectionOptions: [sslmode=require]`,
+  or `sslmode=verify-full` with `sslrootcert` to also verify the server certificate.
 
 ## [1.0.12] - 2026-11-19
 

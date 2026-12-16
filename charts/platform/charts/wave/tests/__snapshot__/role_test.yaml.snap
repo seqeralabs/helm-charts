@@ -1,0 +1,38 @@
+should render a Role when build.enabled is true:
+  1: |
+    apiVersion: rbac.authorization.k8s.io/v1
+    kind: Role
+    metadata:
+      labels:
+        app.kubernetes.io/instance: RELEASE-NAME
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: wave
+        app.kubernetes.io/version: v1.32.4
+        helm.sh/chart: wave-1.2.3
+      name: release-name-wave-build
+      namespace: NAMESPACE-build
+    rules:
+      - apiGroups:
+          - ""
+        resources:
+          - pods
+          - pods/status
+          - pods/log
+          - pods/exec
+        verbs:
+          - get
+          - list
+          - watch
+          - create
+          - delete
+      - apiGroups:
+          - batch
+        resources:
+          - jobs
+          - jobs/status
+        verbs:
+          - get
+          - list
+          - watch
+          - create
+          - delete
