@@ -538,7 +538,7 @@
       "properties": {
         "provider": {
           "default": "",
-          "description": "Embeddings provider. One of: \"bedrock\". When empty, embeddings are disabled.",
+          "description": "Embeddings provider. One of: \"bedrock\", \"vertex\". When empty, embeddings are disabled.",
           "title": "provider",
           "type": "string"
         }
@@ -814,7 +814,7 @@
       "properties": {
         "provider": {
           "default": "",
-          "description": "Inference provider. One of: \"bedrock\", \"anthropic\". Required.",
+          "description": "Inference provider. One of: \"bedrock\", \"anthropic\", \"vertex\". Required.",
           "title": "provider",
           "type": "string"
         }
@@ -1799,6 +1799,67 @@
       "description": "Name of an existing Secret containing the token encryption key.\nNote: the Secret must already exist in the same namespace at the time of deployment",
       "title": "tokenEncryptionKeyExistingSecretName",
       "type": "string"
+    },
+    "vertex": {
+      "properties": {
+        "embeddings": {
+          "properties": {
+            "model": {
+              "default": "",
+              "description": "Embedding model ID on Vertex. Defaults to gemini-embedding-2, which matches the index\nbaked into the image at /app/data/vertex/index.npz.",
+              "title": "model",
+              "type": "string"
+            },
+            "region": {
+              "default": "",
+              "description": "Vertex location for embeddings: \"global\", \"us\" or \"eu\". Defaults to \"global\".",
+              "title": "region",
+              "type": "string"
+            }
+          },
+          "required": [
+            "region",
+            "model"
+          ],
+          "title": "embeddings",
+          "type": "object"
+        },
+        "inference": {
+          "properties": {
+            "model": {
+              "default": "",
+              "description": "Claude model ID on Vertex (e.g. claude-opus-5-5). Defaults to the backend default.",
+              "title": "model",
+              "type": "string"
+            },
+            "region": {
+              "default": "",
+              "description": "Vertex location for inference: \"global\", \"us\" or \"eu\". Defaults to \"global\".",
+              "title": "region",
+              "type": "string"
+            }
+          },
+          "required": [
+            "region",
+            "model"
+          ],
+          "title": "inference",
+          "type": "object"
+        },
+        "projectId": {
+          "default": "",
+          "description": "GCP project ID that hosts the Vertex AI models. Required when inference.provider or\nembeddings.provider is \"vertex\". Authentication uses Application Default Credentials: on\nGKE, annotate the service account for Workload Identity and give it roles/aiplatform.user.",
+          "title": "projectId",
+          "type": "string"
+        }
+      },
+      "required": [
+        "projectId",
+        "inference",
+        "embeddings"
+      ],
+      "title": "vertex",
+      "type": "object"
     }
   },
   "required": [
@@ -1808,6 +1869,7 @@
     "sandbox",
     "bedrock",
     "anthropic",
+    "vertex",
     "database",
     "redis",
     "consumption",

@@ -53,11 +53,26 @@ data:
   AGENT_BACKEND_REDIS_TLS: {{ .Values.redis.enableTls | quote }}
 
 {{- include "agent-backend.validateProviders" . | nindent 0 }}
-{{- if .Values.inference.provider }}
-  USE_BEDROCK_INFERENCE: {{ eq .Values.inference.provider "bedrock" | quote }}
+  INFERENCE_PROVIDER: {{ .Values.inference.provider | quote }}
+{{- $inferenceModel := "" }}
+{{- $inferenceRegion := "" }}
+{{- if eq .Values.inference.provider "bedrock" }}
+  {{- $inferenceModel = .Values.bedrock.inference.anthropicModel }}
+  {{- $inferenceRegion = .Values.bedrock.inference.region }}
+{{- else if eq .Values.inference.provider "anthropic" }}
+  {{- $inferenceModel = .Values.anthropic.inference.model }}
+{{- else if eq .Values.inference.provider "vertex" }}
+  {{- $inferenceModel = .Values.vertex.inference.model }}
+  {{- $inferenceRegion = .Values.vertex.inference.region }}
 {{- end }}
-{{- if .Values.embeddings.provider }}
-  KNOWLEDGE_INDEXER_EMBEDDINGS_PROVIDER: {{ .Values.embeddings.provider | quote }}
+{{- if $inferenceModel }}
+  INFERENCE_MODEL: {{ tpl $inferenceModel . | quote }}
+{{- end }}
+{{- if $inferenceRegion }}
+  INFERENCE_REGION: {{ tpl $inferenceRegion . | quote }}
+{{- end }}
+{{- if has "vertex" (list .Values.inference.provider .Values.embeddings.provider) }}
+  GOOGLE_CLOUD_PROJECT: {{ tpl .Values.vertex.projectId . | quote }}
 {{- end }}
 
 {{- if .Values.bedrock.default.assumeRoleArn }}
@@ -70,24 +85,25 @@ data:
 {{- if .Values.bedrock.inference.assumeRoleArn }}
   AWS_BEDROCK_INFERENCE_ASSUME_ROLE_ARN: {{ tpl .Values.bedrock.inference.assumeRoleArn . | quote }}
 {{- end }}
-{{- if .Values.bedrock.inference.region }}
-  BEDROCK_INFERENCE_REGION: {{ tpl .Values.bedrock.inference.region . | quote }}
-{{- end }}
-{{- if .Values.bedrock.inference.anthropicModel }}
-  BEDROCK_ANTHROPIC_MODEL: {{ tpl .Values.bedrock.inference.anthropicModel . | quote }}
-{{- end }}
-{{- if .Values.anthropic.inference.model }}
-  ANTHROPIC_MODEL: {{ tpl .Values.anthropic.inference.model . | quote }}
-{{- end }}
 
-{{- if .Values.embeddings.provider }}
+{{- if eq .Values.embeddings.provider "bedrock" }}
+  EMBEDDINGS_PROVIDER: "bedrock"
   {{- if .Values.bedrock.embeddings.assumeRoleArn }}
   AWS_BEDROCK_EMBEDDINGS_ASSUME_ROLE_ARN: {{ tpl .Values.bedrock.embeddings.assumeRoleArn . | quote }}
   {{- end }}
   {{- if .Values.bedrock.embeddings.region }}
-  BEDROCK_EMBEDDINGS_REGION: {{ tpl .Values.bedrock.embeddings.region . | quote }}
+  EMBEDDINGS_REGION: {{ tpl .Values.bedrock.embeddings.region . | quote }}
   {{- end }}
-  NEXTFLOW_DOCS_BEDROCK_MODEL_ID: {{ tpl (toString .Values.bedrock.embeddings.model) . | quote }}
+  EMBEDDINGS_MODEL: {{ tpl (toString .Values.bedrock.embeddings.model) . | quote }}
+{{- else if eq .Values.embeddings.provider "vertex" }}
+  EMBEDDINGS_PROVIDER: "vertex"
+  {{- if .Values.vertex.embeddings.region }}
+  EMBEDDINGS_REGION: {{ tpl .Values.vertex.embeddings.region . | quote }}
+  {{- end }}
+  {{- if .Values.vertex.embeddings.model }}
+  EMBEDDINGS_MODEL: {{ tpl .Values.vertex.embeddings.model . | quote }}
+  {{- end }}
+  KNOWLEDGE_INDEX_PATH: "/app/data/vertex/index.npz"
 {{- end }}
   NEXTFLOW_DOCS_TOOL: {{ ternary "memory" "disabled" (not (empty .Values.embeddings.provider)) | quote }}
 

@@ -5,6 +5,36 @@ All notable changes to this chart will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0] - 2026-12-16
+
+### Added
+
+- `vertex` as an `inference.provider` and an `embeddings.provider`, for installs on Google
+  Cloud. The new `vertex` block sets `vertex.projectId` (required), `vertex.inference.region`,
+  `vertex.inference.model`, `vertex.embeddings.region` and `vertex.embeddings.model`.
+  Authentication uses Application Default Credentials (Workload Identity on GKE).
+- With `embeddings.provider: vertex`, `KNOWLEDGE_INDEX_PATH` points to the
+  `gemini-embedding-2` docs index at `/app/data/vertex/index.npz`.
+
+### Changed
+
+- Updated `appVersion` to `2.12.0`, the first agent backend that reads the provider-neutral
+  settings and supports Vertex AI. Its image does not contain the `gemini-embedding-2` docs index
+  yet, so with `embeddings.provider: vertex` the agent backend disables docs search until a later
+  release adds it.
+- Installs that pin `image.tag` must use agent-backend `2.12.0` or later. Older images do not read
+  the provider-neutral settings, so a Bedrock install falls back to the Anthropic API.
+- The ConfigMap renders the agent-backend's provider-neutral settings: `INFERENCE_PROVIDER`,
+  `INFERENCE_MODEL`, `INFERENCE_REGION`, `EMBEDDINGS_PROVIDER`, `EMBEDDINGS_MODEL`,
+  `EMBEDDINGS_REGION` and `GOOGLE_CLOUD_PROJECT`. They replace `USE_BEDROCK_INFERENCE`,
+  `BEDROCK_ANTHROPIC_MODEL`, `ANTHROPIC_MODEL`, `BEDROCK_INFERENCE_REGION`,
+  `NEXTFLOW_DOCS_BEDROCK_MODEL_ID` and `BEDROCK_EMBEDDINGS_REGION`. Values keys do not change.
+- `INFERENCE_MODEL` comes only from the block of the selected `inference.provider`.
+
+### Removed
+
+- `KNOWLEDGE_INDEXER_EMBEDDINGS_PROVIDER`. The agent-backend does not read it.
+
 ## [1.8.0] - 2026-11-27
 
 ### Added

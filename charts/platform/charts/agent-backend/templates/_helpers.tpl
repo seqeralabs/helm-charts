@@ -73,13 +73,17 @@ Validate provider selections. Call this from configmap.yaml to fail fast on misc
   {{- $sandboxProvider := .Values.sandbox.provider -}}
 
   {{- if not $inferenceProvider -}}
-    {{- fail "inference.provider is required. Set it to one of: bedrock, anthropic" -}}
-  {{- else if not (has $inferenceProvider (list "bedrock" "anthropic")) -}}
-    {{- fail (printf "inference.provider %q is not supported. Must be one of: bedrock, anthropic" $inferenceProvider) -}}
+    {{- fail "inference.provider is required. Set it to one of: bedrock, anthropic, vertex" -}}
+  {{- else if not (has $inferenceProvider (list "bedrock" "anthropic" "vertex")) -}}
+    {{- fail (printf "inference.provider %q is not supported. Must be one of: bedrock, anthropic, vertex" $inferenceProvider) -}}
   {{- end -}}
 
-  {{- if and $embeddingsProvider (not (has $embeddingsProvider (list "bedrock"))) -}}
-    {{- fail (printf "embeddings.provider %q is not supported. Must be: bedrock" $embeddingsProvider) -}}
+  {{- if and $embeddingsProvider (not (has $embeddingsProvider (list "bedrock" "vertex"))) -}}
+    {{- fail (printf "embeddings.provider %q is not supported. Must be one of: bedrock, vertex" $embeddingsProvider) -}}
+  {{- end -}}
+
+  {{- if and (has "vertex" (list $inferenceProvider $embeddingsProvider)) (not .Values.vertex.projectId) -}}
+    {{- fail "inference.provider or embeddings.provider is \"vertex\" but vertex.projectId is not set" -}}
   {{- end -}}
 
   {{- if and $sandboxProvider (not (has $sandboxProvider (list "bedrock"))) -}}
