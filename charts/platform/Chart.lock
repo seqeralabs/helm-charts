@@ -7,24 +7,24 @@ dependencies:
   version: 3.1.0
 - name: pipeline-optimization
   repository: file://charts/pipeline-optimization
-  version: 2.2.2
+  version: 2.3.0
 - name: studios
   repository: file://charts/studios
-  version: 1.7.5
+  version: 1.8.0
 - name: wave
   repository: file://charts/wave
-  version: 0.6.2
+  version: 0.7.0
 - name: mcp
   repository: file://charts/mcp
-  version: 1.2.0
+  version: 1.3.0
 - name: agent-backend
   repository: file://charts/agent-backend
-  version: 1.8.0
+  version: 1.9.0
 - name: consumption-service
   repository: file://charts/consumption-service
   version: 1.0.0
 - name: sched
   repository: file://charts/sched
   version: 1.1.0
-digest: sha256:ebbb6251d9819693300f7d3f1b4975b4aa66b5b129b07f5fca6ed65246a31573
-generated: "2026-12-14T17:18:49.194555+01:00"
+digest: sha256:9a52276de7f81c83a95753fd94ee31749e4ac133408a9fbe1ea1fd9fd2232765
+generated: "2026-12-16T22:27:04.849357506+01:00"
