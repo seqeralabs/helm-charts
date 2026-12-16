@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   settings and supports Vertex AI. Its image does not contain the `gemini-embedding-2` docs index
   yet, so with `embeddings.provider: vertex` the agent backend disables docs search until a later
   release adds it.
+- Installs that pin `image.tag` must use agent-backend `2.12.0` or later. Older images do not read
+  the provider-neutral settings, so a Bedrock install falls back to the Anthropic API.
 - The ConfigMap renders the agent-backend's provider-neutral settings: `INFERENCE_PROVIDER`,
   `INFERENCE_MODEL`, `INFERENCE_REGION`, `EMBEDDINGS_PROVIDER`, `EMBEDDINGS_MODEL`,
   `EMBEDDINGS_REGION` and `GOOGLE_CLOUD_PROJECT`. They replace `USE_BEDROCK_INFERENCE`,
